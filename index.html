@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050d18">
+<title>J.A.R.V.I.S. v0.2</title>
+<style>
+:root{--c:#55dcff;--muted:#91adbf}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 30%,#12304a,#061321 55%,#02070d);color:#eafaff;font-family:Arial,sans-serif}
+main{max-width:560px;margin:auto;padding:25px 18px 36px;text-align:center}
+.kicker{font-size:10px;letter-spacing:4px;color:var(--muted);margin-top:8px}
+h1{color:var(--c);letter-spacing:8px;font-size:30px;text-shadow:0 0 18px #00a8df;margin:13px 0 5px}
+#status{font-size:11px;letter-spacing:2px;color:#8ce5ff}
+.orb{width:190px;height:190px;border:1px solid var(--c);border-radius:50%;margin:35px auto;display:grid;place-items:center;box-shadow:0 0 30px #008ec7,inset 0 0 30px #006c9d;position:relative;animation:pulse 3s infinite}
+.orb:before{content:"";position:absolute;inset:15px;border:1px dashed var(--c);border-radius:50%;animation:spin 18s linear infinite}
+.orb:after{content:"";position:absolute;inset:35px;border:2px solid #1b9ac2;border-left-color:transparent;border-right-color:transparent;border-radius:50%;animation:spin 8s linear infinite reverse}
+.core{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#1d789b,#071a2a);box-shadow:0 0 24px #16caff;letter-spacing:3px}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{filter:brightness(1.3)}}
+.panel{background:#081827dd;border:1px solid #174b67;border-radius:15px;padding:15px;margin:13px 0;text-align:left}
+.tag{font-size:10px;letter-spacing:2px;color:#80d9f4;margin-bottom:9px}
+#reply{min-height:48px;line-height:1.55;font-size:15px;white-space:pre-wrap}
+.row{display:flex;gap:8px;margin-top:10px}
+input{min-width:0;flex:1;padding:13px;border-radius:11px;border:1px solid #28566c;background:#04101b;color:white;font-size:14px}
+button{border:1px solid #39cfff;border-radius:28px;background:#0a3852;color:#e5faff;padding:13px 17px;font-weight:bold;letter-spacing:.5px}
+button.primary{background:#08648d}
+.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+#history{max-height:180px;overflow:auto;color:#c3e5f2;font-size:12px;line-height:1.6}
+.small{font-size:11px;color:#88a5b5;line-height:1.5}
+</style>
+</head>
+<body>
+<main id="app">
+<div class="kicker">PERSONAL INTELLIGENCE SYSTEM</div>
+<h1>J.A.R.V.I.S.</h1>
+<div id="status">● SYSTEM READY · MEMORY ENABLED</div>
+<div class="orb"><div class="core">JARVIS</div></div>
+<section class="panel"><div class="tag">ASSISTANT RESPONSE</div><div id="reply">Welcome back. I can remember this device's recent JARVIS chat locally.</div></section>
+<div class="controls">
+<button class="primary" id="listen">🎙 SPEAK</button>
+<button id="test">🔊 TEST VOICE</button>
+<button id="stop">■ STOP</button>
+</div>
+<section class="panel">
+<div class="tag">TEXT COMMAND</div>
+<div class="row"><input id="command" placeholder="Try: hello Jarvis" autocomplete="off"><button id="send">SEND</button></div>
+</section>
+<section class="panel">
+<div class="tag">LOCAL CONVERSATION MEMORY</div>
+<div id="history">No saved conversations yet.</div>
+<div class="controls"><button id="clear">CLEAR MEMORY</button></div>
+</section>
+<p class="small">This version stores only this prototype's recent command history in this browser on this device. It is not an online AI brain yet. Voice recognition needs browser microphone permission and may require a secure HTTPS page.</p>
+<div class="small">JARVIS PROTOTYPE · VERSION 0.2</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='jarvis_demo_history_v02';
+let history=[];
+try{history=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(history))history=[]}catch(e){history=[]}
+function renderHistory(){
+  $('history').innerHTML='';
+  if(!history.length){$('history').textContent='No saved conversations yet.';return}
+  history.slice(-12).reverse().forEach(item=>{
+    const p=document.createElement('p');p.textContent='You: '+item.q+'  |  JARVIS: '+item.a;$('history').appendChild(p);
+  });
+}
+function say(text){
+  $('reply').textContent=text;
+  if(!('speechSynthesis'in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';u.rate=.94;u.pitch=.9;speechSynthesis.speak(u);
+}
+function command(raw){
+  const q=(raw||'').trim();if(!q)return;
+  const s=q.toLowerCase();let a;
+  if(/\b(hello|hi|hey)\b/.test(s))a='Hello. JARVIS is online and ready to assist.';
+  else if(s.includes('your name'))a='I am JARVIS, your personal assistant prototype.';
+  else if(s.includes('time'))a='The current time is '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+  else if(s.includes('date')||s.includes('today'))a='Today is '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  else if(s.includes('how are you'))a='All prototype systems are running normally.';
+  else if(s.includes('what do you remember'))a='I have '+history.length+' saved command entries on this device.';
+  else if(s.includes('clear memory')){history=[];localStorage.removeItem(KEY);renderHistory();a='Local demo memory cleared.'}
+  else if(s.includes('thank'))a='You are welcome.';
+  else a='I heard: '+q+'. I can answer a few built-in demo commands. The online AI connection is not set up yet.';
+  if(!s.includes('clear memory')){
+    history.push({q,a,at:Date.now()});history=history.slice(-30);
+    try{localStorage.setItem(KEY,JSON.stringify(history))}catch(e){}
+  }
+  renderHistory();say(a);$('status').textContent='● COMMAND PROCESSED · MEMORY SAVED';
+}
+$('send').onclick=()=>{command($('command').value);$('command').value=''};
+$('command').addEventListener('keydown',e=>{if(e.key==='Enter'){$('send').click()}});
+$('test').onclick=()=>say('Voice output test successful. JARVIS version zero point two is ready.');
+$('stop').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();$('status').textContent='● SYSTEM READY'};
+$('clear').onclick=()=>{history=[];localStorage.removeItem(KEY);renderHistory();say('Local demo memory cleared.');};
+$('listen').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('status').textContent='● VOICE INPUT NOT AVAILABLE';say('Voice input is not available in this browser context. Please use the text command box.');return}
+ const r=new SR();r.lang='en-IN';r.continuous=false;r.interimResults=false;
+ $('status').textContent='● LISTENING — SPEAK NOW';
+ r.onresult=e=>{const t=e.results[0][0].transcript;$('command').value=t;command(t)};
+ r.onerror=e=>{$('status').textContent='● MIC ERROR: '+e.error.toUpperCase()};
+ r.onend=()=>{if($('status').textContent.includes('LISTENING'))$('status').textContent='● SYSTEM READY'};
+ try{r.start()}catch(e){$('status').textContent='● PLEASE TRY AGAIN'}
+};
+renderHistory();
+</script>
+</body>
+</html>
