@@ -39,6 +39,7 @@ Keep normal answers short, usually 2-5 lines.
 Use the user's saved memories when relevant.
 Saved memories: ${JSON.stringify(memories)}`
               },
+            // Previous conversation history
               ...conversation,
 {
   role: "user",
