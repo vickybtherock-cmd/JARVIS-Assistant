@@ -31,7 +31,7 @@ export default {
           }
         );
 return Response.json({
-  reply: result.response || result.output_text || JSON.stringify(result)
+  reply: result.choices?.[0]?.message?.content || "No response received."
 });
         
       } catch (error) {
