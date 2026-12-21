@@ -197,7 +197,11 @@ const data=await response.json();
 
 if(!response.ok) throw new Error(data.error || "AI request failed");
 
-say(data.reply || "I could not generate a response.");
+if (!response.ok) {
+  say(data.error || "Server error");
+  return;
+}
+say(data.reply || "No response received.");
 }
 catch(error){
 say("AI connection failed. Please check the server.");
