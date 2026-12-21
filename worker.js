@@ -7,7 +7,11 @@ export default {
     if (url.pathname === "/api/chat" && request.method === "POST") {
       try {
         const body = await request.json();
-
+const memories = Array.isArray(body.memories)
+  ? body.memories
+      .filter(item => typeof item === "string")
+      .slice(0, 30)
+  : [];
         if (!body.message || typeof body.message !== "string") {
           return Response.json(
             { error: "Please enter a message." },
@@ -21,7 +25,11 @@ export default {
             messages: [
               {
                 role: "system",
-                content: "You are JARVIS, a helpful personal AI assistant. Reply naturally in the language used by the user."
+                content: `You are JARVIS, a helpful personal AI assistant.
+Reply in simple Hinglish or the language used by the user.
+Keep normal answers short, usually 2-5 lines.
+Use the user's saved memories when relevant.
+Saved memories: ${JSON.stringify(memories)}`
               },
               {
                 role: "user",
