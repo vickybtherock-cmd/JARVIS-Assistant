@@ -35,10 +35,10 @@ export default {
           reply: result.response || "I could not generate a response."
         });
       } catch (error) {
-        return Response.json(
-          { error: "AI request failed. Check your AI binding and free quota." },
-          { status: 500 }
-        );
+  return Response.json(
+    { error: String(error) },
+    { status: 500 }
+  );
       }
     }
 
