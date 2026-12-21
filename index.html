@@ -84,7 +84,8 @@ const commandBox=document.getElementById("command");
 
 let memory=JSON.parse(localStorage.getItem("jarvis_v03")||"[]");
 let recognition=null;
-
+let conversation = [];
+  
 function showMemory(){
 document.getElementById("memory").innerHTML=
 memory.map(x=>"<p>• "+escapeHTML(x)+"</p>").join("");
