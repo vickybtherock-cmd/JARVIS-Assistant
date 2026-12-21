@@ -4,14 +4,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.A.R.V.I.S. v0.3</title>
+<title>J.A.R.V.I.S. v0.4</title>
 
 <style>
 *{box-sizing:border-box}
 body{
 margin:0;min-height:100vh;
 background:radial-gradient(circle,#102a42,#020712);
-color:else#55dcff;font-family:Arial;
+color:#55dcff;font-family:Arial;
 text-align:center;padding:25px;
 }
 main{max-width:560px;margin:auto}
@@ -57,7 +57,7 @@ font-size:13px;line-height:1.8;
 <main>
 <div>PERSONAL AI ASSISTANT</div>
 <h1>J.A.R.V.I.S.</h1>
-<div>VERSION 0.3</div>
+<div>VERSION 0.4</div>
 <p id="status">SYSTEM ONLINE</p>
 
 <div class="orb"><div class="core"></div></div>
@@ -160,6 +160,7 @@ statusBox.textContent="SYSTEM ONLINE";
 async function processCommand(){
 let cmd=commandBox.value.trim();
 if(!cmd)return;
+commandBox.value="";
 
 let c=cmd.toLowerCase();
 
@@ -196,10 +197,7 @@ const data=await response.json();
 
 if(!response.ok) throw new Error(data.error || "AI request failed");
 
-if (!response.ok) {
-  say(data.error || "Server error");
-  return;
-}
+
 say(data.reply || "No response received.");
 }
 catch(error){
