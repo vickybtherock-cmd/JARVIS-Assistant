@@ -12,6 +12,14 @@ const memories = Array.isArray(body.memories)
       .filter(item => typeof item === "string")
       .slice(0, 30)
   : [];
+        const conversation = Array.isArray(body.conversation)
+  ? body.conversation
+      .filter(item =>
+        (item.role === "user" || item.role === "assistant") &&
+        typeof item.content === "string"
+      )
+      .slice(-20)
+  : [];
         if (!body.message || typeof body.message !== "string") {
           return Response.json(
             { error: "Please enter a message." },
@@ -31,10 +39,11 @@ Keep normal answers short, usually 2-5 lines.
 Use the user's saved memories when relevant.
 Saved memories: ${JSON.stringify(memories)}`
               },
-              {
-                role: "user",
-                content: body.message.slice(0, 4000)
-              }
+              ...conversation,
+{
+  role: "user",
+  content: body.message.slice(0, 4000)
+}
             ]
           }
         );
