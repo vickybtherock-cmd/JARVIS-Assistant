@@ -1,0 +1,14 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jarvis-assistant",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-21",
+  "ai": {
+    "binding": "AI"
+  },
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS"
+  }
+}
