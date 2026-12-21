@@ -193,14 +193,16 @@ method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({
   message:cmd,
-  memories:memory
+  memories:memory,
+  conversation:conversation
 })
 });
 
 const data=await response.json();
 
 if(!response.ok) throw new Error(data.error || "AI request failed");
-
+conversation.push({role:"user", content:cmd});
+conversation.push({role:"assistant", content:data.reply || "No response received."});
 
 say(data.reply || "No response received.");
 }
