@@ -30,10 +30,10 @@ export default {
             ]
           }
         );
-
-        return Response.json({
-          reply: result.response || "I could not generate a response."
-        });
+return Response.json({
+  reply: result.response || result.output_text || JSON.stringify(result)
+});
+        
       } catch (error) {
   return Response.json(
     { error: String(error) },
