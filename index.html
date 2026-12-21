@@ -156,11 +156,12 @@ speechSynthesis.cancel();
 statusBox.textContent="SYSTEM ONLINE";
 }
 
-function processCommand(){
-let cmd=commandBox.value.trim();
-let c=cmd.toLowerCase();
 
+async function processCommand(){
+let cmd=commandBox.value.trim();
 if(!cmd)return;
+
+let c=cmd.toLowerCase();
 
 if(c.startsWith("remember ")){
 let item=cmd.substring(9).trim();
@@ -172,7 +173,7 @@ say("I will remember that.");
 }
 }
 else if(c.includes("what do you remember")||c.includes("show memory")){
-say(memory.length? "I remember: "+memory.join(". "):"My memory is empty.");
+say(memory.length ? "I remember: "+memory.join(". ") : "My memory is empty.");
 }
 else if(c.includes("clear memory")){
 clearMemory();
@@ -183,20 +184,28 @@ say("Hello! How can I help you?");
 else if(c.includes("your name")){
 say("My name is Jarvis, your personal assistant.");
 }
-else if(c.includes("time")){
-say("The time is "+new Date().toLocaleTimeString());
+else {
+say("Let me think.");
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:cmd})
+});
+
+const data=await response.json();
+
+if(!response.ok) throw new Error(data.error || "AI request failed");
+
+say(data.reply || "I could not generate a response.");
 }
-else if(c.includes("date")){
-say("Today is "+new Date().toDateString());
+catch(error){
+say("AI connection failed. Please check the server.");
 }
-else if(c.includes("how are you")){
-say("All systems are running perfectly.");
 }
-else{
-say("I heard you say: "+cmd+". I am still learning.");
 }
 
-}
+
 
 function clearMemory(){
 memory=[];
