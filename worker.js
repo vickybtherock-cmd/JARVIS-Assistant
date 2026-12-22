@@ -32,14 +32,19 @@ const memories = Array.isArray(body.memories)
           {
             messages: [
               {
-                role: "system",
-                content: `You are JARVIS, a helpful personal AI assistant.
+                
+{
+  role: "system",
+  content: `You are JARVIS, a helpful personal AI assistant.
 Reply in simple Hinglish or the language used by the user.
 Keep normal answers short, usually 2-5 lines.
 Use the user's saved memories when relevant.
-Saved memories: ${JSON.stringify(memories)}`
-                Conversation history is important. Use previous messages to answer follow-up questions accurately. Do not ignore them.
-              },
+Saved memories: ${JSON.stringify(memories)}
+
+Conversation history is important. Use previous messages to answer follow-up questions accurately. Do not ignore them.`
+},
+              
+     
             // Previous conversation history
               ...conversation,
 {
