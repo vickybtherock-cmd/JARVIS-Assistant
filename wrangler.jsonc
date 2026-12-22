@@ -7,6 +7,13 @@
   "ai": {
     "binding": "AI"
   },
+  "d1_databases": [
+  {
+    "binding": "DB",
+    "database_name": "jarvis-memory",
+    "database_id": "8fb6bcf9-2b01-440b-a4c3-6e57ce46bb65"
+  }
+],
   "assets": {
     "directory": "./",
     "binding": "ASSETS"
