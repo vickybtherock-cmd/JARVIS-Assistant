@@ -4,228 +4,395 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.A.R.V.I.S. v0.4</title>
-
+<title>J.A.R.V.I.S. 0.5</title>
 <style>
 *{box-sizing:border-box}
+:root{--blue:#51dfff;--bg:#030914;--panel:#091a2a}
 body{
-margin:0;min-height:100vh;
-background:radial-gradient(circle,#102a42,#020712);
-color:#55dcff;font-family:Arial;
-text-align:center;padding:25px;
+ margin:0;background:radial-gradient(ellipse at top,#12314b,#030914 65%);
+ color:var(--blue);font-family:Arial,sans-serif;min-height:100vh;padding:18px
 }
-main{max-width:560px;margin:auto}
-h1{letter-spacing:7px;margin-top:35px}
-#status{color:#91adbf;font-size:13px}
+main{max-width:760px;margin:auto}
+header{text-align:center;padding:12px}
+h1{letter-spacing:8px;font-size:30px;margin:12px 0}
+.sub{font-size:11px;letter-spacing:4px;color:#86b8ce}
+#status{font-size:12px;color:#8caabd}
+.panel{
+ background:linear-gradient(145deg,#0b2032,#06111e);
+ border:1px solid #174a66;border-radius:16px;
+ padding:17px;margin:13px 0;
+ box-shadow:0 0 22px #007ca522
+}
 .orb{
-width:180px;height:180px;border:2px solid #55dcff;
-border-radius:50%;margin:35px auto;
-display:grid;place-items:center;
-box-shadow:0 0 25px #1599cc;
-animation:pulse 2s infinite;
+ width:145px;height:145px;margin:22px auto;
+ border:2px solid var(--blue);border-radius:50%;
+ display:grid;place-items:center;
+ box-shadow:0 0 25px #00cfff66,inset 0 0 25px #00cfff33;
+ animation:pulse 2.5s infinite
 }
 .core{
-width:90px;height:90px;border-radius:50%;
-background:#55dcff;box-shadow:0 0 35px #55dcff;
+ width:70px;height:70px;border-radius:50%;
+ background:radial-gradient(circle,#fff,#58e6ff 35%,#0875aa 75%);
+ box-shadow:0 0 35px #24cfff
 }
-@keyframes pulse{
-50%{box-shadow:0 0 45px #55dcff}
+@keyframes pulse{50%{box-shadow:0 0 42px #00cfffaa,inset 0 0 35px #00cfff66}}
+button,select{
+ background:#092b40;color:var(--blue);
+ border:1px solid #2585a8;border-radius:9px;
+ padding:12px 15px;margin:4px;font-size:13px
 }
-button{
-background:#08283b;color:#55dcff;
-border:1px solid #55dcff;border-radius:9px;
-padding:13px;margin:5px;font-size:14px;
-}
+button:active{background:#14506b}
+button:disabled{opacity:.45}
 input{
-width:100%;padding:14px;background:#071827;
-border:1px solid #55dcff;color:white;
-border-radius:8px;margin:15px 0;
+ width:100%;padding:14px;background:#04111e;
+ border:1px solid #23617e;border-radius:9px;
+ color:white;font-size:15px;margin:7px 0
 }
+textarea{width:100%;min-height:70px;background:#04111e;color:white;
+ border:1px solid #23617e;border-radius:9px;padding:12px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.row button{flex:1}
+.nav button{min-width:100px}
+.section{display:none}
+.section.active{display:block}
 #reply{
-min-height:55px;padding:15px;
-background:#081827;border-radius:10px;
-color:white;margin-top:15px;
+ min-height:65px;background:#04111e;color:#e5f8ff;
+ padding:15px;border-radius:10px;margin-top:12px;
+ white-space:pre-wrap;line-height:1.5
 }
-#memory{
-color:#91adbf;text-align:left;
-font-size:13px;line-height:1.8;
+.item{
+ padding:12px;margin:8px 0;background:#071522;
+ border:1px solid #17445d;border-radius:9px;
+ color:#d5edf7;text-align:left;overflow-wrap:anywhere
 }
+.small{font-size:11px;color:#8aaabd}
+h2{font-size:17px;letter-spacing:2px}
+h3{font-size:14px}
+.danger{border-color:#a84b62;color:#ff9aad}
+.primary{background:#075070}
+#loginScreen{max-width:420px;margin:10vh auto;text-align:center}
+.hidden{display:none!important}
+footer{text-align:center;color:#66879a;font-size:11px;padding:20px}
 </style>
 </head>
-
 <body>
-<main>
-<div>PERSONAL AI ASSISTANT</div>
-<h1>J.A.R.V.I.S.</h1>
-<div>VERSION 0.4</div>
-<p id="status">SYSTEM ONLINE</p>
+
+<div id="loginScreen" class="panel">
+ <div class="sub">PERSONAL AI AUTHENTICATION</div>
+ <h1>J.A.R.V.I.S.</h1>
+ <div class="orb"><div class="core"></div></div>
+ <h2>WELCOME BACK</h2>
+ <p class="small">Enter your private password to access JARVIS.</p>
+ <input id="password" type="password" placeholder="Enter your password">
+ <button class="primary" style="width:100%" onclick="login()">UNLOCK JARVIS</button>
+ <p id="loginStatus" class="small"></p>
+</div>
+
+<main id="app" class="hidden">
+<header>
+ <div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
+ <h1>J.A.R.V.I.S.</h1>
+ <div class="sub">VERSION 0.5 • ULTIMATE</div>
+ <p id="status">CONNECTING TO SYSTEM...</p>
+</header>
 
 <div class="orb"><div class="core"></div></div>
 
-<button onclick="startListening()">🎤 SPEAK</button>
-<button onclick="say('Hello! I am Jarvis. All systems are online.')">🔊 TEST VOICE</button>
-<button onclick="stopListening()">⏹ STOP</button>
+<div class="panel" style="text-align:center">
+ <div class="row nav">
+  <button onclick="showTab('chat')">CHAT</button>
+  <button onclick="showTab('memory')">MEMORY VAULT</button>
+  <button onclick="showTab('archive')">ARCHIVE</button>
+  <button onclick="showTab('voice')">VOICE STUDIO</button>
+ </div>
+</div>
 
-<input id="command" placeholder="Type your command here">
+<section id="chat" class="section active">
+ <div class="panel">
+  <h2>AI COMMAND CENTER</h2>
+  <div class="row">
+   <button onclick="startListening()">🎤 SPEAK</button>
+   <button onclick="stopListening()">⏹ STOP</button>
+  </div>
+  <input id="command" placeholder="Talk to JARVIS..." onkeydown="if(event.key==='Enter')sendMessage()">
+  <button class="primary" style="width:100%" onclick="sendMessage()">EXECUTE COMMAND</button>
+  <div id="reply">Hello! I am JARVIS. All systems are ready.</div>
+  <p class="small">Your conversations are saved to your private archive after login.</p>
+ </div>
+</section>
 
-<button onclick="processCommand()">EXECUTE</button>
+<section id="memory" class="section">
+ <div class="panel">
+  <h2>🔐 PRIVATE MEMORY VAULT</h2>
+  <p class="small">Only accessible after your JARVIS login.</p>
+  <input id="memoryContent" placeholder="What should I remember?">
+  <input id="memoryCategory" placeholder="Category (e.g. personal, project)" value="general">
+  <button class="primary" style="width:100%" onclick="saveMemory()">SAVE IMPORTANT MEMORY</button>
+  <button onclick="loadMemories()">REFRESH MEMORIES</button>
+  <div id="memoryList"></div>
+ </div>
+</section>
 
-<div id="reply">Hello! I am JARVIS. How can I help you?</div>
+<section id="archive" class="section">
+ <div class="panel">
+  <h2>CONVERSATION ARCHIVE</h2>
+  <input id="archiveQuery" placeholder="Search old conversations...">
+  <button class="primary" style="width:100%" onclick="loadArchive()">SEARCH ARCHIVE</button>
+  <div id="archiveList"></div>
+ </div>
+</section>
 
-<h3>MY MEMORY</h3>
-<div id="memory"></div>
-<button onclick="clearMemory()">CLEAR MEMORY</button>
+<section id="voice" class="section">
+ <div class="panel">
+  <h2>VOICE STUDIO</h2>
+  <p class="small">Choose from voices available on your device.</p>
+  <select id="voiceSelect" style="width:100%"></select>
+  <div class="row">
+   <button onclick="previewVoice('Good morning. I am JARVIS, your personal AI assistant. How may I help you?')">ENGLISH PREVIEW</button>
+   <button onclick="previewVoice('Good morning bro! Main JARVIS hoon. Batao, aaj main aapki kya help kar sakta hoon?')">HINGLISH PREVIEW</button>
+  </div>
+  <button onclick="loadVoices()">REFRESH VOICES</button>
+ </div>
+</section>
+
+<div class="panel">
+ <div class="row">
+  <button onclick="checkSystem()">SYSTEM CHECK</button>
+  <button class="danger" onclick="logout()">LOG OUT</button>
+ </div>
+</div>
+<footer>J.A.R.V.I.S. PERSONAL AI • SECURE SESSION</footer>
 </main>
 
 <script>
-const statusBox=document.getElementById("status");
-const replyBox=document.getElementById("reply");
-const commandBox=document.getElementById("command");
+const $ = id => document.getElementById(id);
+let recognition = null;
+let busy = false;
 
-let memory=JSON.parse(localStorage.getItem("jarvis_v03")||"[]");
-let recognition=null;
-let conversation = [];
-console.log("JARVIS conversation initialized");  
-function showMemory(){
-document.getElementById("memory").innerHTML=
-memory.map(x=>"<p>• "+escapeHTML(x)+"</p>").join("");
+async function api(path, options={}) {
+ const response = await fetch(path, {
+  credentials:"same-origin",
+  ...options,
+  headers:{
+   "Content-Type":"application/json",
+   ...(options.headers||{})
+  }
+ });
+ let data={};
+ try { data=await response.json(); } catch(e){}
+ if(!response.ok) throw new Error(data.error || "Request failed");
+ return data;
 }
 
-function escapeHTML(s){
-return s.replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",
-'"':"&quot;","'":"&#39;"
-}[c]));
+async function login(){
+ const password=$("password").value;
+ if(!password){$("loginStatus").textContent="Enter your password.";return;}
+ $("loginStatus").textContent="Authenticating...";
+ try{
+  await api("/api/login",{
+   method:"POST",body:JSON.stringify({password})
+  });
+  $("password").value="";
+  await openApp();
+ }catch(e){
+  $("loginStatus").textContent=e.message;
+ }
+}
+
+async function openApp(){
+ try{
+  const result=await api("/api/me");
+  if(!result.authenticated){
+   $("app").classList.add("hidden");
+   $("loginScreen").classList.remove("hidden");
+   return;
+  }
+  $("loginScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("status").textContent="SYSTEM ONLINE • SECURE SESSION";
+  loadMemories();
+  loadVoices();
+ }catch(e){
+  $("status").textContent="CONNECTION ERROR";
+ }
+}
+
+async function logout(){
+ try{await api("/api/logout",{method:"POST",body:"{}"});}
+ catch(e){}
+ $("app").classList.add("hidden");
+ $("loginScreen").classList.remove("hidden");
+ $("loginStatus").textContent="Logged out.";
+}
+
+function showTab(id){
+ document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+ $(id).classList.add("active");
+ if(id==="memory")loadMemories();
+ if(id==="archive")loadArchive();
 }
 
 function say(text){
-replyBox.textContent=text;
-if(!("speechSynthesis" in window)){
-statusBox.textContent="VOICE NOT SUPPORTED";
-return;
+ $("reply").textContent=text;
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="en-IN";
+ const voices=speechSynthesis.getVoices();
+ const chosen=voices[Number($("voiceSelect").value)];
+ if(chosen)utterance.voice=chosen;
+ speechSynthesis.speak(utterance);
 }
-speechSynthesis.cancel();
-let voice=new SpeechSynthesisUtterance(text);
-voice.lang="en-IN";
-voice.rate=1;
-speechSynthesis.speak(voice);
+
+async function sendMessage(){
+ if(busy)return;
+ const message=$("command").value.trim();
+ if(!message)return;
+ $("command").value="";
+ busy=true;
+ $("status").textContent="JARVIS IS THINKING...";
+ $("reply").textContent="Processing your command...";
+ try{
+  const data=await api("/api/chat",{
+   method:"POST",body:JSON.stringify({message})
+  });
+  say(data.reply || "No response received.");
+  $("status").textContent="SYSTEM ONLINE";
+ }catch(e){
+  $("reply").textContent=e.message;
+  $("status").textContent="REQUEST FAILED";
+ }
+ busy=false;
 }
+
+async function saveMemory(){
+ const content=$("memoryContent").value.trim();
+ const category=$("memoryCategory").value.trim()||"general";
+ if(!content){alert("Enter a memory first.");return;}
+ try{
+  await api("/api/memories",{
+   method:"POST",body:JSON.stringify({content,category})
+  });
+  $("memoryContent").value="";
+  await loadMemories();
+  say("Important memory saved successfully.");
+ }catch(e){alert(e.message);}
+}
+
+async function loadMemories(){
+ try{
+  const data=await api("/api/memories");
+  const list=$("memoryList");
+  list.replaceChildren();
+  (data.memories||[]).forEach(item=>{
+   const div=document.createElement("div");
+   div.className="item";
+   const title=document.createElement("div");
+   title.textContent=item.content;
+   const meta=document.createElement("div");
+   meta.className="small";
+   meta.textContent=(item.category||"general")+" • "+(item.created_at||"");
+   const del=document.createElement("button");
+   del.className="danger";
+   del.textContent="DELETE";
+   del.onclick=()=>deleteMemory(item.id);
+   div.append(title,meta,del);
+   list.append(div);
+  });
+  if(!data.memories?.length)list.textContent="No saved memories yet.";
+ }catch(e){$("memoryList").textContent=e.message;}
+}
+
+async function deleteMemory(id){
+ if(!confirm("Delete this memory?"))return;
+ try{
+  await api("/api/memories?id="+encodeURIComponent(id),{method:"DELETE"});
+  loadMemories();
+ }catch(e){alert(e.message);}
+}
+
+async function loadArchive(){
+ const q=$("archiveQuery").value.trim();
+ try{
+  const data=await api("/api/history?q="+encodeURIComponent(q));
+  const list=$("archiveList");
+  list.replaceChildren();
+  (data.conversations||[]).forEach(item=>{
+   const div=document.createElement("div");
+   div.className="item";
+   const role=document.createElement("b");
+   role.textContent=item.role.toUpperCase()+" • ";
+   const content=document.createElement("span");
+   content.textContent=item.content;
+   const date=document.createElement("div");
+   date.className="small";
+   date.textContent=item.created_at||"";
+   div.append(role,content,date);
+   list.append(div);
+  });
+  if(!data.conversations?.length)list.textContent="No matching conversations found.";
+ }catch(e){$("archiveList").textContent=e.message;}
+}
+
+function loadVoices(){
+ if(!("speechSynthesis" in window))return;
+ const select=$("voiceSelect");
+ const previous=select.value;
+ select.replaceChildren();
+ const voices=speechSynthesis.getVoices();
+ voices.forEach((voice,index)=>{
+  const option=document.createElement("option");
+  option.value=index;
+  option.textContent=voice.name+" ("+voice.lang+")";
+  select.append(option);
+ });
+ if(previous<select.options.length)select.value=previous;
+}
+
+function previewVoice(text){say(text);}
 
 function startListening(){
-const SpeechRecognition=
-window.SpeechRecognition||window.webkitSpeechRecognition;
-
-if(!SpeechRecognition){
-say("Speech recognition is not supported in this browser.");
-return;
-}
-
-try{
-if(recognition)recognition.stop();
-recognition=new SpeechRecognition();
-recognition.lang="en-IN";
-recognition.continuous=false;
-recognition.interimResults=false;
-
-recognition.onstart=()=>{
-statusBox.textContent="LISTENING...";
-};
-
-recognition.onresult=(event)=>{
-commandBox.value=event.results[0][0].transcript;
-processCommand();
-};
-
-recognition.onerror=(event)=>{
-statusBox.textContent="MIC ERROR: "+event.error;
-};
-
-recognition.onend=()=>{
-if(statusBox.textContent==="LISTENING...")
-statusBox.textContent="SYSTEM ONLINE";
-};
-
-recognition.start();
-}catch(e){
-statusBox.textContent="MIC ERROR";
-}
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){say("Speech recognition is not supported in this browser.");return;}
+ try{
+  if(recognition)recognition.stop();
+  recognition=new Speech();
+  recognition.lang="en-IN";
+  recognition.continuous=false;
+  recognition.interimResults=false;
+  recognition.onstart=()=>{$("status").textContent="LISTENING...";};
+  recognition.onresult=e=>{
+   $("command").value=e.results[0][0].transcript;
+   sendMessage();
+  };
+  recognition.onerror=e=>$("status").textContent="MIC: "+e.error;
+  recognition.onend=()=>{$("status").textContent="SYSTEM ONLINE";};
+  recognition.start();
+ }catch(e){$("status").textContent="MIC ERROR";}
 }
 
 function stopListening(){
-if(recognition)recognition.stop();
-speechSynthesis.cancel();
-statusBox.textContent="SYSTEM ONLINE";
+ if(recognition)recognition.stop();
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ $("status").textContent="SYSTEM ONLINE";
 }
 
-
-async function processCommand(){
-let cmd=commandBox.value.trim();
-if(!cmd)return;
-commandBox.value="";
-
-let c=cmd.toLowerCase();
-
-if(c.startsWith("remember ")){
-let item=cmd.substring(9).trim();
-if(item){
-memory.push(item);
-localStorage.setItem("jarvis_v03",JSON.stringify(memory));
-showMemory();
-say("I will remember that.");
-}
-}
-else if(c.includes("what do you remember")||c.includes("show memory")){
-say(memory.length ? "I remember: "+memory.join(". ") : "My memory is empty.");
-}
-else if(c.includes("clear memory")){
-clearMemory();
+async function checkSystem(){
+ try{
+  const data=await api("/api/me");
+  $("status").textContent=data.authenticated
+   ?"SYSTEM ONLINE • AUTHENTICATED":"LOGIN REQUIRED";
+ }catch(e){$("status").textContent="SYSTEM CHECK FAILED";}
 }
 
-
-else if(c.includes("your name")){
-say("My name is Jarvis, your personal assistant.");
+if("speechSynthesis" in window){
+ speechSynthesis.onvoiceschanged=loadVoices;
 }
-else {
-say("Let me think.");
-try{
-const response=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-  message:cmd,
-  memories:memory,
-  conversation:conversation
-})
+$("password").addEventListener("keydown",e=>{
+ if(e.key==="Enter")login();
 });
 
-const data=await response.json();
-
-if(!response.ok) throw new Error(data.error || "AI request failed");
-conversation.push({role:"user", content:cmd});
-conversation.push({role:"assistant", content:data.reply || "No response received."});
-
-say(data.reply || "No response received.");
-}
-catch(error){
-say("AI connection failed. Please check the server.");
-}
-}
-}
-
-
-
-function clearMemory(){
-memory=[];
-localStorage.removeItem("jarvis_v03");
-showMemory();
-say("Memory cleared.");
-}
-
-commandBox.addEventListener("keydown",e=>{
-if(e.key==="Enter")processCommand();
-});
-
-showMemory();
+openApp();
 </script>
 </body>
 </html>
