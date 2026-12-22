@@ -56,7 +56,10 @@ export default {
     try {
       if (path === "/api/login" && method === "POST") {
         const body = await request.json();
-
+console.log("JARVIS secret check:", {
+  passwordExists: Boolean(env.JARVIS_PASSWORD),
+  sessionSecretExists: Boolean(env.JARVIS_SESSION_SECRET)
+});
         if (!env.JARVIS_PASSWORD || !env.JARVIS_SESSION_SECRET) {
           return json({ error: "Login secrets are not configured." }, 500);
         }
