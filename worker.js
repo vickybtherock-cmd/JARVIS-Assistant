@@ -1,64 +1,228 @@
+
+const SESSION_SECONDS = 60 * 60 * 24 * 365;
+const encoder = new TextEncoder();
+
+async function hashToken(token, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(token)
+  );
+
+  return Array.from(new Uint8Array(signature))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function json(data, status = 200, headers = {}) {
+  return Response.json(data, { status, headers });
+}
+
+function getCookie(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+  const item = cookie.split(";").map(v => v.trim())
+    .find(v => v.startsWith(name + "="));
+  return item ? item.substring(name.length + 1) : null;
+}
+
+async function authenticate(request, env) {
+  const token = getCookie(request, "jarvis_session");
+  if (!token || !env.JARVIS_SESSION_SECRET) return null;
+
+  const hash = await hashToken(token, env.JARVIS_SESSION_SECRET);
+  const now = Math.floor(Date.now() / 1000);
+
+  const session = await env.DB.prepare(
+    "SELECT id FROM sessions WHERE token_hash = ? AND CAST(expires_at AS INTEGER) > ?"
+  ).bind(hash, now).first();
+
+  return session ? hash : null;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
 
-    if (url.pathname === "/api/chat" && request.method === "POST") {
-      try {
+    try {
+      if (path === "/api/login" && method === "POST") {
         const body = await request.json();
-        const message = body.message;
 
-        if (!message || typeof message !== "string") {
-          return Response.json({ error: "Please enter a message." }, { status: 400 });
+        if (!env.JARVIS_PASSWORD || !env.JARVIS_SESSION_SECRET) {
+          return json({ error: "Login secrets are not configured." }, 500);
         }
 
-        const memories = Array.isArray(body.memories)
-          ? body.memories.filter(item => typeof item === "string").slice(0, 30)
-          : [];
+        if (body.password !== env.JARVIS_PASSWORD) {
+          return json({ error: "Incorrect password." }, 401);
+        }
 
-        // Save current user message
+        const token = crypto.randomUUID() + crypto.randomUUID();
+        const hash = await hashToken(token, env.JARVIS_SESSION_SECRET);
+        const expires = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
+
         await env.DB.prepare(
-          "INSERT INTO conversations (role, content) VALUES (?, ?)"
-        ).bind("user", message.slice(0, 4000)).run();
+          "INSERT INTO sessions (token_hash, expires_at) VALUES (?, ?)"
+        ).bind(hash, String(expires)).run();
 
-        // Retrieve recent conversation history
-        const history = await env.DB.prepare(
-          "SELECT role, content FROM conversations ORDER BY id DESC LIMIT 20"
-        ).all();
-
-        const conversation = (history.results || []).reverse();
-
-        const result = await env.AI.run(
-          "@cf/google/gemma-4-26b-a4b-it",
+        return json(
+          { success: true, message: "Login successful." },
+          200,
           {
-            messages: [
-              {
-                role: "system",
-                content: `You are JARVIS, a helpful personal AI assistant.
-Reply in simple Hinglish or the language used by the user.
-Keep normal answers short, usually 2-5 lines.
-Use saved memories and conversation history.
-Saved memories: ${JSON.stringify(memories)}
-Use previous conversations to answer accurately.`
-              },
-              ...conversation
-            ]
+            "Set-Cookie":
+              `jarvis_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_SECONDS}`
           }
         );
-
-        const reply = result.choices?.[0]?.message?.content || "No response received.";
-
-        // Save assistant reply
-        await env.DB.prepare(
-          "INSERT INTO conversations (role, content) VALUES (?, ?)"
-        ).bind("assistant", reply).run();
-
-        return Response.json({ reply });
-
-      } catch (error) {
-        return Response.json({ error: String(error) }, { status: 500 });
       }
-    }
 
-    return env.ASSETS.fetch(request);
+      if (path === "/api/me" && method === "GET") {
+        const hash = await authenticate(request, env);
+        return json({ authenticated: !!hash });
+      }
+
+      if (path.startsWith("/api/")) {
+        const hash = await authenticate(request, env);
+
+        if (!hash) {
+          return json({ error: "Please login again." }, 401);
+        }
+
+        if (path === "/api/logout" && method === "POST") {
+          await env.DB.prepare(
+            "DELETE FROM sessions WHERE token_hash = ?"
+          ).bind(hash).run();
+
+          return json(
+            { success: true },
+            200,
+            {
+              "Set-Cookie":
+                "jarvis_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"
+            }
+          );
+        }
+
+        if (path === "/api/chat" && method === "POST") {
+          const body = await request.json();
+          const message = body.message;
+
+          if (!message || typeof message !== "string") {
+            return json({ error: "Please enter a message." }, 400);
+          }
+
+          await env.DB.prepare(
+            "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
+          ).bind("user", message.slice(0, 4000), "owner").run();
+
+          const history = await env.DB.prepare(
+            "SELECT role, content FROM conversations WHERE session_id = ? ORDER BY id DESC LIMIT 20"
+          ).bind("owner").all();
+
+          const memories = await env.DB.prepare(
+            "SELECT content, category FROM memories ORDER BY updated_at DESC LIMIT 30"
+          ).all();
+
+          const conversation = (history.results || []).reverse();
+
+          const result = await env.AI.run(
+            "@cf/google/gemma-4-26b-a4b-it",
+            {
+              messages: [
+                {
+                  role: "system",
+                  content:
+                    `You are JARVIS, a helpful personal AI assistant.
+Reply in simple Hinglish or the user's language.
+Keep normal answers short, usually 2-5 lines.
+Use these saved memories and previous conversations.
+Saved memories: ${JSON.stringify(memories.results || [])}`
+                },
+                ...conversation
+              ]
+            }
+          );
+
+          const reply =
+            result.choices?.[0]?.message?.content ||
+            result.response ||
+            "No response received.";
+
+          await env.DB.prepare(
+            "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
+          ).bind("assistant", String(reply), "owner").run();
+
+          return json({ reply });
+        }
+
+        if (path === "/api/history" && method === "GET") {
+          const q = url.searchParams.get("q");
+
+          const result = q
+            ? await env.DB.prepare(
+                "SELECT id, role, content, created_at FROM conversations WHERE session_id = ? AND content LIKE ? ORDER BY id DESC LIMIT 50"
+              ).bind("owner", `%${q.slice(0, 100)}%`).all()
+            : await env.DB.prepare(
+                "SELECT id, role, content, created_at FROM conversations WHERE session_id = ? ORDER BY id DESC LIMIT 50"
+              ).bind("owner").all();
+
+          return json({ history: result.results || [] });
+        }
+
+        if (path === "/api/memories" && method === "GET") {
+          const result = await env.DB.prepare(
+            "SELECT id, content, category, created_at FROM memories ORDER BY id DESC"
+          ).all();
+
+          return json({ memories: result.results || [] });
+        }
+
+        if (path === "/api/memories" && method === "POST") {
+          const body = await request.json();
+
+          if (!body.content || typeof body.content !== "string") {
+            return json({ error: "Memory content required." }, 400);
+          }
+
+          await env.DB.prepare(
+            "INSERT INTO memories (content, category) VALUES (?, ?)"
+          ).bind(
+            body.content.slice(0, 4000),
+            String(body.category || "general").slice(0, 100)
+          ).run();
+
+          return json({ success: true });
+        }
+
+        if (path === "/api/memories" && method === "DELETE") {
+          const id = Number(url.searchParams.get("id"));
+
+          if (!Number.isInteger(id) || id <= 0) {
+            return json({ error: "Valid memory ID required." }, 400);
+          }
+
+          await env.DB.prepare(
+            "DELETE FROM memories WHERE id = ?"
+          ).bind(id).run();
+
+          return json({ success: true });
+        }
+
+        return json({ error: "API endpoint not found." }, 404);
+      }
+
+      return env.ASSETS.fetch(request);
+
+    } catch (error) {
+      console.error("JARVIS error:", error);
+      return json({ error: "Server error: " + String(error) }, 500);
+    }
   }
 };
