@@ -232,15 +232,32 @@ function showTab(id){
  if(id==="archive")loadArchive();
 }
 
+function getVoiceKey(voice){
+ return voice.voiceURI || (voice.name + "|" + voice.lang);
+}
+
 function say(text){
  $("reply").textContent=text;
+
  if(!("speechSynthesis" in window))return;
+
  speechSynthesis.cancel();
+
  const utterance=new SpeechSynthesisUtterance(text);
- utterance.lang="en-IN";
+ const selectedKey=$("voiceSelect").value;
  const voices=speechSynthesis.getVoices();
- const chosen=voices[Number($("voiceSelect").value)];
- if(chosen)utterance.voice=chosen;
+
+ const chosen=voices.find(
+  voice=>getVoiceKey(voice)===selectedKey
+ );
+
+ if(chosen){
+  utterance.voice=chosen;
+  utterance.lang=chosen.lang;
+ }else{
+  utterance.lang="en-IN";
+ }
+
  speechSynthesis.speak(utterance);
 }
 
@@ -336,20 +353,30 @@ async function loadArchive(){
 
 function loadVoices(){
  if(!("speechSynthesis" in window))return;
+
  const select=$("voiceSelect");
  const previous=select.value;
- select.replaceChildren();
  const voices=speechSynthesis.getVoices();
- voices.forEach((voice,index)=>{
+
+ if(!voices.length)return;
+
+ select.replaceChildren();
+
+ voices.forEach(voice=>{
   const option=document.createElement("option");
-  option.value=index;
+  option.value=getVoiceKey(voice);
   option.textContent=voice.name+" ("+voice.lang+")";
-  select.append(option);
+  select.appendChild(option);
  });
- if(previous<select.options.length)select.value=previous;
+
+ if(voices.some(v=>getVoiceKey(v)===previous)){
+  select.value=previous;
+ }
 }
 
-function previewVoice(text){say(text);}
+function previewVoice(text){
+ say(text);
+}
 
 function startListening(){
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -386,8 +413,17 @@ async function checkSystem(){
 }
 
 if("speechSynthesis" in window){
- speechSynthesis.onvoiceschanged=loadVoices;
+ speechSynthesis.onvoiceschanged=()=>{
+  loadVoices();
+ };
+
+ window.addEventListener("load",()=>{
+  loadVoices();
+  setTimeout(loadVoices,1000);
+  setTimeout(loadVoices,2500);
+ });
 }
+
 $("password").addEventListener("keydown",e=>{
  if(e.key==="Enter")login();
 });
