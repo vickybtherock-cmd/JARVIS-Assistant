@@ -33,7 +33,6 @@ const memories = Array.isArray(body.memories)
             messages: [
               {
                 
-{
   role: "system",
   content: `You are JARVIS, a helpful personal AI assistant.
 Reply in simple Hinglish or the language used by the user.
