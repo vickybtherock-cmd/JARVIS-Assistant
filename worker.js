@@ -20,6 +20,8 @@ const memories = Array.isArray(body.memories)
       )
       .slice(-20)
   : [];
+        console.log("JARVIS HISTORY:", JSON.stringify(conversation));
+console.log("CURRENT MESSAGE:", body.message);
         if (!body.message || typeof body.message !== "string") {
           return Response.json(
             { error: "Please enter a message." },
