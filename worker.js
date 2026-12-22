@@ -116,13 +116,29 @@ console.log("JARVIS secret check:", {
         if (path === "/api/chat" && method === "POST") {
           const body = await request.json();
           const message = body.message;
-          // Permanent memory save command
+   // Smart Memory: duplicate protection
 const memoryMatch = message.match(
   /^(?:please\s+)?(?:save|remember|store)\s+(?:this|that|the following)(?:\s+as)?\s+(?:a\s+)?(?:permanent\s+)?memory\s*:\s*([\s\S]+)$/i
 );
 
 if (memoryMatch) {
   const memoryContent = memoryMatch[1].trim();
+
+  if (!memoryContent) {
+    return json({ error: "Memory content is empty." }, 400);
+  }
+
+  const existing = await env.DB.prepare(
+    "SELECT id FROM memories WHERE lower(trim(content)) = lower(trim(?)) LIMIT 1"
+  ).bind(memoryContent).first();
+
+  if (existing) {
+    return json({
+      reply: "Boss, this information is already saved in my permanent memory.",
+      memory_saved: true,
+      already_exists: true
+    });
+  }
 
   const saved = await env.DB.prepare(
     "INSERT INTO memories (content, category) VALUES (?, ?)"
@@ -132,13 +148,10 @@ if (memoryMatch) {
     return json({ error: "Memory save failed." }, 500);
   }
 
-  const reply = "Done, Boss! Information permanently saved.";
-
-  await env.DB.prepare(
-    "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
-  ).bind("assistant", reply, "owner").run();
-
-  return json({ reply, memory_saved: true });
+  return json({
+    reply: "Done, Boss! Information saved in permanent memory.",
+    memory_saved: true
+  });
 }
 
           if (!message || typeof message !== "string") {
