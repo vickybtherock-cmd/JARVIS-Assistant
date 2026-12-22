@@ -117,6 +117,9 @@ console.log("JARVIS secret check:", {
         if (path === "/api/chat" && method === "POST") {
           const body = await request.json();
           const message = body.message;
+          if (!message || typeof message !== "string") {
+  return json({ error: "Please enter a message." }, 400);
+          }
    // Smart Memory: duplicate protection
 const memoryMatch = message.match(
   /^(?:please\s+)?(?:save|remember|store)\s+(?:this|that|the following)(?:\s+as)?\s+(?:a\s+)?(?:permanent\s+)?memory\s*:\s*([\s\S]+)$/i
