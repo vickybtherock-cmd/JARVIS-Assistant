@@ -116,6 +116,30 @@ console.log("JARVIS secret check:", {
         if (path === "/api/chat" && method === "POST") {
           const body = await request.json();
           const message = body.message;
+          // Permanent memory save command
+const memoryMatch = message.match(
+  /^(?:please\s+)?(?:save|remember|store)\s+(?:this|that|the following)(?:\s+as)?\s+(?:a\s+)?(?:permanent\s+)?memory\s*:\s*([\s\S]+)$/i
+);
+
+if (memoryMatch) {
+  const memoryContent = memoryMatch[1].trim();
+
+  const saved = await env.DB.prepare(
+    "INSERT INTO memories (content, category) VALUES (?, ?)"
+  ).bind(memoryContent.slice(0, 4000), "general").run();
+
+  if (!saved.success) {
+    return json({ error: "Memory save failed." }, 500);
+  }
+
+  const reply = "Done, Boss! Information permanently saved.";
+
+  await env.DB.prepare(
+    "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
+  ).bind("assistant", reply, "owner").run();
+
+  return json({ reply, memory_saved: true });
+}
 
           if (!message || typeof message !== "string") {
             return json({ error: "Please enter a message." }, 400);
