@@ -1,4 +1,5 @@
 // JARVIS production deployment refresh
+// JARVIS smart memory update
 const SESSION_SECONDS = 60 * 60 * 24 * 365;
 const encoder = new TextEncoder();
 
@@ -114,15 +115,9 @@ console.log("JARVIS secret check:", {
         }
 
         if (path === "/api/chat" && method === "POST") {
-   
-const body = await request.json();
-const message = body.message;
-
-if (!message || typeof message !== "string") {
-  return json({ error: "Please enter a message." }, 400);
-}
-
-// Smart Memory: duplicate protection
+          const body = await request.json();
+          const message = body.message;
+   // Smart Memory: duplicate protection
 const memoryMatch = message.match(
   /^(?:please\s+)?(?:save|remember|store)\s+(?:this|that|the following)(?:\s+as)?\s+(?:a\s+)?(?:permanent\s+)?memory\s*:\s*([\s\S]+)$/i
 );
@@ -160,6 +155,67 @@ if (memoryMatch) {
   });
 }
 
+          if (!message || typeof message !== "string") {
+            return json({ error: "Please enter a message." }, 400);
+          }
+
+          await env.DB.prepare(
+            "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
+          ).bind("user", message.slice(0, 4000), "owner").run();
+
+          const history = await env.DB.prepare(
+            "SELECT role, content FROM conversations WHERE session_id = ? ORDER BY id DESC LIMIT 20"
+          ).bind("owner").all();
+
+          const memories = await env.DB.prepare(
+            "SELECT content, category FROM memories ORDER BY updated_at DESC LIMIT 30"
+          ).all();
+
+          const conversation = (history.results || []).reverse();
+
+          const result = await env.AI.run(
+            "@cf/google/gemma-4-26b-a4b-it",
+            {
+              messages: [
+                {
+                  role: "system",
+                  content:
+                    `You are JARVIS, a helpful personal AI assistant.
+Reply in simple Hinglish or the user's language.
+Keep normal answers short, usually 2-5 lines.
+Use these saved memories and previous conversations.
+Saved memories: ${JSON.stringify(memories.results || [])}`
+                },
+                ...conversation
+              ]
+            }
+          );
+
+          const reply =
+            result.choices?.[0]?.message?.content ||
+            result.response ||
+            "No response received.";
+
+          await env.DB.prepare(
+            "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
+          ).bind("assistant", String(reply), "owner").run();
+
+          return json({ reply });
+        }
+
+        if (path === "/api/history" && method === "GET") {
+          const q = url.searchParams.get("q");
+
+          const result = q
+            ? await env.DB.prepare(
+                "SELECT id, role, content, created_at FROM conversations WHERE session_id = ? AND content LIKE ? ORDER BY id DESC LIMIT 50"
+              ).bind("owner", `%${q.slice(0, 100)}%`).all()
+            : await env.DB.prepare(
+                "SELECT id, role, content, created_at FROM conversations WHERE session_id = ? ORDER BY id DESC LIMIT 50"
+              ).bind("owner").all();
+
+          return json({ history: result.results || [] });
+        }
 
         if (path === "/api/memories" && method === "GET") {
           const result = await env.DB.prepare(
