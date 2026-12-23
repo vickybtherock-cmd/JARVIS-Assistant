@@ -251,9 +251,9 @@ Do not create fake URLs.`
             max_tokens: 900
           }
         );
-console.log("JARVIS AI output keys:", Object.keys(analysis || {}));
-console.log("JARVIS AI response:", analysis?.response);
-console.log("JARVIS AI choices:", analysis?.choices);
+console.log("JARVIS AI choices type:", typeof analysis?.choices);
+console.log("JARVIS AI choices length:", analysis?.choices?.length);
+console.log("JARVIS AI first choice:", JSON.stringify(analysis?.choices?.[0] || null));
        const aiContent =
   analysis?.choices?.[0]?.message?.content ||
   analysis?.choices?.[0]?.text ||
