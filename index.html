@@ -436,31 +436,28 @@ function stopListening(){
  $("status").textContent="SYSTEM ONLINE";
 }
 
+
 async function checkSystem(){
- try{
-  const data=await api("/api/me");
-  $("status").textContent=data.authenticated
-   ?"SYSTEM ONLINE • AUTHENTICATED":"LOGIN REQUIRED";
- }catch(e){$("status").textContent="SYSTEM CHECK FAILED";}
+ const status = $("status");
+
+ status.textContent = "RUNNING SYSTEM DIAGNOSTICS...";
+
+ try {
+  const data = await api("/api/health");
+
+  const checks = data.checks || {};
+
+  status.textContent =
+   (data.online ? "ALL SYSTEMS ONLINE" : "SYSTEM WARNING") +
+   " • " +
+   Object.entries(checks)
+    .map(([name, ok]) =>
+     name.toUpperCase() + ": " + (ok ? "ONLINE" : "FAILED")
+    )
+    .join(" • ");
+
+ } catch(e) {
+  status.textContent = "SYSTEM CHECK FAILED • " + e.message;
+ }
 }
 
-if("speechSynthesis" in window){
- speechSynthesis.onvoiceschanged=()=>{
-  loadVoices();
- };
-
- window.addEventListener("load",()=>{
-  loadVoices();
-  setTimeout(loadVoices,1000);
-  setTimeout(loadVoices,2500);
- });
-}
-
-$("password").addEventListener("keydown",e=>{
- if(e.key==="Enter")login();
-});
-
-openApp();
-</script>
-</body>
-</html>
