@@ -99,6 +99,72 @@ console.log("JARVIS secret check:", {
           return json({ error: "Please login again." }, 401);
         }
 
+        if (path === "/api/health" && method === "GET") {
+          const checks = {
+            database: false,
+            memory: false,
+            history: false,
+            ai: false
+          };
+
+          try {
+            await env.DB.prepare("SELECT 1 AS ok").first();
+            checks.database = true;
+          } catch (e) {
+            console.error("Database check:", e);
+          }
+
+          try {
+            await env.DB.prepare(
+              "SELECT COUNT(*) AS total FROM memories"
+            ).first();
+            checks.memory = true;
+          } catch (e) {
+            console.error("Memory check:", e);
+          }
+
+          try {
+            await env.DB.prepare(
+              "SELECT COUNT(*) AS total FROM conversations"
+            ).first();
+            checks.history = true;
+          } catch (e) {
+            console.error("History check:", e);
+          }
+
+          try {
+            const test = await env.AI.run(
+              "@cf/google/gemma-4-26b-a4b-it",
+              {
+                messages: [
+                  {
+                    role: "user",
+                    content: "Reply with OK only."
+                  }
+                ],
+                max_tokens: 10
+              }
+            );
+
+            checks.ai = Boolean(
+              test.choices?.[0]?.message?.content ||
+              test.response
+            );
+          } catch (e) {
+            console.error("AI check:", e);
+          }
+
+          const online = Object.values(checks).every(Boolean);
+
+          return json({
+            online,
+            checks,
+            message: online
+              ? "All systems operational."
+              : "Some systems need attention."
+          });
+        }
+
         if (path === "/api/logout" && method === "POST") {
           await env.DB.prepare(
             "DELETE FROM sessions WHERE token_hash = ?"
