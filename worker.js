@@ -162,6 +162,77 @@ console.log("JARVIS secret check:", {
           });
         }
 
+                if (path === "/api/search" && method === "POST") {
+          if (!env.FIRECRAWL_API_KEY) {
+            return json({
+              error: "Search API key is not configured."
+            }, 503);
+          }
+
+          let body;
+
+          try {
+            body = await request.json();
+          } catch (e) {
+            return json({ error: "Invalid JSON body." }, 400);
+          }
+
+          const query = body.query;
+
+          if (
+            typeof query !== "string" ||
+            query.trim().length < 2 ||
+            query.trim().length > 200
+          ) {
+            return json({
+              error: "Query must be between 2 and 200 characters."
+            }, 400);
+          }
+
+          try {
+            const response = await fetch(
+              "https://api.firecrawl.dev/v2/search",
+              {
+                method: "POST",
+                headers: {
+                  "Authorization": `Bearer ${env.FIRECRAWL_API_KEY}`,
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  query: query.trim(),
+                  limit: 5
+                })
+              }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+              console.error("Firecrawl error:", response.status);
+              return json({
+                error: "Web search provider failed."
+              }, 502);
+            }
+
+            const results = result.data?.web || [];
+
+            return json({
+              success: true,
+              query: query.trim(),
+              results: results.slice(0, 5).map(item => ({
+                title: item.title || "",
+                url: item.url || "",
+                description: item.description || ""
+              }))
+            });
+
+          } catch (e) {
+            console.error("Search error:", e);
+            return json({
+              error: "Unable to complete web search."
+            }, 502);
+          }
+        }
         if (path === "/api/logout" && method === "POST") {
           await env.DB.prepare(
             "DELETE FROM sessions WHERE token_hash = ?"
