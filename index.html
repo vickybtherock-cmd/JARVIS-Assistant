@@ -366,7 +366,7 @@ async function loadArchive(){
   const data=await api("/api/history?q="+encodeURIComponent(q));
   const list=$("archiveList");
   list.replaceChildren();
-  (data.conversations||[]).forEach(item=>{
+(data.history||[]).forEach(item=>{
    const div=document.createElement("div");
    div.className="item";
    const role=document.createElement("b");
@@ -379,7 +379,7 @@ async function loadArchive(){
    div.append(role,content,date);
    list.append(div);
   });
-  if(!data.conversations?.length)list.textContent="No matching conversations found.";
+if(!data.history?.length)list.textContent="No matching conversations found.";
  }catch(e){$("archiveList").textContent=e.message;}
 }
 
