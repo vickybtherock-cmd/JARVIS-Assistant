@@ -345,7 +345,10 @@ async function sendMessage(){
    const results = data.results || [];
    const reply = $("reply");
    reply.replaceChildren();
-
+const answer = document.createElement("p");
+answer.textContent = data.answer || "AI analysis unavailable.";
+answer.style.whiteSpace = "pre-wrap";
+reply.appendChild(answer);
    const heading = document.createElement("div");
    heading.textContent = "LIVE SEARCH RESULTS";
    reply.appendChild(heading);
