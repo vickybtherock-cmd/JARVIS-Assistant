@@ -254,10 +254,17 @@ Do not create fake URLs.`
 console.log("JARVIS AI output keys:", Object.keys(analysis || {}));
 console.log("JARVIS AI response:", analysis?.response);
 console.log("JARVIS AI choices:", analysis?.choices);
-        answer =
-          analysis.choices?.[0]?.message?.content ||
-          analysis.response ||
-          answer;
+       const aiContent =
+  analysis?.choices?.[0]?.message?.content ||
+  analysis?.choices?.[0]?.text ||
+  analysis?.response ||
+  "";
+
+console.log("JARVIS AI content length:", aiContent.length);
+
+if (aiContent.trim()) {
+  answer = aiContent.trim();
+} 
 
       } catch (aiError) {
         console.error("Web AI analysis error:", aiError);
