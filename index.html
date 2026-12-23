@@ -342,7 +342,9 @@ async function sendMessage(){
     body:JSON.stringify({query:message})
    });
 
-   const results = data.results || [];
+say(data.answer || "Web search completed.");
+const results = data.results || [];
+ 
    const reply = $("reply");
    reply.replaceChildren();
 const answer = document.createElement("p");
@@ -390,7 +392,7 @@ reply.appendChild(answer);
 
    $("status").textContent = "LIVE SEARCH COMPLETE";
 
- say(data.answer || "Web search completed.");
+ 
 
   }else{
 
@@ -535,7 +537,7 @@ function stopListening(){
 
 
 async function checkSystem(){
- alert("JARVIS SYSTEM CHECK BUTTON ACTIVATED");
+ 
  const status = $("status");
 
  status.textContent = "RUNNING SYSTEM DIAGNOSTICS...";
