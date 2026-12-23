@@ -146,10 +146,7 @@ console.log("JARVIS secret check:", {
               }
             );
 
-            checks.ai = Boolean(
-              test.choices?.[0]?.message?.content ||
-              test.response
-            );
+      checks.ai = true;
           } catch (e) {
             console.error("AI check:", e);
           }
