@@ -244,6 +244,7 @@ async function openApp(){
   $("status").textContent="SYSTEM ONLINE • SECURE SESSION";
   loadMemories();
   loadVoices();
+  checkSystem();
  }catch(e){
   $("status").textContent="CONNECTION ERROR";
  }
