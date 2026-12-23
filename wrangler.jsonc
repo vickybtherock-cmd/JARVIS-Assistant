@@ -10,13 +10,28 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jarvis-memory",
+      "database_id": "8fb6bcf9-2b01-440b-a4c3-6e57ce46bb65"
+    }
+  ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
     },
-    "d1_databases": [
-  {
-    "binding": "DB",
-    "database_name": "jarvis-memory",
-    "database_id": "8fb6bcf9-2b01-440b-a4c3-6e57ce46bb65"
+    "traces": {
+      "enabled": false,
+      "head_sampling_rate": 1,
+      "persist": true
+    },
+    "issue_detection": {
+      "enabled": false
+    }
   }
-]
-  }
-
+}
