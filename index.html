@@ -390,9 +390,7 @@ reply.appendChild(answer);
 
    $("status").textContent = "LIVE SEARCH COMPLETE";
 
-   say(results.length
-    ? "Internet search completed. "+results.length+" results found."
-    : "No search results found.");
+ say(data.answer || "Web search completed.");
 
   }else{
 
