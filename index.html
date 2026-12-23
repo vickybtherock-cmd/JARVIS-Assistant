@@ -122,6 +122,11 @@ Loading date and time...
    <button onclick="startListening()">🎤 SPEAK</button>
    <button onclick="stopListening()">⏹ STOP</button>
   </div>
+  <button id="liveSearchBtn"
+ onclick="toggleLiveSearch()"
+ style="width:100%">
+ 🌐 LIVE SEARCH: OFF
+  </button>
   <input id="command" placeholder="Talk to JARVIS..." onkeydown="if(event.key==='Enter')sendMessage()">
   <button class="primary" style="width:100%" onclick="sendMessage()">EXECUTE COMMAND</button>
   <div id="reply">Hello! I am JARVIS. All systems are ready.</div>
