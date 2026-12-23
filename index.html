@@ -94,6 +94,14 @@ footer{text-align:center;color:#66879a;font-size:11px;padding:20px}
  <h1>J.A.R.V.I.S.</h1>
  <div class="sub">VERSION 0.5 • ULTIMATE</div>
  <p id="status">CONNECTING TO SYSTEM...</p>
+ <div id="jarvisClock" style="
+font-size:14px;
+letter-spacing:2px;
+color:#ffffff;
+margin-top:10px;
+text-shadow:0 0 10px #51dfff;">
+Loading date and time...
+ </div>
 </header>
 
 <div class="orb"><div class="core"></div></div>
@@ -166,6 +174,30 @@ footer{text-align:center;color:#66879a;font-size:11px;padding:20px}
 
 <script>
 const $ = id => document.getElementById(id);
+ function updateJarvisClock(){
+ const now = new Date();
+
+ const date = now.toLocaleDateString("en-IN", {
+  weekday:"long",
+  day:"2-digit",
+  month:"long",
+  year:"numeric",
+  timeZone:"Asia/Kolkata"
+ });
+
+ const time = now.toLocaleTimeString("en-IN", {
+  hour:"2-digit",
+  minute:"2-digit",
+  second:"2-digit",
+  hour12:true,
+  timeZone:"Asia/Kolkata"
+ });
+
+ $("jarvisClock").textContent = date + " | " + time + " IST";
+}
+
+updateJarvisClock();
+setInterval(updateJarvisClock, 1000);
 let recognition = null;
 let busy = false;
 
