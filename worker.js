@@ -475,11 +475,11 @@ const rpID = new URL(expectedOrigin).hostname;
         }
 
         await env.DB.prepare(
-          "UPDATE passkeys SET counter = ? WHERE credential_id = ?"
-        ).bind(
-          verification.authenticationInfo.newCounter,
-          credentialId
-        ).run();
+  "UPDATE passkeys SET counter = ? WHERE credential_id = ?"
+).bind(
+  Number(verification.authenticationInfo.newCounter ?? stored.counter ?? 0),
+  credentialId
+).run();
 
         const token = await createSession(env);
 
