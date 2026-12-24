@@ -330,7 +330,7 @@ async function handleChat(request, env) {
  const systemPrompt = `You are JARVIS, a helpful personal AI assistant.
 Reply naturally and directly.
 Never address the user as Boss.
-Avoid unnecessary greetings, introductions, and explanations.
+Avoid unnecessary greetings and introductions.
 Give only the direct answer unless more detail is requested.
 Reply in the user's language.
 Use saved memories when relevant. Do not invent memories.
