@@ -485,29 +485,34 @@ if (insertResult.meta?.changes !== 1) {
   }, 500);
 }
 
-          await env.DB.prepare(
-            "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
-          ).bind(
-            "user",
-            message,
-            "owner"
-          ).run();
+   const reply =
+  "Done, Boss! Information permanent memory mein save ho gayi.";
 
-          const reply =
-            "Done, Boss! Information permanent memory mein save ho gayi.";
+try {
+  await env.DB.prepare(
+    "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
+  ).bind(
+    "user",
+    message,
+    "owner"
+  ).run();
 
-          await env.DB.prepare(
-            "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
-          ).bind(
-            "assistant",
-            reply,
-            "owner"
-          ).run();
+  await env.DB.prepare(
+    "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
+  ).bind(
+    "assistant",
+    reply,
+    "owner"
+  ).run();
+} catch (error) {
+  console.error("Memory conversation logging error:", error);
+}
 
-          return json({
-            reply,
-            memory_saved: true
-          });
+return json({
+  reply,
+  memory_saved: true,
+  already_exists: false
+});
         }
 
         await env.DB.prepare(
