@@ -586,4 +586,32 @@ export default {
           reply = await runAI(env, [
             {
               role: "system",
-              content: "You are JARVIS, a helpful personal AI. Reply in simple Roman Hinglish or match the user's language. Keep normal answers concise. Use saved memories when relevant.",
+                            content: "You are JARVIS, a helpful personal AI. Reply in simple Roman Hinglish or match the user's language. Keep normal answers concise. Use saved memories when relevant."
+            },
+            ...conversation,
+            {
+              role: "user",
+              content: message
+            }
+          ]);
+
+        } catch (error) {
+          console.error("AI request failed:", error.message);
+          return json({ error: "AI service temporarily unavailable" }, 503, {}, origin);
+        }
+
+        await env.DB.prepare(
+          "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
+        ).bind("assistant", reply, "owner").run();
+
+        return json({ reply, memory_saved: false, already_exists: false }, 200, {}, origin);
+      }
+
+      return json({ error: "Not found" }, 404, {}, origin);
+
+    } catch (error) {
+      console.error("Request failed:", error.message);
+      return json({ error: "Internal server error" }, 500, {}, origin);
+    }
+  }
+};
