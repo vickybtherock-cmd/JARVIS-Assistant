@@ -586,5 +586,4 @@ export default {
           reply = await runAI(env, [
             {
               role: "system",
-              content:
-                "You are JARVIS, a helpful personal AI. Reply in simple Roman Hinglish or match the user's language. Keep normal answers concise. Use saved mem
+              content: "You are JARVIS, a helpful personal AI. Reply in simple Roman Hinglish or match the user's language. Keep normal answers concise. Use saved memories when relevant.",
