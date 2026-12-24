@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#030914">
-<title>J.A.R.V.I.S. 0.6</title>
+<title>J.A.R.V.I.S. 0.7</title>
 <style>
 *{box-sizing:border-box}
 :root{--blue:#51dfff;--bg:#030914;--panel:#091a2a;--muted:#8aaabd;--line:#174a66}
@@ -48,10 +48,11 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
  <div class="sub">ADVANCED ARTIFICIAL INTELLIGENCE</div>
  <h1>J.A.R.V.I.S.</h1>
  <div class="orb"><div class="core"></div></div>
- <div class="sub">ROBOTIC CORE • VERSION 0.6</div>
- <p class="small">SECURE ACCESS • AUTHENTICATION REQUIRED</p>
+ <div class="sub">SECURE ACCESS • VERSION 0.7</div>
+ <p class="small">PASSWORD AUTHENTICATION</p>
  <input id="password" type="password" placeholder="Enter your private password">
- <button class="primary" style="width:100%" onclick="login()">ACTIVATE JARVIS</button>
+ <button class="primary" style="width:100%" onclick="login()">ACTIVATE WITH PASSWORD</button>
+ <button style="width:100%" onclick="loginPasskey()">🔐 LOGIN WITH PASSKEY / BIOMETRIC</button>
  <p id="loginStatus" class="small"></p>
 </div>
 
@@ -59,7 +60,7 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
 <header>
  <div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
  <h1>J.A.R.V.I.S.</h1>
- <div class="sub">VERSION 0.6</div>
+ <div class="sub">VERSION 0.7</div>
  <p id="status">SYSTEM ONLINE</p>
  <div id="clock"></div>
 </header>
@@ -161,87 +162,130 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
 </section>
 
 <div class="panel">
+ <h2>BIOMETRIC SECURITY</h2>
+ <p class="small">Register a device Passkey. Your phone may use fingerprint, face unlock or screen PIN. JARVIS never receives your fingerprint.</p>
+ <button class="primary" style="width:100%" onclick="registerPasskey()">REGISTER THIS DEVICE PASSKEY</button>
+ <p id="passkeyStatus" class="small"></p>
+</div>
+
+<div class="panel">
  <h2>SYSTEM DIAGNOSTICS</h2>
  <button onclick="checkSystem()" style="width:100%">RUN SYSTEM CHECK</button>
  <div id="diagnostics" class="small">Not run yet.</div>
- <button class="danger" onclick="logout()">LOG OUT</button>
+ <button onclick="logout()">LOG OUT</button>
 </div>
-<footer>J.A.R.V.I.S. PERSONAL AI • VERSION 0.6</footer>
+
+<footer>J.A.R.V.I.S. PERSONAL AI • VERSION 0.7</footer>
 </main>
 
 <script>
-const API="https://jarvis-assistant.vickybtherock.workers.dev";
-const $=id=>document.getElementById(id);
+const API = location.hostname.endsWith(".workers.dev")
+ ? location.origin
+ : "https://jarvis-assistant.vickybtherock.workers.dev";
 
-let recognition=null;
-let busy=false;
-let liveSearchEnabled=false;
-let lastSpoken="";
+const $ = id => document.getElementById(id);
+let recognition = null;
+let busy = false;
+let liveSearchEnabled = false;
+let lastSpoken = "";
 
-function updateClock(){
- $("clock").textContent=new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
+function updateClock() {
+ $("clock").textContent = new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
 }
 updateClock();
 setInterval(updateClock,1000);
 
-async function api(path,options={}){
- const response=await fetch(API+path,{
+async function api(path, options={}) {
+ const response = await fetch(API+path,{
   ...options,
   credentials:"include",
   headers:{"Content-Type":"application/json",...(options.headers||{})}
  });
  let data={};
- try{data=await response.json()}catch{}
- if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+")");
+ try { data=await response.json(); } catch {}
+ if(!response.ok) throw new Error(data.error||"Request failed ("+response.status+")");
  return data;
 }
 
-async function login(){
+async function passkeyLibrary() {
+ return import("https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@14.2.0/+esm");
+}
+
+async function login() {
  const password=$("password").value;
- if(!password){$("loginStatus").textContent="Enter your password.";return}
+ if(!password){$("loginStatus").textContent="Enter your password.";return;}
  $("loginStatus").textContent="Authenticating...";
- try{
+ try {
   await api("/api/login",{method:"POST",body:JSON.stringify({password})});
   $("password").value="";
   await openApp();
- }catch(e){$("loginStatus").textContent=e.message}
+ } catch(e) { $("loginStatus").textContent=e.message; }
 }
 
-async function openApp(){
-  try {
-    const result = await api("/api/me");
+async function loginPasskey() {
+ $("loginStatus").textContent="Preparing secure Passkey login...";
+ try {
+  if(!window.PublicKeyCredential) throw new Error("This browser does not support Passkeys.");
+  const options=await api("/api/passkey/login/options",{method:"POST",body:"{}"});
+  const {startAuthentication}=await passkeyLibrary();
+  const response=await startAuthentication({optionsJSON:options});
+  await api("/api/passkey/login/verify",{
+   method:"POST",body:JSON.stringify(response)
+  });
+  await openApp();
+ } catch(e) {
+  $("loginStatus").textContent=e.message||"Passkey login failed.";
+ }
+}
 
-    if (!result.authenticated) {
-      $("app").classList.add("hidden");
-      $("loginScreen").classList.remove("hidden");
-      $("loginStatus").textContent = "";
-      return;
-    }
+async function registerPasskey() {
+ $("passkeyStatus").textContent="Preparing device registration...";
+ try {
+  if(!window.PublicKeyCredential) throw new Error("Passkeys are not supported in this browser.");
+  const options=await api("/api/passkey/register/options",{
+   method:"POST",body:"{}"
+  });
+  const {startRegistration}=await passkeyLibrary();
+  const response=await startRegistration({optionsJSON:options});
+  const result=await api("/api/passkey/register/verify",{
+   method:"POST",body:JSON.stringify(response)
+  });
+  $("passkeyStatus").textContent=result.message||"Passkey registered.";
+ } catch(e) {
+  $("passkeyStatus").textContent=e.message||"Passkey registration failed.";
+ }
+}
 
-    $("loginScreen").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    $("status").textContent = "SECURE SESSION • ONLINE";
-
-    loadMemories();
-    loadVoices();
-    checkSystem();
-
-  } catch(e) {
-    $("app").classList.add("hidden");
-    $("loginScreen").classList.remove("hidden");
-    $("loginStatus").textContent = "Connection error: " + e.message;
+async function openApp() {
+ try {
+  const result=await api("/api/me");
+  if(!result.authenticated) {
+   $("app").classList.add("hidden");
+   $("loginScreen").classList.remove("hidden");
+   return;
   }
+  $("loginScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("status").textContent="SECURE SESSION • ONLINE";
+  loadMemories();
+  loadVoices();
+  checkSystem();
+ } catch(e) {
+  $("app").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+  $("loginStatus").textContent="Connection error: "+e.message;
+ }
 }
 
-async function logout(){
+async function logout() {
  stopListening();
- try{await api("/api/logout",{method:"POST",body:"{}"})}catch{}
+ try { await api("/api/logout",{method:"POST",body:"{}"}); } catch {}
  $("app").classList.add("hidden");
  $("loginScreen").classList.remove("hidden");
  $("loginStatus").textContent="Logged out.";
 }
 
-function showTab(id){
+function showTab(id) {
  document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
  $(id).classList.add("active");
  if(id==="memory")loadMemories();
@@ -249,13 +293,13 @@ function showTab(id){
  if(id==="voice")loadVoices();
 }
 
-function toggleLiveSearch(){
+function toggleLiveSearch() {
  liveSearchEnabled=!liveSearchEnabled;
  $("liveSearchBtn").textContent=liveSearchEnabled?"LIVE SEARCH: ON":"LIVE SEARCH: OFF";
  say(liveSearchEnabled?"Live search enabled.":"Live search disabled.");
 }
 
-async function sendMessage(){
+async function sendMessage() {
  if(busy)return;
  const message=$("command").value.trim();
  if(!message)return;
@@ -263,11 +307,11 @@ async function sendMessage(){
  busy=true;
  $("status").textContent="PROCESSING...";
  $("reply").textContent="JARVIS is thinking...";
- try{
-  if(liveSearchEnabled){
+ try {
+  if(liveSearchEnabled) {
    const data=await api("/api/search",{method:"POST",body:JSON.stringify({query:message})});
-   say(data.answer||"No answer received.");
-   if(data.results?.length){
+   $("reply").textContent=data.answer||"No answer received.";
+   if(data.results?.length) {
     data.results.forEach(item=>{
      const div=document.createElement("div");
      div.className="item";
@@ -275,24 +319,23 @@ async function sendMessage(){
      $("reply").appendChild(div);
     });
    }
-  }else{
+   lastSpoken=cleanSpeech(data.answer||"");
+   if(lastSpoken)speak(lastSpoken);
+  } else {
    const data=await api("/api/chat",{method:"POST",body:JSON.stringify({message})});
    say(data.reply||"No response received.");
   }
   $("status").textContent="SYSTEM ONLINE";
- }catch(e){
+ } catch(e) {
   $("reply").textContent=e.message;
   $("status").textContent="REQUEST FAILED";
- }finally{busy=false}
+ } finally { busy=false; }
 }
 
-function cleanSpeech(s){
+function cleanSpeech(s) {
  return String(s||"").replace(/https?:\/\/\S+/g,"").replace(/[*_#>`~]/g,"").trim();
 }
-function say(text){
- const clean=cleanSpeech(text);
- $("reply").textContent=String(text);
- lastSpoken=clean;
+function speak(clean) {
  if(!("speechSynthesis" in window)||!clean)return;
  speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(clean);
@@ -306,12 +349,17 @@ function say(text){
  u.volume=Number($("speechVolume").value);
  speechSynthesis.speak(u);
 }
-function repeatLast(){if(lastSpoken)say(lastSpoken)}
-function pauseSpeech(){if("speechSynthesis"in window)speechSynthesis.pause()}
-function resumeSpeech(){if("speechSynthesis"in window)speechSynthesis.resume()}
-function previewVoice(text){say(text)}
+function say(text) {
+ $("reply").textContent=String(text);
+ lastSpoken=cleanSpeech(text);
+ speak(lastSpoken);
+}
+function repeatLast(){if(lastSpoken)speak(lastSpoken);}
+function pauseSpeech(){if("speechSynthesis"in window)speechSynthesis.pause();}
+function resumeSpeech(){if("speechSynthesis"in window)speechSynthesis.resume();}
+function previewVoice(text){say(text);}
 
-function loadVoices(){
+function loadVoices() {
  if(!("speechSynthesis"in window))return;
  const select=$("voiceSelect");
  const old=select.value;
@@ -328,8 +376,8 @@ function loadVoices(){
 if("speechSynthesis"in window)speechSynthesis.onvoiceschanged=loadVoices;
 
 const SpeechAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
-function createRecognition(){
- if(!SpeechAPI)throw new Error("Speech recognition is not supported in this browser.");
+function createRecognition() {
+ if(!SpeechAPI)throw new Error("Speech recognition is not supported.");
  const r=new SpeechAPI();
  r.lang="en-IN";
  r.continuous=false;
@@ -343,39 +391,39 @@ function createRecognition(){
   $("command").value=e.results[0][0].transcript;
   $("listeningState").textContent="Voice captured.";
  };
- r.onerror=e=>{
-  $("listeningState").textContent="Voice error: "+e.error;
- };
+ r.onerror=e=>$("listeningState").textContent="Voice error: "+e.error;
  r.onend=()=>{
   $("voiceMeter").style.width="0";
   $("status").textContent="SYSTEM ONLINE";
  };
  return r;
 }
-function startListening(){
- try{
+function startListening() {
+ try {
   if(!recognition)recognition=createRecognition();
   recognition.start();
- }catch(e){$("listeningState").textContent=e.message}
+ } catch(e) {$("listeningState").textContent=e.message;}
 }
-function stopListening(){
- if(recognition)try{recognition.stop()}catch{}
+function stopListening() {
+ if(recognition)try{recognition.stop();}catch{}
  $("listeningState").textContent="Microphone idle";
 }
 
-async function saveMemory(){
+async function saveMemory() {
  const content=$("memoryContent").value.trim();
  const category=$("memoryCategory").value.trim()||"general";
- if(!content){alert("Enter a memory first.");return}
- try{
-  const data=await api("/api/memories",{method:"POST",body:JSON.stringify({content,category})});
+ if(!content){alert("Enter a memory first.");return;}
+ try {
+  const data=await api("/api/memories",{
+   method:"POST",body:JSON.stringify({content,category})
+  });
   $("memoryContent").value="";
   await loadMemories();
   say(data.already_exists?"Memory already exists.":"Memory saved.");
- }catch(e){alert(e.message)}
+ } catch(e) {alert(e.message);}
 }
-async function loadMemories(){
- try{
+async function loadMemories() {
+ try {
   const data=await api("/api/memories");
   const list=$("memoryList");
   list.replaceChildren();
@@ -394,17 +442,17 @@ async function loadMemories(){
    list.appendChild(div);
   });
   if(!data.memories?.length)list.textContent="No saved memories.";
- }catch(e){$("memoryList").textContent=e.message}
+ } catch(e) {$("memoryList").textContent=e.message;}
 }
-async function deleteMemory(id){
+async function deleteMemory(id) {
  if(!confirm("Delete this memory?"))return;
- try{
+ try {
   await api("/api/memories?id="+encodeURIComponent(id),{method:"DELETE"});
   loadMemories();
- }catch(e){alert(e.message)}
+ } catch(e) {alert(e.message);}
 }
-async function loadArchive(){
- try{
+async function loadArchive() {
+ try {
   const q=encodeURIComponent($("archiveQuery").value.trim());
   const data=await api("/api/history?q="+q);
   const list=$("archiveList");
@@ -416,36 +464,44 @@ async function loadArchive(){
    list.appendChild(div);
   });
   if(!data.history?.length)list.textContent="No matching conversations.";
- }catch(e){$("archiveList").textContent=e.message}
+ } catch(e) {$("archiveList").textContent=e.message;}
 }
 
-function startCall(){
+function startCall() {
  const number=$("phoneNumber").value.trim();
- if(!number){alert("Enter a phone number.");return}
+ if(!number){alert("Enter a phone number.");return;}
  location.href="tel:"+encodeURIComponent(number);
 }
-function composeSMS(){
+function composeSMS() {
  const number=$("smsNumber").value.trim();
  const body=$("smsBody").value;
- if(!number){alert("Enter a phone number.");return}
+ if(!number){alert("Enter a phone number.");return;}
  location.href="sms:"+encodeURIComponent(number)+"?body="+encodeURIComponent(body);
 }
 
-async function checkSystem(){
+async function checkSystem() {
  const results=[];
  results.push("Browser: "+navigator.userAgent);
  results.push("Speech output: "+("speechSynthesis"in window?"Available":"Unavailable"));
  results.push("Speech input: "+(SpeechAPI?"Available":"Unavailable"));
- try{
+ results.push("Passkey support: "+(window.PublicKeyCredential?"Available":"Unavailable"));
+ try {
   const data=await api("/api/me");
   results.push("Worker connection: OK");
   results.push("Authentication: "+(data.authenticated?"Authenticated":"Not authenticated"));
- }catch(e){
-  results.push("Worker connection: "+e.message);
+  const health=await api("/api/health");
+  results.push("Database: "+(health.checks.database?"OK":"Issue"));
+  results.push("Memory: "+(health.checks.memory?"OK":"Issue"));
+  results.push("History: "+(health.checks.history?"OK":"Issue"));
+  results.push("Passkey table: "+(health.checks.passkeys?"OK":"Issue"));
+  results.push("AI: "+(health.checks.ai?"OK":"Issue"));
+ } catch(e) {
+  results.push("Worker / diagnostics: "+e.message);
  }
  $("diagnostics").textContent=results.join("\n");
 }
- // Restore existing login session on page refresh
+
+// Restore existing login session after page refresh
 openApp();
 </script>
 </body>
