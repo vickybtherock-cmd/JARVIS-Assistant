@@ -443,20 +443,43 @@ const rpID = new URL(expectedOrigin).hostname;
         return json(options, 200, request);
       }
 
+      
       // PASSKEY LOGIN VERIFY
       if (path === "/api/passkey/login/verify" && method === "POST") {
         const body = await readBody(request);
         const response = body.response || body;
 
-        const challenge = await consumeChallenge(env, "login");
-        if (!challenge) return json({ error: "Challenge expired" }, 400, request);
+        if (!response || typeof response !== "object") {
+          return json({ error: "Invalid passkey response" }, 400, request);
+        }
 
-        const credentialId = response.id || response.rawId;
+        const credentialId = String(
+          response.id || response.rawId || ""
+        ).trim();
+
+        if (!credentialId) {
+          return json({ error: "Credential ID missing" }, 400, request);
+        }
+
+        const challenge = await consumeChallenge(env, "login");
+
+        if (!challenge) {
+          return json({ error: "Challenge expired" }, 400, request);
+        }
+
         const stored = await env.DB.prepare(
           "SELECT * FROM passkeys WHERE credential_id = ?"
         ).bind(credentialId).first();
 
-        if (!stored) return json({ error: "Passkey not found" }, 404, request);
+        if (!stored) {
+          return json({ error: "Passkey not found" }, 404, request);
+        }
+
+        const storedCounter = Number(stored.counter ?? 0);
+
+        if (!Number.isSafeInteger(storedCounter) || storedCounter < 0) {
+          return json({ error: "Invalid stored passkey counter" }, 400, request);
+        }
 
         const verification = await verifyAuthenticationResponse({
           response,
@@ -466,8 +489,10 @@ const rpID = new URL(expectedOrigin).hostname;
           credential: {
             id: stored.credential_id,
             publicKey: base64urlToBytes(stored.public_key),
-            counter: Number(stored.counter),
-            transports: stored.transports ? JSON.parse(stored.transports) : undefined
+            counter: storedCounter,
+            transports: stored.transports
+              ? JSON.parse(stored.transports)
+              : undefined
           }
         });
 
@@ -475,19 +500,32 @@ const rpID = new URL(expectedOrigin).hostname;
           return json({ error: "Passkey verification failed" }, 401, request);
         }
 
+        const rawCounter = verification.authenticationInfo?.newCounter;
+        const parsedCounter = Number(rawCounter ?? storedCounter);
+
+        if (!Number.isSafeInteger(parsedCounter) || parsedCounter < 0) {
+          return json({ error: "Invalid verified passkey counter" }, 400, request);
+        }
+
         await env.DB.prepare(
-  "UPDATE passkeys SET counter = ? WHERE credential_id = ?"
-).bind(
-  Number(verification.authenticationInfo.newCounter ?? stored.counter ?? 0),
-  credentialId
-).run();
+          "UPDATE passkeys SET counter = ? WHERE credential_id = ?"
+        ).bind(
+          parsedCounter,
+          String(stored.credential_id)
+        ).run();
 
         const token = await createSession(env);
 
-        return json({ success: true, authenticated: true }, 200, request, {
-          "Set-Cookie": `jarvis_session=${token}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=${SESSION_SECONDS}`
-        });
+        return json(
+          { success: true, authenticated: true },
+          200,
+          request,
+          {
+            "Set-Cookie": `jarvis_session=${token}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=${SESSION_SECONDS}`
+          }
+        );
       }
+
 
       // CURRENT SESSION
       if (path === "/api/me" && method === "GET") {
