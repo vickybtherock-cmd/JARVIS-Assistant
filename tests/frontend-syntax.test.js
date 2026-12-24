@@ -5,9 +5,20 @@ import { spawnSync } from "node:child_process";
 
 test("all inline JavaScript in the JARVIS dashboard parses", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script\\s*>/gi)]
-    .map(match => match[1])
-    .filter(source => source.trim());
+  const scripts = [];
+  let cursor = 0;
+
+  while (true) {
+    const openingTag = html.indexOf("<script", cursor);
+    if (openingTag === -1) break;
+    const openingEnd = html.indexOf(">", openingTag);
+    if (openingEnd === -1) break;
+    const closingTag = html.indexOf("</script>", openingEnd + 1);
+    if (closingTag === -1) break;
+    const source = html.slice(openingEnd + 1, closingTag);
+    if (source.trim()) scripts.push(source);
+    cursor = closingTag + "</script>".length;
+  }
 
   assert.ok(scripts.length > 0, "Expected at least one inline script in index.html");
 
