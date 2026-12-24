@@ -82,6 +82,10 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
  <div class="panel">
   <h2>AI COMMAND CENTER</h2>
   <div class="row">
+  <button class="primary" onclick="createNewChat()">＋ NEW CHAT</button>
+  <button onclick="showTab('archive');loadArchive()">OPEN ARCHIVE</button>
+  </div>
+  <div class="row">
    <button onclick="startListening()">🎤 LISTEN</button>
    <button onclick="stopListening()">STOP</button>
   </div>
@@ -188,7 +192,65 @@ let recognition = null;
 let busy = false;
 let liveSearchEnabled = false;
 let lastSpoken = "";
+let currentThreadId = localStorage.getItem("jarvis_current_thread") || "";
+let conversationMessages = [];
+let currentThreadHasMessages = false;
 
+function renderConversation() {
+  $("reply").textContent = conversationMessages.map(m =>
+    (m.role === "user" ? "BOSS" : "JARVIS") + ":\n" + m.content
+  ).join("\n\n") || "Hello Boss! I am JARVIS. How may I help you?";
+  $("reply").scrollTop = $("reply").scrollHeight;
+}
+
+async function createNewChat() {
+  try {
+    const data = await api("/api/threads", {
+      method: "POST",
+      body: JSON.stringify({ title: "New Chat" })
+    });
+
+    currentThreadId = data.thread_id || data.id;
+    localStorage.setItem("jarvis_current_thread", currentThreadId);
+    conversationMessages = [];
+    currentThreadHasMessages = false;
+
+    renderConversation();
+    showTab("chat");
+    $("status").textContent = "NEW CHAT READY";
+  } catch (e) {
+    alert("New Chat failed: " + e.message);
+  }
+}
+
+async function openThread(id) {
+  try {
+    const data = await api("/api/history?thread_id=" + encodeURIComponent(id));
+
+    currentThreadId = id;
+    localStorage.setItem("jarvis_current_thread", id);
+    conversationMessages = data.messages || [];
+    currentThreadHasMessages = conversationMessages.length > 0;
+
+    renderConversation();
+    showTab("chat");
+    $("status").textContent = "ARCHIVED CHAT RESTORED";
+  } catch (e) {
+    alert("Chat restore failed: " + e.message);
+  }
+}
+
+async function initializeChat() {
+  const data = await api("/api/threads");
+  const threads = data.threads || data.results || [];
+  const saved = threads.find(t => t.id === currentThreadId);
+
+  if (saved) {
+    await openThread(saved.id);
+  } else {
+    await createNewChat();
+  }
+}
 function updateClock() {
  $("clock").textContent = new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
 }
@@ -266,24 +328,29 @@ async function loginPasskey() {
 }
 
 async function openApp() {
- try {
-  const result=await api("/api/me");
-  if(!result.authenticated) {
-   $("app").classList.add("hidden");
-   $("loginScreen").classList.remove("hidden");
-   return;
+  try {
+    const result = await api("/api/me");
+
+    if (!result.authenticated) {
+      $("app").classList.add("hidden");
+      $("loginScreen").classList.remove("hidden");
+      return;
+    }
+
+    $("loginScreen").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("status").textContent = "SECURE SESSION • ONLINE";
+
+    await initializeChat();
+    loadMemories();
+    loadVoices();
+    checkSystem();
+
+  } catch(e) {
+    $("app").classList.add("hidden");
+    $("loginScreen").classList.remove("hidden");
+    $("loginStatus").textContent = "Connection error: " + e.message;
   }
-  $("loginScreen").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("status").textContent="SECURE SESSION • ONLINE";
-  loadMemories();
-  loadVoices();
-  checkSystem();
- } catch(e) {
-  $("app").classList.add("hidden");
-  $("loginScreen").classList.remove("hidden");
-  $("loginStatus").textContent="Connection error: "+e.message;
- }
 }
 
 async function logout() {
@@ -309,36 +376,94 @@ function toggleLiveSearch() {
 }
 
 async function sendMessage() {
- if(busy)return;
- const message=$("command").value.trim();
- if(!message)return;
- $("command").value="";
- busy=true;
- $("status").textContent="PROCESSING...";
- $("reply").textContent="JARVIS is thinking...";
- try {
-  if(liveSearchEnabled) {
-   const data=await api("/api/search",{method:"POST",body:JSON.stringify({query:message})});
-   $("reply").textContent=data.answer||"No answer received.";
-   if(data.results?.length) {
-    data.results.forEach(item=>{
-     const div=document.createElement("div");
-     div.className="item";
-     div.textContent=(item.title||"Result")+" — "+(item.description||"");
-     $("reply").appendChild(div);
-    });
-   }
-   lastSpoken=cleanSpeech(data.answer||"");
-   if(lastSpoken)speak(lastSpoken);
-  } else {
-   const data=await api("/api/chat",{method:"POST",body:JSON.stringify({message})});
-   say(data.reply||"No response received.");
+  if (busy) return;
+
+  const message = $("command").value.trim();
+  if (!message) return;
+
+  $("command").value = "";
+  busy = true;
+  $("status").textContent = "PROCESSING...";
+
+  try {
+    if (liveSearchEnabled) {
+      const data = await api("/api/search", {
+        method: "POST",
+        body: JSON.stringify({ query: message })
+      });
+
+      $("reply").textContent = data.answer || "No answer received.";
+
+      if (data.results?.length) {
+        data.results.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "item";
+          div.textContent = (item.title || "Result") + " — " + (item.description || "");
+          $("reply").appendChild(div);
+        });
+      }
+
+      lastSpoken = cleanSpeech(data.answer || "");
+      if (lastSpoken) speak(lastSpoken);
+
+    } else {
+      if (!currentThreadId) {
+        await createNewChat();
+      }
+
+      conversationMessages.push({
+        role: "user",
+        content: message
+      });
+
+      renderConversation();
+      $("status").textContent = "JARVIS THINKING...";
+
+      const data = await api("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          message,
+          thread_id: currentThreadId
+        })
+      });
+
+      if (data.thread_id) {
+        currentThreadId = data.thread_id;
+        localStorage.setItem("jarvis_current_thread", currentThreadId);
+      }
+
+      const reply = data.reply || "No response received.";
+
+      conversationMessages.push({
+        role: "assistant",
+        content: reply
+      });
+
+      if (!currentThreadHasMessages) {
+        await api("/api/threads", {
+          method: "PATCH",
+          body: JSON.stringify({
+            thread_id: currentThreadId,
+            title: message.slice(0, 60)
+          })
+        });
+      }
+
+      currentThreadHasMessages = true;
+      renderConversation();
+
+      lastSpoken = cleanSpeech(reply);
+      if (lastSpoken) speak(lastSpoken);
+    }
+
+    $("status").textContent = "SYSTEM ONLINE";
+
+  } catch(e) {
+    $("status").textContent = "REQUEST FAILED";
+    $("reply").textContent += "\n\nERROR: " + e.message;
+  } finally {
+    busy = false;
   }
-  $("status").textContent="SYSTEM ONLINE";
- } catch(e) {
-  $("reply").textContent=e.message;
-  $("status").textContent="REQUEST FAILED";
- } finally { busy=false; }
 }
 
 function cleanSpeech(s) {
@@ -459,19 +584,43 @@ async function deleteMemory(id) {
  } catch(e) {alert(e.message);}
 }
 async function loadArchive() {
- try {
-  const q=encodeURIComponent($("archiveQuery").value.trim());
-  const data=await api("/api/history?q="+q);
-  const list=$("archiveList");
-  list.replaceChildren();
-  (data.history||[]).forEach(item=>{
-   const div=document.createElement("div");
-   div.className="item";
-   div.textContent=(item.role||"").toUpperCase()+" • "+item.content+" • "+(item.created_at||"");
-   list.appendChild(div);
-  });
-  if(!data.history?.length)list.textContent="No matching conversations.";
- } catch(e) {$("archiveList").textContent=e.message;}
+  try {
+    const query = $("archiveQuery").value.trim().toLowerCase();
+    const data = await api("/api/threads");
+    const list = $("archiveList");
+
+    list.replaceChildren();
+
+    const threads = (data.threads || data.results || [])
+      .filter(t => !query || String(t.title || "").toLowerCase().includes(query));
+
+    threads.forEach(thread => {
+      const div = document.createElement("div");
+      div.className = "item";
+      div.style.cursor = "pointer";
+
+      const title = document.createElement("b");
+      title.textContent = thread.title || "New Chat";
+
+      const date = document.createElement("p");
+      date.className = "small";
+      date.textContent = "Last updated: " + (thread.updated_at || "Unknown");
+
+      const open = document.createElement("button");
+      open.textContent = "OPEN CHAT";
+      open.onclick = () => openThread(thread.id);
+
+      div.append(title, date, open);
+      list.appendChild(div);
+    });
+
+    if (!threads.length) {
+      list.textContent = "No archived chats found.";
+    }
+
+  } catch(e) {
+    $("archiveList").textContent = e.message;
+  }
 }
 
 function startCall() {
