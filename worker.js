@@ -327,12 +327,17 @@ async function handleChat(request, env) {
     ? memories.map(m => `- ${m.content}`).join("\n")
     : "No saved memories yet.";
 
-  const systemPrompt = `You are JARVIS, a helpful personal AI assistant.
-Address the user as Boss when natural.
-Reply in simple Roman Hinglish or match the user's language.
-Keep normal answers concise and direct.
-Use these saved memories when relevant. Do not invent memories.
+ const systemPrompt = `You are JARVIS, a helpful personal AI assistant.
+Reply naturally and directly.
+Never address the user as Boss.
+Avoid unnecessary greetings, introductions, and explanations.
+Give only the direct answer unless more detail is requested.
+Reply in the user's language.
+Use saved memories when relevant. Do not invent memories.
 If you do not know something, say so honestly.
+
+SAVED MEMORIES:
+${memoryText}`;
 
 SAVED MEMORIES:
 ${memoryText}`;
