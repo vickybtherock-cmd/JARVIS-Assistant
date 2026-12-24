@@ -213,15 +213,35 @@ async function getMemories(env, limit = 50) {
 }
 
 async function runAI(env, messages) {
+  if (!env.AI || typeof env.AI.run !== "function") {
+    throw new Error("Workers AI binding is unavailable.");
+  }
+
   const result = await env.AI.run(AI_MODEL, {
     messages,
     max_tokens: 1200
   });
 
-  return result?.response ||
-    result?.result?.response ||
-    result?.output_text ||
+  const raw =
+    result?.choices?.[0]?.message?.content ??
+    result?.choices?.[0]?.text ??
+    result?.response ??
+    result?.result?.response ??
+    result?.output_text ??
     "";
+
+  const reply = typeof raw === "string"
+    ? raw.trim()
+    : Array.isArray(raw)
+      ? raw.map(part => typeof part === "string" ? part : part?.text || "").join("").trim()
+      : "";
+
+  if (!reply) {
+    console.error("Workers AI returned an empty or unsupported response:", JSON.stringify(result));
+    throw new Error("AI returned an empty response.");
+  }
+
+  return reply;
 }
 
 function isContinueRequest(message) {
