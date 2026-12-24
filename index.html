@@ -454,30 +454,61 @@ async function sendMessage() {
     method:"POST",
     body:JSON.stringify({query:message})
    });
-   $("reply").textContent = (data.answer || data.error || "No answer received.") +
-    (data.provider ? "\n\nSOURCE: " + data.provider : "") +
-    (data.live === false ? "\nLIVE RESULTS UNAVAILABLE" : "");
+   const reply = $("reply");
+   reply.replaceChildren();
+
+   const summary = document.createElement("div");
+   summary.className = "item";
+   summary.textContent = data.answer || data.error || "No answer received.";
+   reply.appendChild(summary);
+
    if (data.results?.length) {
-    data.results.forEach(item => {
-     const div = document.createElement("div");
-     div.className = "item";
+    const heading = document.createElement("h3");
+    heading.textContent = "VERIFIED SEARCH RESULTS • " + data.results.length;
+    reply.appendChild(heading);
+
+    data.results.forEach((item, index) => {
+     const card = document.createElement("div");
+     card.className = "item";
+
      const title = document.createElement("a");
-     title.textContent = item.title || "Open source";
+     title.textContent = (index + 1) + ". " + (item.title || "Open source");
      title.href = item.url || "#";
      title.target = "_blank";
      title.rel = "noopener noreferrer";
      title.style.color = "#7deaff";
      title.style.fontWeight = "700";
      title.style.textDecoration = "underline";
+
      const meta = document.createElement("div");
      meta.className = "small";
-     meta.textContent = [item.source, item.published, item.description].filter(Boolean).join(" • ");
-     div.append(title, meta);
-     $("reply").appendChild(div);
+     meta.textContent = [item.source, item.published].filter(Boolean).join(" • ");
+
+     const description = document.createElement("p");
+     description.textContent = item.description || "No article description was provided by the source.";
+
+     card.append(title, meta, description);
+     reply.appendChild(card);
     });
+   } else if (data.diagnostics) {
+    const diagnosticTitle = document.createElement("h3");
+    diagnosticTitle.textContent = "SEARCH PROVIDER DIAGNOSTICS";
+    reply.appendChild(diagnosticTitle);
+    const diagnostic = document.createElement("pre");
+    diagnostic.className = "small";
+    diagnostic.textContent = JSON.stringify(data.diagnostics, null, 2);
+    reply.appendChild(diagnostic);
    }
+
+   const statusLine = document.createElement("div");
+   statusLine.className = "small";
+   statusLine.textContent = data.live
+    ? (data.partial ? "PARTIAL RESULTS • More sources may be available." : "LIVE SEARCH COMPLETE • Original sources linked above.")
+    : "LIVE SEARCH FAILED • No article links were fabricated.";
+   reply.appendChild(statusLine);
+
    lastSpoken = cleanSpeech(data.answer || "");
-   if (lastSpoken) speak(lastSpoken);
+
   } else {
    if (!currentThreadId) await createNewChat();
 
