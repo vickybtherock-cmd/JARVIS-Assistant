@@ -837,12 +837,9 @@ function startListening() {
 
   // START LISTENING is a single command only, never an auto-listening loop.
   setVoiceMode("once");
-  if (voiceRecognitionBusy && recognition) {
-    try { recognition.stop(); } catch (error) {}
-    setVoiceState("listening", "SWITCHING TO ONE-SHOT LISTENING...");
-    setTimeout(() => {
-      if (voiceMode === "once" && !voiceRecognitionBusy) startRecognition();
-    }, 250);
+  // If the mic is already active, reuse that session in one-shot mode.
+  if (voiceRecognitionBusy) {
+    setVoiceState("listening", "ONE COMMAND • LISTENING");
     return;
   }
   startRecognition();
@@ -857,12 +854,9 @@ function startHandsFree() {
   if (voiceMode === "handsfree") return;
   setVoiceMode("handsfree");
 
-  if (voiceRecognitionBusy && recognition) {
-    try { recognition.stop(); } catch (error) {}
-    setVoiceState("listening", "SWITCHING TO HANDS-FREE MODE...");
-    setTimeout(() => {
-      if (voiceMode === "handsfree" && !voiceRecognitionBusy) startRecognition();
-    }, 250);
+  // If one-shot recognition is already running, convert it in place.
+  if (voiceRecognitionBusy) {
+    setVoiceState("listening", "JARVIS HANDS-FREE • LISTENING");
     return;
   }
 
