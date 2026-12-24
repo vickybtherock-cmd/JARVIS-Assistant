@@ -339,8 +339,6 @@ If you do not know something, say so honestly.
 SAVED MEMORIES:
 ${memoryText}`;
 
-SAVED MEMORIES:
-${memoryText}`;
 
   let reply;
 
