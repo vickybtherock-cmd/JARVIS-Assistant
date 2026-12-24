@@ -43,6 +43,36 @@ textarea{min-height:80px}
 .setting input{width:60%}
 footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
 @media(min-width:650px){.nav{flex-wrap:nowrap}.nav button{min-width:0}}
+
+/* Holographic HUD */
+body{background:radial-gradient(ellipse at 50% -15%,#176487 0%,transparent 48%),linear-gradient(180deg,#061626,#020711 68%,#01040a);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.18;background-image:linear-gradient(#38dfff18 1px,transparent 1px),linear-gradient(90deg,#38dfff18 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 88%)}
+main{position:relative;z-index:1;max-width:1040px}
+header{position:relative;border:1px solid #2bdcff55;border-radius:18px;margin:8px 0 18px;background:linear-gradient(135deg,#06283bd9,#04101dd9);box-shadow:0 0 32px #00cfff22,inset 0 0 25px #00cfff0d}
+header:after{content:"";position:absolute;left:12%;right:12%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#51dfff,transparent)}
+header h1{text-shadow:0 0 8px #51dfff,0 0 24px #008cff;letter-spacing:clamp(4px,1.8vw,9px)}
+header #status{display:inline-block;padding:7px 13px;border:1px solid #31dfff66;border-radius:30px;background:#05283b;color:#a8f3ff;font-size:11px;letter-spacing:1.5px}
+.panel{position:relative;overflow:hidden;background:linear-gradient(145deg,#09263bea,#04101cf5);border:1px solid #1d7795;border-radius:16px;box-shadow:0 0 22px #00bfff18,inset 0 0 24px #00bfff08}
+.panel:before{content:"";position:absolute;top:0;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,#57eaffaa,transparent);pointer-events:none}
+button{transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+button:hover{background:#0d4560;border-color:#64eaff;box-shadow:0 0 14px #00cfff33}
+button:active{transform:scale(.98)}
+.nav button{letter-spacing:1px;font-weight:700}
+#mainOrb{position:relative;width:148px;height:148px;border:1px solid #55eaff;box-shadow:0 0 25px #00cfff55,inset 0 0 35px #00cfff22,0 0 70px #007cff22}
+#mainOrb:before,#mainOrb:after{content:"";position:absolute;border:1px solid #42dfff66;border-radius:50%;inset:-10px;animation:jarvisOrbit 12s linear infinite}
+#mainOrb:after{inset:-19px;border-style:dashed;opacity:.55;animation-direction:reverse;animation-duration:24s}
+#mainOrb .core{width:68px;height:68px;box-shadow:0 0 22px #24cfff,0 0 60px #0875aa}
+@keyframes jarvisOrbit{to{transform:rotate(360deg)}}
+#mainOrb.listening{box-shadow:0 0 35px #36ff9b99,inset 0 0 30px #36ff9b22}
+#mainOrb.processing{box-shadow:0 0 35px #ffbf4799,inset 0 0 30px #ffbf4722}
+#mainOrb.speaking{box-shadow:0 0 45px #51dfffaa,inset 0 0 35px #51dfff33}
+#listeningState{font-weight:700;color:#c8f8ff;text-shadow:0 0 10px #2bdcff55}
+#reply{border:1px solid #1c5873;box-shadow:inset 0 0 22px #00bfff0b}
+.item{border-color:#1d617d;background:linear-gradient(110deg,#082033,#061421)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#58eaff;box-shadow:0 0 0 2px #36cfff22,0 0 14px #00bfff22}
+.meter{border:1px solid #16445d}.meter span{box-shadow:0 0 12px #51dfff}
+footer{letter-spacing:2px}
+@media(max-width:520px){body{padding:8px}.panel{padding:12px}#mainOrb{width:126px;height:126px}.nav button{font-size:10px;padding:10px 6px}}
 </style>
 </head>
 
@@ -52,7 +82,7 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
  <div class="sub">ADVANCED PERSONAL ARTIFICIAL INTELLIGENCE</div>
  <h1>J.A.R.V.I.S.</h1>
  <div class="orb"><div class="core"></div></div>
- <div class="sub">SECURE ACCESS • VERSION 0.8</div>
+ <div class="sub">SECURE ACCESS • VERSION 0.9</div>
  <input id="password" type="password" placeholder="Enter your password">
  <button class="primary" style="width:100%" onclick="login()">ACTIVATE WITH PASSWORD</button>
  <button style="width:100%" onclick="loginPasskey()">🔐 LOGIN WITH PASSKEY</button>
@@ -62,14 +92,15 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
 <main id="app" class="hidden">
 
 <header>
- <div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
+ <div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE • HOLOGRAPHIC INTERFACE</div>
  <h1>J.A.R.V.I.S.</h1>
- <div class="sub">VERSION 0.8</div>
+ <div class="sub">VERSION 0.9 • HOLOGRAPHIC HUD</div>
  <p id="status">SYSTEM ONLINE</p>
  <div id="clock"></div>
 </header>
 
 <div class="orb" id="mainOrb"><div class="core"></div></div>
+<div class="sub" style="text-align:center;letter-spacing:3px;margin-top:-8px">NEURAL CORE • VOICE INTERFACE</div>
 
 <div class="panel">
  <div class="row nav">
@@ -96,7 +127,7 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
   <div class="meter"><span id="voiceMeter"></span></div>
 
   <div class="row">
-    <button class="primary" onclick="startHandsFree()">🎤 START HANDS-FREE</button>
+    <button class="primary" onclick="startHandsFree()">🎤 ENABLE “JARVIS” WAKE WORD</button>
     <button onclick="stopVoice()">STOP ALL VOICE</button>
   </div>
 
@@ -206,7 +237,7 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
  <button onclick="logout()">LOG OUT</button>
 </div>
 
-<footer>J.A.R.V.I.S. PERSONAL AI • VERSION 0.8</footer>
+<footer>J.A.R.V.I.S. PERSONAL AI • VERSION 0.9</footer>
 </main>
 
 <script>
@@ -227,7 +258,8 @@ let currentThreadHasMessages = false;
 let recognition = null;
 let voiceState = "idle";
 let voiceRecognitionBusy = false;
-let voiceMode = "off"; // off, once, handsfree
+let voiceMode = "off"; // off, once, wake
+let wakeWordArmed = false;
 let voiceRestartTimer = null;
 
 async function api(path, options = {}) {
@@ -694,193 +726,86 @@ if ("speechSynthesis" in window) {
   speechSynthesis.onvoiceschanged = loadVoices;
 }
 
-const SpeechAPI =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
-
-function clearVoiceRestartTimer() {
-  if (voiceRestartTimer) {
-    clearTimeout(voiceRestartTimer);
-    voiceRestartTimer = null;
-  }
-}
-
-function setVoiceMode(mode) {
-  voiceMode = mode;
-  clearVoiceRestartTimer();
-}
-
-function scheduleHandsFreeRestart(delay = 900) {
-  if (voiceMode !== "handsfree") return;
-
-  clearVoiceRestartTimer();
-  voiceRestartTimer = setTimeout(() => {
-    voiceRestartTimer = null;
-    if (voiceMode !== "handsfree") return;
-
-    const speaking = "speechSynthesis" in window &&
-      (speechSynthesis.speaking || speechSynthesis.pending);
-
-    if (busy || voiceRecognitionBusy || speaking) {
-      scheduleHandsFreeRestart(700);
-      return;
-    }
-    startRecognition();
-  }, delay);
-}
-
-function createRecognition() {
-  if (!SpeechAPI) {
-    throw new Error("Speech recognition unsupported. Please use Google Chrome.");
-  }
-
-  const instance = new SpeechAPI();
-  instance.lang = $("voiceLanguage")?.value || "en-IN";
-  instance.continuous = false;
-  instance.interimResults = true;
-  instance.maxAlternatives = 1;
-  let commandSubmitted = false;
-
-  instance.onstart = () => {
-    voiceRecognitionBusy = true;
-    const label = voiceMode === "handsfree"
-      ? "JARVIS HANDS-FREE • LISTENING"
-      : "ONE COMMAND • LISTENING";
-    setVoiceState("listening", label);
-    $("status").textContent = "VOICE LISTENING";
-  };
-
-  instance.onresult = event => {
-    let interim = "";
-    let finalText = "";
-
-    for (let i = 0; i < event.results.length; i++) {
-      const result = event.results[i];
-      const transcript = result[0]?.transcript || "";
-      if (result.isFinal) finalText += transcript;
-      else interim += transcript;
-    }
-
-    const visible = (finalText + " " + interim).trim();
-    if (visible) $("command").value = visible;
-    if ($("voiceMeter")) $("voiceMeter").style.width = visible ? "100%" : "0%";
-
-    if (finalText.trim() && !commandSubmitted) {
-      commandSubmitted = true;
-      $("command").value = finalText.trim();
-
-      // One-shot listening ends after this command. Hands-free resumes
-      // only after JARVIS has finished replying aloud.
-      if (voiceMode === "once") setVoiceMode("off");
-
-      try { instance.stop(); } catch (error) {}
-      sendMessage();
-    }
-  };
-
-  instance.onerror = event => {
-    const error = event.error || "unknown";
-    setVoiceState("idle", "MICROPHONE: " + error);
-
-    if (["not-allowed", "service-not-allowed", "audio-capture"].includes(error)) {
-      setVoiceMode("off");
-      $("status").textContent = "MICROPHONE PERMISSION REQUIRED";
-    }
-  };
-
-  instance.onend = () => {
-    voiceRecognitionBusy = false;
-    if ($("voiceMeter")) $("voiceMeter").style.width = "0%";
-
-    if (voiceMode === "handsfree") {
-      scheduleHandsFreeRestart(900);
-    } else if (voiceMode === "once") {
-      setVoiceMode("off");
-      if (!busy) setVoiceState("idle", "ONE-SHOT LISTENING COMPLETE");
-    } else if (!busy && voiceState === "listening") {
-      setVoiceState("idle", "MICROPHONE STOPPED");
-    }
-  };
-
-  return instance;
-}
-
-function startRecognition() {
-  if (!SpeechAPI) {
-    setVoiceMode("off");
-    setVoiceState("idle", "SPEECH RECOGNITION NOT SUPPORTED • USE CHROME");
-    return;
-  }
-
-  if (voiceMode === "off" || busy || voiceRecognitionBusy) {
-    if (voiceMode === "handsfree") scheduleHandsFreeRestart(700);
-    return;
-  }
-
-  try {
-    recognition = createRecognition();
-    voiceRecognitionBusy = true;
-    recognition.start();
-  } catch (error) {
-    voiceRecognitionBusy = false;
-    setVoiceState("idle", "MICROPHONE ERROR: " + error.message);
-    if (voiceMode === "handsfree") scheduleHandsFreeRestart(1800);
-    else setVoiceMode("off");
-  }
-}
-
-function startListening() {
-  if (!SpeechAPI) {
-    setVoiceState("idle", "USE GOOGLE CHROME FOR VOICE INPUT");
-    return;
-  }
-
-  // START LISTENING is a single command only, never an auto-listening loop.
-  setVoiceMode("once");
-  // If the mic is already active, reuse that session in one-shot mode.
-  if (voiceRecognitionBusy) {
-    setVoiceState("listening", "ONE COMMAND • LISTENING");
-    return;
-  }
+const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+function clearVoiceRestartTimer(){if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null;}}
+function setVoiceMode(mode){voiceMode=mode;if(mode!=="wake")wakeWordArmed=false;clearVoiceRestartTimer();}
+function scheduleWakeRestart(delay=900){
+ if(voiceMode!=="wake")return;
+ clearVoiceRestartTimer();
+ voiceRestartTimer=setTimeout(()=>{
+  voiceRestartTimer=null;if(voiceMode!=="wake")return;
+  const speaking="speechSynthesis"in window&&(speechSynthesis.speaking||speechSynthesis.pending);
+  if(busy||voiceRecognitionBusy||speaking){scheduleWakeRestart(650);return;}
   startRecognition();
+ },delay);
 }
-
-function startHandsFree() {
-  if (!SpeechAPI) {
-    setVoiceState("idle", "USE GOOGLE CHROME FOR VOICE INPUT");
-    return;
+function createRecognition(){
+ if(!SpeechAPI)throw new Error("Speech recognition unsupported. Please use Google Chrome.");
+ const instance=new SpeechAPI();instance.lang=$("voiceLanguage")?.value||"en-IN";instance.continuous=false;instance.interimResults=true;instance.maxAlternatives=1;
+ let commandSubmitted=false;
+ instance.onstart=()=>{
+  voiceRecognitionBusy=true;
+  setVoiceState("listening",voiceMode==="wake"?(wakeWordArmed?"JARVIS ACTIVATED • SAY YOUR COMMAND":'WAITING FOR “JARVIS”'):"ONE COMMAND • LISTENING");
+  $("status").textContent=voiceMode==="wake"?"WAKE WORD STANDBY":"VOICE LISTENING";
+ };
+ instance.onresult=event=>{
+  let interim="",finalText="";
+  for(let i=0;i<event.results.length;i++){const r=event.results[i],t=r[0]?.transcript||"";if(r.isFinal)finalText+=t;else interim+=t;}
+  const finalValue=finalText.trim();
+  if($("voiceMeter"))$("voiceMeter").style.width=(finalValue||interim)?"100%":"0%";
+  if(voiceMode==="once"){
+   if(interim)$("command").value=interim;
+   if(finalValue&&!commandSubmitted){commandSubmitted=true;$("command").value=finalValue;setVoiceMode("off");try{instance.stop();}catch(e){}sendMessage();}
+   return;
   }
-
-  if (voiceMode === "handsfree") return;
-  setVoiceMode("handsfree");
-
-  // If one-shot recognition is already running, convert it in place.
-  if (voiceRecognitionBusy) {
-    setVoiceState("listening", "JARVIS HANDS-FREE • LISTENING");
-    return;
-  }
-
-  setVoiceState("listening", "STARTING HANDS-FREE VOICE...");
-  startRecognition();
+  if(voiceMode!=="wake"||!finalValue||commandSubmitted)return;
+  const match=finalValue.match(/\b(?:hey\s+)?jarvis\b|जार्विस/i);
+  if(!wakeWordArmed&&!match){$("command").value="";return;}
+  let command="";
+  if(wakeWordArmed)command=finalValue;
+  else if(match)command=finalValue.slice(match.index+match[0].length).replace(/^[\s,.:;!?-]+/,"").trim();
+  if(!command){wakeWordArmed=true;setVoiceState("listening","JARVIS ACTIVATED • NOW SAY YOUR COMMAND");$("command").value="";return;}
+  commandSubmitted=true;wakeWordArmed=false;$("command").value=command;
+  try{instance.stop();}catch(e){}sendMessage();
+ };
+ instance.onerror=event=>{
+  const error=event.error||"unknown";if(error==="no-speech"||error==="aborted")return;
+  setVoiceState("idle","MICROPHONE: "+error);
+  if(["not-allowed","service-not-allowed","audio-capture"].includes(error)){setVoiceMode("off");$("status").textContent="MICROPHONE PERMISSION REQUIRED";}
+ };
+ instance.onend=()=>{
+  voiceRecognitionBusy=false;if($("voiceMeter"))$("voiceMeter").style.width="0%";
+  if(voiceMode==="wake")scheduleWakeRestart(850);
+  else if(voiceMode==="once"){setVoiceMode("off");if(!busy)setVoiceState("idle","ONE-SHOT LISTENING COMPLETE");}
+  else if(!busy&&voiceState==="listening")setVoiceState("idle","MICROPHONE STOPPED");
+ };
+ return instance;
 }
-
-function stopListening() {
-  setVoiceMode("off");
-  if (recognition && voiceRecognitionBusy) {
-    try { recognition.stop(); } catch (error) {
-      voiceRecognitionBusy = false;
-    }
-  } else {
-    voiceRecognitionBusy = false;
-  }
-  if ($("voiceMeter")) $("voiceMeter").style.width = "0%";
-  setVoiceState("idle", "MICROPHONE STOPPED");
+function startRecognition(){
+ if(!SpeechAPI){setVoiceMode("off");setVoiceState("idle","SPEECH RECOGNITION NOT SUPPORTED • USE CHROME");return;}
+ if(voiceMode==="off"||busy||voiceRecognitionBusy){if(voiceMode==="wake")scheduleWakeRestart(700);return;}
+ try{recognition=createRecognition();voiceRecognitionBusy=true;recognition.start();}
+ catch(error){voiceRecognitionBusy=false;setVoiceState("idle","MICROPHONE ERROR: "+error.message);if(voiceMode==="wake")scheduleWakeRestart(1800);else setVoiceMode("off");}
 }
-
-function stopVoice() {
-  stopListening();
-  stopSpeech();
+function startListening(){
+ if(!SpeechAPI){setVoiceState("idle","USE GOOGLE CHROME FOR VOICE INPUT");return;}
+ setVoiceMode("once");
+ if(voiceRecognitionBusy){setVoiceState("listening","ONE COMMAND • LISTENING");return;}
+ startRecognition();
 }
+function startHandsFree(){
+ if(!SpeechAPI){setVoiceState("idle","USE GOOGLE CHROME FOR VOICE INPUT");return;}
+ if(voiceMode==="wake")return;
+ setVoiceMode("wake");wakeWordArmed=false;setVoiceState("listening",'WAKE WORD ENABLED • SAY “JARVIS”');
+ if(voiceRecognitionBusy){try{recognition.stop();}catch(e){voiceRecognitionBusy=false;scheduleWakeRestart(300);}return;}
+ startRecognition();
+}
+function stopListening(){
+ setVoiceMode("off");
+ if(recognition&&voiceRecognitionBusy){try{recognition.stop();}catch(e){voiceRecognitionBusy=false;}}else voiceRecognitionBusy=false;
+ if($("voiceMeter"))$("voiceMeter").style.width="0%";$("command").value="";setVoiceState("idle","MICROPHONE OFF");
+}
+function stopVoice(){stopListening();stopSpeech();}
 
 function startCall() {
   const number = $("phoneNumber").value.trim();
