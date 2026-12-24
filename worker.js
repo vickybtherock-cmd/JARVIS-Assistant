@@ -376,8 +376,20 @@ function decodeXml(value) {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\d+);/g, (entity, n) => {
+      const codePoint = Number(n);
+      return Number.isInteger(codePoint) && codePoint >= 0 &&
+        codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff)
+        ? String.fromCodePoint(codePoint)
+        : entity;
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (entity, n) => {
+      const codePoint = parseInt(n, 16);
+      return Number.isInteger(codePoint) && codePoint >= 0 &&
+        codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff)
+        ? String.fromCodePoint(codePoint)
+        : entity;
+    })
     .replace(/\s+/g, " ")
     .trim();
 }
