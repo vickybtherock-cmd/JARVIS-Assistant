@@ -1060,6 +1060,35 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         }
       }
 
+      // IMAGE GENERATION: use the Workers AI free daily allocation where available.
+      if (path === "/api/image" && method === "POST") {
+        const body = await readBody(request);
+        const prompt = String(body.prompt || "").trim();
+        if (!prompt) return json({ error: "Describe the image you want JARVIS to create." }, 400, request);
+        if (prompt.length > 2048) return json({ error: "Image prompt is too long (maximum 2048 characters)." }, 400, request);
+
+        try {
+          const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+            prompt,
+            steps: 4
+          });
+          const image = String(generated?.image || "");
+          if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image)) {
+            console.error("Image model returned an invalid image payload.");
+            return json({ error: "Image model returned an invalid image. Please try again." }, 502, request);
+          }
+          return json({
+            success: true,
+            image: "data:image/jpeg;base64," + image
+          }, 200, request);
+        } catch (error) {
+          console.error("Image generation failed:", error);
+          return json({
+            error: "Image generation unavailable: " + String(error?.message || error).slice(0, 220)
+          }, 503, request);
+        }
+      }
+
       // FREE WEB SEARCH: aggregate Google News RSS and GDELT, then summarize with Workers AI.
       if (path === "/api/search" && method === "POST") {
         const body = await readBody(request);
