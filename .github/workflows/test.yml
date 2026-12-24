@@ -1,0 +1,28 @@
+name: JARVIS Test Branch CI
+
+on:
+  push:
+    branches: [v07-stability]
+  pull_request:
+    branches: [v07-stability]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+      - name: Check Worker syntax
+        run: node --check worker.js
+      - name: Run regression tests
+        run: npm test
