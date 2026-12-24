@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { decodeXml, rssTag, rssItems, validHttpUrl } from "../worker.js";
 
 test("reads RSS items with namespace prefixes and attributes", () => {
-  const xml = \`<?xml version="1.0"?><rss><channel>
+  const xml = `<?xml version="1.0"?><rss><channel>
     <news:item data-id="1">
       <news:title><![CDATA[AI &amp; India]]></news:title>
       <news:link>https://example.com/story</news:link>
       <news:source url="https://example.com">Example News</news:source>
     </news:item>
-  </channel></rss>\`;
+  </channel></rss>`;
   const items = rssItems(xml);
   assert.equal(items.length, 1);
   assert.equal(decodeXml(rssTag(items[0], "title")), "AI & India");
