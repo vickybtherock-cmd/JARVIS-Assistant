@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { decodeXml, rssTag, rssItems, validHttpUrl } from "../worker.js";
+
+test("reads RSS items with namespace prefixes and attributes", () => {
+  const xml = \`<?xml version="1.0"?><rss><channel>
+    <news:item data-id="1">
+      <news:title><![CDATA[AI &amp; India]]></news:title>
+      <news:link>https://example.com/story</news:link>
+      <news:source url="https://example.com">Example News</news:source>
+    </news:item>
+  </channel></rss>\`;
+  const items = rssItems(xml);
+  assert.equal(items.length, 1);
+  assert.equal(decodeXml(rssTag(items[0], "title")), "AI & India");
+  assert.equal(decodeXml(rssTag(items[0], "link")), "https://example.com/story");
+  assert.equal(decodeXml(rssTag(items[0], "source")), "Example News");
+});
+
+test("reads ordinary RSS item tags without namespaces", () => {
+  const xml = "<rss><channel><item><title>Plain title</title><description>Some &amp; text</description></item></channel></rss>";
+  const items = rssItems(xml);
+  assert.equal(items.length, 1);
+  assert.equal(decodeXml(rssTag(items[0], "title")), "Plain title");
+  assert.equal(decodeXml(rssTag(items[0], "description")), "Some & text");
+});
+
+test("matches tag names case-insensitively and preserves inner text", () => {
+  const item = "<ITEM><Title>Mixed Case</Title><PubDate>Thu, 24 Dec 2026 12:00:00 GMT</PubDate></ITEM>";
+  assert.equal(rssItems(item).length, 1);
+  assert.equal(rssTag(item, "title"), "Mixed Case");
+  assert.equal(rssTag(item, "pubDate"), "Thu, 24 Dec 2026 12:00:00 GMT");
+});
+
+test("decodes XML entities and strips embedded HTML", () => {
+  assert.equal(decodeXml("<![CDATA[<p>Tom &amp; Jerry &#39;news&#39;</p>]]>"), "Tom & Jerry 'news'");
+  assert.equal(decodeXml("A &lt; B &gt; C &quot;ok&quot; &#x1F680;"), 'A < B > C "ok" 🚀');
+});
+
+test("rejects unsafe or non-HTTP article links", () => {
+  assert.equal(validHttpUrl("https://example.com/article"), true);
+  assert.equal(validHttpUrl("http://example.com/article"), true);
+  assert.equal(validHttpUrl("javascript:alert(1)"), false);
+  assert.equal(validHttpUrl("not a url"), false);
+});
