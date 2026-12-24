@@ -227,7 +227,7 @@ let currentThreadHasMessages = false;
 let recognition = null;
 let voiceState = "idle";
 let voiceRecognitionBusy = false;
-let handsFreeActive = false;
+let voiceMode = "off"; // off, once, handsfree
 let voiceRestartTimer = null;
 
 async function api(path, options = {}) {
@@ -705,23 +705,26 @@ function clearVoiceRestartTimer() {
   }
 }
 
-function scheduleHandsFreeRestart(delay = 800) {
-  if (!handsFreeActive) return;
+function setVoiceMode(mode) {
+  voiceMode = mode;
+  clearVoiceRestartTimer();
+}
+
+function scheduleHandsFreeRestart(delay = 900) {
+  if (voiceMode !== "handsfree") return;
 
   clearVoiceRestartTimer();
   voiceRestartTimer = setTimeout(() => {
     voiceRestartTimer = null;
-    if (!handsFreeActive) return;
+    if (voiceMode !== "handsfree") return;
 
-    const speechIsPlaying =
-      "speechSynthesis" in window &&
+    const speaking = "speechSynthesis" in window &&
       (speechSynthesis.speaking || speechSynthesis.pending);
 
-    if (busy || voiceRecognitionBusy || speechIsPlaying) {
+    if (busy || voiceRecognitionBusy || speaking) {
       scheduleHandsFreeRestart(700);
       return;
     }
-
     startRecognition();
   }, delay);
 }
@@ -736,42 +739,41 @@ function createRecognition() {
   instance.continuous = false;
   instance.interimResults = true;
   instance.maxAlternatives = 1;
-
   let commandSubmitted = false;
 
   instance.onstart = () => {
     voiceRecognitionBusy = true;
-    setVoiceState("listening", handsFreeActive ? "JARVIS LISTENING • HANDS-FREE ON" : "LISTENING...");
+    const label = voiceMode === "handsfree"
+      ? "JARVIS HANDS-FREE • LISTENING"
+      : "ONE COMMAND • LISTENING";
+    setVoiceState("listening", label);
     $("status").textContent = "VOICE LISTENING";
   };
 
   instance.onresult = event => {
-    let interimTranscript = "";
-    let finalTranscript = "";
+    let interim = "";
+    let finalText = "";
 
     for (let i = 0; i < event.results.length; i++) {
       const result = event.results[i];
       const transcript = result[0]?.transcript || "";
-
-      if (result.isFinal) finalTranscript += transcript;
-      else interimTranscript += transcript;
+      if (result.isFinal) finalText += transcript;
+      else interim += transcript;
     }
 
-    const visibleTranscript = (finalTranscript + " " + interimTranscript).trim();
-    if (visibleTranscript) $("command").value = visibleTranscript;
+    const visible = (finalText + " " + interim).trim();
+    if (visible) $("command").value = visible;
+    if ($("voiceMeter")) $("voiceMeter").style.width = visible ? "100%" : "0%";
 
-    if ($("voiceMeter")) {
-      $("voiceMeter").style.width = visibleTranscript ? "100%" : "0%";
-    }
-
-    if (finalTranscript.trim() && !commandSubmitted) {
+    if (finalText.trim() && !commandSubmitted) {
       commandSubmitted = true;
-      $("command").value = finalTranscript.trim();
+      $("command").value = finalText.trim();
 
-      try {
-        instance.stop();
-      } catch (error) {}
+      // One-shot listening ends after this command. Hands-free resumes
+      // only after JARVIS has finished replying aloud.
+      if (voiceMode === "once") setVoiceMode("off");
 
+      try { instance.stop(); } catch (error) {}
       sendMessage();
     }
   };
@@ -781,8 +783,7 @@ function createRecognition() {
     setVoiceState("idle", "MICROPHONE: " + error);
 
     if (["not-allowed", "service-not-allowed", "audio-capture"].includes(error)) {
-      handsFreeActive = false;
-      clearVoiceRestartTimer();
+      setVoiceMode("off");
       $("status").textContent = "MICROPHONE PERMISSION REQUIRED";
     }
   };
@@ -791,10 +792,13 @@ function createRecognition() {
     voiceRecognitionBusy = false;
     if ($("voiceMeter")) $("voiceMeter").style.width = "0%";
 
-    if (handsFreeActive) {
+    if (voiceMode === "handsfree") {
       scheduleHandsFreeRestart(900);
+    } else if (voiceMode === "once") {
+      setVoiceMode("off");
+      if (!busy) setVoiceState("idle", "ONE-SHOT LISTENING COMPLETE");
     } else if (!busy && voiceState === "listening") {
-      setVoiceState("idle", "SYSTEM READY");
+      setVoiceState("idle", "MICROPHONE STOPPED");
     }
   };
 
@@ -803,12 +807,13 @@ function createRecognition() {
 
 function startRecognition() {
   if (!SpeechAPI) {
+    setVoiceMode("off");
     setVoiceState("idle", "SPEECH RECOGNITION NOT SUPPORTED • USE CHROME");
     return;
   }
 
-  if (busy || voiceRecognitionBusy) {
-    if (handsFreeActive) scheduleHandsFreeRestart(700);
+  if (voiceMode === "off" || busy || voiceRecognitionBusy) {
+    if (voiceMode === "handsfree") scheduleHandsFreeRestart(700);
     return;
   }
 
@@ -819,51 +824,66 @@ function startRecognition() {
   } catch (error) {
     voiceRecognitionBusy = false;
     setVoiceState("idle", "MICROPHONE ERROR: " + error.message);
-
-    if (handsFreeActive) scheduleHandsFreeRestart(1800);
+    if (voiceMode === "handsfree") scheduleHandsFreeRestart(1800);
+    else setVoiceMode("off");
   }
 }
 
 function startListening() {
-  handsFreeActive = false;
-  clearVoiceRestartTimer();
+  if (!SpeechAPI) {
+    setVoiceState("idle", "USE GOOGLE CHROME FOR VOICE INPUT");
+    return;
+  }
+
+  // START LISTENING is a single command only, never an auto-listening loop.
+  setVoiceMode("once");
+  if (voiceRecognitionBusy && recognition) {
+    try { recognition.stop(); } catch (error) {}
+    setVoiceState("listening", "SWITCHING TO ONE-SHOT LISTENING...");
+    setTimeout(() => {
+      if (voiceMode === "once" && !voiceRecognitionBusy) startRecognition();
+    }, 250);
+    return;
+  }
   startRecognition();
 }
 
 function startHandsFree() {
   if (!SpeechAPI) {
-    setVoiceState("idle", "SPEECH RECOGNITION NOT SUPPORTED • USE CHROME");
+    setVoiceState("idle", "USE GOOGLE CHROME FOR VOICE INPUT");
     return;
   }
 
-  if (handsFreeActive) return;
+  if (voiceMode === "handsfree") return;
+  setVoiceMode("handsfree");
 
-  handsFreeActive = true;
+  if (voiceRecognitionBusy && recognition) {
+    try { recognition.stop(); } catch (error) {}
+    setVoiceState("listening", "SWITCHING TO HANDS-FREE MODE...");
+    setTimeout(() => {
+      if (voiceMode === "handsfree" && !voiceRecognitionBusy) startRecognition();
+    }, 250);
+    return;
+  }
+
   setVoiceState("listening", "STARTING HANDS-FREE VOICE...");
   startRecognition();
 }
 
 function stopListening() {
-  handsFreeActive = false;
-  clearVoiceRestartTimer();
-
+  setVoiceMode("off");
   if (recognition && voiceRecognitionBusy) {
-    try {
-      recognition.stop();
-    } catch (error) {
+    try { recognition.stop(); } catch (error) {
       voiceRecognitionBusy = false;
     }
   } else {
     voiceRecognitionBusy = false;
   }
-
   if ($("voiceMeter")) $("voiceMeter").style.width = "0%";
   setVoiceState("idle", "MICROPHONE STOPPED");
 }
 
 function stopVoice() {
-  handsFreeActive = false;
-  clearVoiceRestartTimer();
   stopListening();
   stopSpeech();
 }
