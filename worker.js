@@ -444,7 +444,7 @@ export default {
 
       const memoryMatch =
   message.match(
-    /^(?:jarvis[,\s]+)?(?:please\s+)?(?:save|remember|store)\s+(?:this|that|the following)(?:\s+(?:as\s+)?(?:(?:an?\s+)?(?:important\s+)?(?:project\s+)?(?:permanent\s+)?(?:long[- ]term\s+)?(?:memory|rule|note)))?\s*:\s*([\s\S]+)$/i
+    /^(?:jarvis[,\s]+)?(?:please\s+)?(?:save|remember|store)\s+(?:this|that|the following)(?:\s+(?:as\s+)?(?:(?:an?\s+)?(?:[\w-]+\s+){0,4})?(?:memory|rule|note))?\s*:\s*([\s\S]+)$/i
   ) ||
   message.match(
     /^(?:jarvis[,\s]+)?(?:please\s+)?(?:remember|save|store)\s+that\s+([\s\S]+)$/i
