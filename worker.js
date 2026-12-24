@@ -368,6 +368,9 @@ ${memoryText}`;
 function decodeXml(value) {
   return String(value || "")
     .replace(/^<!\[CDATA\[|\]\]>$/g, "")
+    // Strip actual embedded markup before decoding escaped angle brackets.
+    // This preserves text such as "A &lt; B &gt; C" instead of treating it as HTML.
+    .replace(/<[^>]*>/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -375,7 +378,6 @@ function decodeXml(value) {
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
