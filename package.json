@@ -6,6 +6,6 @@
   "type": "module",
   "dependencies": {
     "@simplewebauthn/server": "14.2.1",
-    "@simplewebauthn/browser": "14.2.1"
+    "@simplewebauthn/browser": "14.2.0"
   }
 }
