@@ -583,4 +583,234 @@ function setVoiceState(state, message) {
   processing:"PROCESSING COMMAND...",
   speaking:"JARVIS SPEAKING..."
  };
- if ($("listeningState")) $("listeningState").textContent = mess
+ 
+  if ($("listeningState")) {
+    $("listeningState").textContent = message || labels[state] || state;
+  }
+}
+
+function cleanSpeech(value) {
+  return String(value || "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/[*_#>`~]/g, "")
+    .trim();
+}
+
+function speak(value) {
+  if (!("speechSynthesis" in window) || !value) return;
+
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(cleanSpeech(value));
+  const voices = speechSynthesis.getVoices();
+  const selected = $("voiceSelect")?.value;
+
+  const voice = voices.find(v =>
+    (v.voiceURI || v.name + "|" + v.lang) === selected
+  );
+
+  if (voice) utterance.voice = voice;
+
+  utterance.lang = voice?.lang || $("voiceLanguage")?.value || "en-IN";
+  utterance.rate = Number($("speechRate")?.value || 1);
+  utterance.pitch = Number($("speechPitch")?.value || 1);
+  utterance.volume = Number($("speechVolume")?.value || 1);
+
+  utterance.onstart = () => setVoiceState("speaking");
+  utterance.onend = () => {
+    if (!busy) setVoiceState("idle", "SYSTEM READY");
+  };
+
+  utterance.onerror = () => {
+    if (!busy) setVoiceState("idle", "VOICE ERROR");
+  };
+
+  speechSynthesis.speak(utterance);
+}
+
+function say(value) {
+  $("reply").textContent = String(value);
+  lastSpoken = cleanSpeech(value);
+  speak(lastSpoken);
+}
+
+function repeatLast() {
+  if (lastSpoken) speak(lastSpoken);
+}
+
+function pauseSpeech() {
+  if ("speechSynthesis" in window) speechSynthesis.pause();
+}
+
+function resumeSpeech() {
+  if ("speechSynthesis" in window) speechSynthesis.resume();
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  if (!busy) setVoiceState("idle", "VOICE STOPPED");
+}
+
+function previewVoice(value) {
+  say(value);
+}
+
+function loadVoices() {
+  if (!("speechSynthesis" in window)) return;
+
+  const select = $("voiceSelect");
+  if (!select) return;
+
+  const oldValue = select.value;
+  const voices = speechSynthesis.getVoices();
+
+  select.replaceChildren();
+
+  voices.forEach(voice => {
+    const option = document.createElement("option");
+    option.value = voice.voiceURI || voice.name + "|" + voice.lang;
+    option.textContent = voice.name + " (" + voice.lang + ")";
+    select.appendChild(option);
+  });
+
+  if (voices.some(v =>
+    (v.voiceURI || v.name + "|" + v.lang) === oldValue
+  )) {
+    select.value = oldValue;
+  }
+}
+
+if ("speechSynthesis" in window) {
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+const SpeechAPI =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+function createRecognition() {
+  if (!SpeechAPI) {
+    throw new Error("Speech recognition unsupported. Use Chrome.");
+  }
+
+  const instance = new SpeechAPI();
+  instance.lang = $("voiceLanguage")?.value || "en-IN";
+  instance.continuous = false;
+  instance.interimResults = true;
+  instance.maxAlternatives = 1;
+
+  instance.onstart = () => {
+    setVoiceState("listening", "LISTENING...");
+    $("status").textContent = "VOICE LISTENING";
+  };
+
+  instance.onresult = event => {
+    let transcript = "";
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+
+    $("command").value = transcript;
+
+    if ($("voiceMeter")) {
+      $("voiceMeter").style.width = "100%";
+    }
+
+    const last = event.results[event.results.length - 1];
+
+    if (last && last.isFinal) {
+      instance.stop();
+      $("command").value = transcript.trim();
+      if ($("command").value) sendMessage();
+    }
+  };
+
+  instance.onerror = event => {
+    voiceRecognitionBusy = false;
+    setVoiceState("idle", "MICROPHONE: " + event.error);
+  };
+
+  instance.onend = () => {
+    voiceRecognitionBusy = false;
+    if ($("voiceMeter")) $("voiceMeter").style.width = "0%";
+
+    if (!busy && voiceState === "listening") {
+      setVoiceState("idle", "SYSTEM READY");
+    }
+  };
+
+  return instance;
+}
+
+function startListening() {
+  try {
+    if (voiceRecognitionBusy) return;
+
+    recognition = createRecognition();
+    recognition.start();
+    voiceRecognitionBusy = true;
+  } catch (error) {
+    voiceRecognitionBusy = false;
+    setVoiceState("idle", error.message);
+  }
+}
+
+function stopListening() {
+  if (recognition) {
+    try {
+      recognition.stop();
+    } catch (error) {}
+  }
+
+  voiceRecognitionBusy = false;
+
+  if ($("voiceMeter")) $("voiceMeter").style.width = "0%";
+
+  if (!busy) setVoiceState("idle", "MICROPHONE STOPPED");
+}
+
+function startCall() {
+  const number = $("phoneNumber").value.trim();
+
+  if (!number) {
+    alert("Enter a phone number first.");
+    return;
+  }
+
+  location.href = "tel:" + number;
+}
+
+function composeSMS() {
+  const number = $("smsNumber").value.trim();
+  const message = $("smsBody").value.trim();
+
+  if (!number) {
+    alert("Enter a phone number first.");
+    return;
+  }
+
+  location.href =
+    "sms:" + number + "?body=" + encodeURIComponent(message);
+}
+
+async function checkSystem() {
+  const output = $("diagnostics");
+  if (!output) return;
+
+  output.textContent = "Checking system...";
+
+  try {
+    const result = await api("/api/health");
+    output.textContent = JSON.stringify(result, null, 2);
+  } catch (error) {
+    output.textContent = "Health check failed: " + error.message;
+  }
+}
+
+// Restore an existing authenticated session if available.
+openApp();
+</script>
+</body>
+</html>
+
