@@ -1046,10 +1046,36 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             question,
             reasoning: false
           });
-          const answer = String(result?.answer || result?.response || result?.description || "").trim();
+          let answer = String(
+            result?.answer || result?.response || result?.description ||
+            result?.caption || result?.text || ""
+          ).trim();
+
+          // Moondream can occasionally return an empty query answer. Retry with
+          // its caption task so both camera frames and uploaded images get a
+          // useful general description instead of a misleading blank-result error.
           if (!answer) {
-            console.error("Vision model returned no answer:", result);
-            return json({ error: "Vision model returned an empty result. Please try another image." }, 502, request);
+            console.warn("Vision query returned no text; attempting caption fallback.", {
+              resultKeys: result && typeof result === "object" ? Object.keys(result) : []
+            });
+            const captionResult = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+              task: "caption",
+              image,
+              caption_length: "long"
+            });
+            answer = String(
+              captionResult?.caption || captionResult?.answer ||
+              captionResult?.description || captionResult?.text || ""
+            ).trim();
+          }
+
+          if (!answer) {
+            console.error("Vision query and caption tasks returned no usable text.", {
+              queryKeys: result && typeof result === "object" ? Object.keys(result) : []
+            });
+            return json({
+              error: "Vision AI ne image ka jawab nahi diya. Image ko JPG/PNG mein dobara try karein ya thodi der baad scan karein."
+            }, 502, request);
           }
           return json({ success: true, answer }, 200, request);
         } catch (error) {
