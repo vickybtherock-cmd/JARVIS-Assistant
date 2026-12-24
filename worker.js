@@ -796,7 +796,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         // Google News RSS: free, no API key, useful for current news.
         try {
           const newsUrl = new URL("https://news.google.com/rss/search");
-          newsUrl.searchParams.set("q", query);
+          newsUrl.searchParams.set("q", query + " when:7d");
           newsUrl.searchParams.set("hl", "en-IN");
           newsUrl.searchParams.set("gl", "IN");
           newsUrl.searchParams.set("ceid", "IN:en");
@@ -818,7 +818,6 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
                 return match ? match[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim() : "";
               };
               const decode = (value) => value
-                .replace(/<[^>]*>/g, " ")
                 .replace(/&amp;/g, "&")
                 .replace(/&lt;/g, "<")
                 .replace(/&gt;/g, ">")
@@ -826,6 +825,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
                 .replace(/&#39;|&apos;/g, "'")
                 .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
                 .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+                .replace(/<[^>]*>/g, " ")
                 .replace(/\s+/g, " ")
                 .trim();
 
@@ -836,11 +836,15 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
               const sourceMatch = item.match(/<source(?:\s+url="([^"]*)")?>([\s\S]*?)<\/source>/i);
               const source = sourceMatch ? decode(sourceMatch[2]) : "";
 
-              if (title && link) {
+              const publishedMs = Date.parse(published);
+              const isRecent = Number.isFinite(publishedMs) &&
+                publishedMs >= Date.now() - 7 * 24 * 60 * 60 * 1000;
+              if (title && link && isRecent &&
+                  (link.startsWith("https://") || link.startsWith("http://"))) {
                 results.push({
                   title,
                   url: link,
-                  description: [source, published, description].filter(Boolean).join(" • "),
+                  description,
                   source,
                   published
                 });
