@@ -810,11 +810,11 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
 
           if (newsResponse.ok) {
             const xml = await newsResponse.text();
-            const items = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+            const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
 
             for (const item of items.slice(0, 5)) {
               const readTag = (tag) => {
-                const match = item.match(new RegExp("<" + tag + "(?:\\\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
+                const match = item.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
                 return match ? match[1].replace(/^<!\\[CDATA\\[|\\]\\]>$/g, "").trim() : "";
               };
               const decode = (value) => value
@@ -824,16 +824,16 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
                 .replace(/&gt;/g, ">")
                 .replace(/&quot;/g, '"')
                 .replace(/&#39;|&apos;/g, "'")
-                .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+                .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
                 .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-                .replace(/\\s+/g, " ")
+                .replace(/\s+/g, " ")
                 .trim();
 
               const title = decode(readTag("title"));
               const link = readTag("link").replace(/^<!\\[CDATA\\[|\\]\\]>$/g, "").trim();
               const description = decode(readTag("description"));
               const published = readTag("pubDate");
-              const sourceMatch = item.match(/<source(?:\\s+url="([^"]*)")?>([\\s\\S]*?)<\\/source>/i);
+              const sourceMatch = item.match(/<source(?:\s+url="([^"]*)")?>([\s\S]*?)<\/source>/i);
               const source = sourceMatch ? decode(sourceMatch[2]) : "";
 
               if (title && link) {
