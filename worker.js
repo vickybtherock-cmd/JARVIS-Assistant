@@ -797,10 +797,10 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         // Sending the whole sentence (e.g. "give me 5 updates with source links")
         // can make free news providers return zero matches.
         const searchQuery = query
-          .replace(/\\b(search|find|look up|show me|give me|tell me|latest|recent|today|now|please|updates?|results?|articles?|with source links? and dates|with links and dates|source links?|links and dates|dates)\\b/gi, " ")
-          .replace(/\\b\\d+\\b/g, " ")
+          .replace(/\b(search|find|look up|show me|give me|tell me|latest|recent|today|now|please|updates?|results?|articles?|with source links? and dates|with links and dates|source links?|links and dates|dates)\b/gi, " ")
+          .replace(/\b\d+\b/g, " ")
           .replace(/[.,!?;:]+/g, " ")
-          .replace(/\\s+/g, " ")
+          .replace(/\s+/g, " ")
           .trim() || query;
 
         // Google News RSS: free, no API key, useful for current news.
