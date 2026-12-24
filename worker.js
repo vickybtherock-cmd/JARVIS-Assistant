@@ -364,6 +364,178 @@ ${memoryText}`;
   }, 200, request);
 }
 
+
+function decodeXml(value) {
+  return String(value || "")
+    .replace(/^<!\[CDATA\[|\]\]>$/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function rssTag(item, tag) {
+  const match = item.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
+  return match ? match[1].trim() : "";
+}
+
+function normalizeSearchQuery(query) {
+  return String(query || "")
+    .replace(/\b(?:jarvis|please|can you|could you|would you|search|find|look up|show me|give me|tell me|what are|what is|latest|recent|today|now|updates?|results?|articles?|websites?|sources?|source links?|links?|with dates|and dates|in detail|for me)\b/gi, " ")
+    .replace(/\b(?:top|first)\s*(?:five|5)\b/gi, " ")
+    .replace(/\b\d+\b/g, " ")
+    .replace(/[.,!?;:]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim() || String(query || "").trim();
+}
+
+function validHttpUrl(value) {
+  try {
+    const url = new URL(String(value || "").trim());
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function dedupeSearchResults(items) {
+  const seen = new Set();
+  const output = [];
+  for (const item of items) {
+    const key = String(item.url || "").split("?")[0].toLowerCase() ||
+      String(item.title || "").toLowerCase();
+    if (!item.title || !validHttpUrl(item.url) || seen.has(key)) continue;
+    seen.add(key);
+    output.push(item);
+  }
+  return output;
+}
+
+async function searchGoogleNews(query, windowDays = 7) {
+  const endpoint = new URL("https://news.google.com/rss/search");
+  endpoint.searchParams.set("q", query + " when:" + windowDays + "d");
+  endpoint.searchParams.set("hl", "en-IN");
+  endpoint.searchParams.set("gl", "IN");
+  endpoint.searchParams.set("ceid", "IN:en");
+
+  const response = await fetch(endpoint.toString(), {
+    headers: {
+      "Accept": "application/rss+xml, application/xml, text/xml",
+      "User-Agent": "Mozilla/5.0 (compatible; JARVIS/1.0; +https://jarvis-assistant)"
+    },
+    redirect: "follow"
+  });
+  const raw = await response.text();
+  if (!response.ok) {
+    return { results: [], status: response.status, error: "HTTP " + response.status };
+  }
+
+  const items = raw.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+  const results = [];
+  for (const item of items) {
+    const title = decodeXml(rssTag(item, "title"));
+    const url = decodeXml(rssTag(item, "link"));
+    const description = decodeXml(rssTag(item, "description"));
+    const published = decodeXml(rssTag(item, "pubDate"));
+    const sourceMatch = item.match(/<source(?:\s+url="([^"]*)")?>([\s\S]*?)<\/source>/i);
+    const source = sourceMatch ? decodeXml(sourceMatch[2]) : "";
+    const timestamp = Date.parse(published);
+    const recent = Number.isFinite(timestamp) &&
+      timestamp >= Date.now() - windowDays * 24 * 60 * 60 * 1000;
+    if (title && validHttpUrl(url) && recent) {
+      results.push({
+        title,
+        url,
+        description: description.slice(0, 500),
+        source: source || (() => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "Google News"; } })(),
+        published: Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : published
+      });
+    }
+  }
+  return { results, status: response.status, itemCount: items.length };
+}
+
+async function searchGdelt(query) {
+  const endpoint = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
+  endpoint.searchParams.set("query", query);
+  endpoint.searchParams.set("mode", "ArtList");
+  endpoint.searchParams.set("format", "json");
+  endpoint.searchParams.set("maxrecords", "10");
+  endpoint.searchParams.set("timespan", "7d");
+  endpoint.searchParams.set("sort", "DateDesc");
+
+  const response = await fetch(endpoint.toString(), {
+    headers: { "Accept": "application/json" },
+    redirect: "follow"
+  });
+  const raw = await response.text();
+  if (!response.ok) {
+    return { results: [], status: response.status, error: "HTTP " + response.status };
+  }
+
+  let data;
+  try { data = JSON.parse(raw); }
+  catch { return { results: [], status: response.status, error: "Provider returned non-JSON data" }; }
+
+  const results = (Array.isArray(data.articles) ? data.articles : []).map(article => {
+    const rawDate = String(article.seendate || "").trim();
+    let published = rawDate;
+    if (/^\d{8}T\d{6}Z?$/.test(rawDate)) {
+      published = rawDate.slice(0, 4) + "-" + rawDate.slice(4, 6) + "-" +
+        rawDate.slice(6, 8) + "T" + rawDate.slice(9, 11) + ":" +
+        rawDate.slice(11, 13) + ":" + rawDate.slice(13, 15) + "Z";
+    }
+    return {
+      title: String(article.title || "").trim(),
+      url: String(article.url || "").trim(),
+      description: String(article.domain || article.sourcecountry || "GDELT").trim(),
+      source: String(article.domain || article.sourcecountry || "GDELT").trim(),
+      published
+    };
+  }).filter(item => item.title && validHttpUrl(item.url));
+
+  return { results, status: response.status, itemCount: results.length };
+}
+
+async function summarizeSearchResults(env, query, results) {
+  if (!env.AI || typeof env.AI.run !== "function") return "";
+  const sourceData = results.map((item, index) => ({
+    number: index + 1,
+    title: item.title,
+    source: item.source,
+    published: item.published,
+    description: item.description
+  }));
+  try {
+    const generated = await env.AI.run(AI_MODEL, {
+      messages: [
+        {
+          role: "system",
+          content: "You are JARVIS. Summarize only the supplied search-result data. Do not invent facts, dates, sources, or events. If descriptions are thin, say what the headline reports without adding details. Write in the user's language, concise and useful. Mention that original source links are listed separately."
+        },
+        {
+          role: "user",
+          content: "Search query: " + query + "\nSummarize these results in 3-5 concise points:\n" + JSON.stringify(sourceData)
+        }
+      ],
+      max_tokens: 650
+    });
+    const raw = generated?.choices?.[0]?.message?.content ??
+      generated?.choices?.[0]?.text ?? generated?.response ?? "";
+    return typeof raw === "string" ? raw.trim() : "";
+  } catch (error) {
+    console.error("Search summary AI failed:", error);
+    return "";
+  }
+}
+
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -779,215 +951,93 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         return await handleChat(request, env);
       }
 
-      // FREE WEB SEARCH: Google News RSS + DuckDuckGo Instant Answers
+      // FREE WEB SEARCH: aggregate Google News RSS and GDELT, then summarize with Workers AI.
       if (path === "/api/search" && method === "POST") {
         const body = await readBody(request);
         const query = String(body.query || body.q || "").trim();
-
         if (!query) return json({ error: "Search query required" }, 400, request);
-        if (query.length > 300) {
-          return json({ error: "Search query is too long" }, 400, request);
+        if (query.length > 300) return json({ error: "Search query is too long" }, 400, request);
+
+        const searchQuery = normalizeSearchQuery(query);
+        const diagnostics = {};
+        let google = { results: [] };
+        let gdelt = { results: [] };
+
+        const providerRuns = await Promise.allSettled([
+          searchGoogleNews(searchQuery, 7),
+          searchGdelt(searchQuery)
+        ]);
+
+        if (providerRuns[0].status === "fulfilled") {
+          google = providerRuns[0].value;
+          diagnostics.google_news = {
+            status: google.status,
+            feed_items: google.itemCount || 0,
+            usable_results: google.results.length
+          };
+        } else {
+          diagnostics.google_news = { error: String(providerRuns[0].reason?.message || providerRuns[0].reason) };
+          console.error("Google News provider failed:", providerRuns[0].reason);
         }
 
-        const results = [];
-        let answer = "";
-        let provider = "";
-
-        // Convert conversational instructions into focused search keywords.
-        // Sending the whole sentence (e.g. "give me 5 updates with source links")
-        // can make free news providers return zero matches.
-        const searchQuery = query
-          .replace(/\b(search|find|look up|show me|give me|tell me|latest|recent|today|now|please|updates?|results?|articles?|with source links? and dates|with links and dates|source links?|links and dates|dates)\b/gi, " ")
-          .replace(/\b\d+\b/g, " ")
-          .replace(/[.,!?;:]+/g, " ")
-          .replace(/\s+/g, " ")
-          .trim() || query;
-
-        // Google News RSS: free, no API key, useful for current news.
-        try {
-          const newsUrl = new URL("https://news.google.com/rss/search");
-          newsUrl.searchParams.set("q", searchQuery + " when:7d");
-          newsUrl.searchParams.set("hl", "en-IN");
-          newsUrl.searchParams.set("gl", "IN");
-          newsUrl.searchParams.set("ceid", "IN:en");
-
-          const newsResponse = await fetch(newsUrl.toString(), {
-            headers: {
-              "Accept": "application/rss+xml, application/xml, text/xml",
-              "User-Agent": "Mozilla/5.0 JARVIS-Personal-Assistant"
-            }
-          });
-
-          if (newsResponse.ok) {
-            const xml = await newsResponse.text();
-            const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
-
-            for (const item of items) {
-              const readTag = (tag) => {
-                const match = item.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
-                return match ? match[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim() : "";
-              };
-              const decode = (value) => value
-                .replace(/&amp;/g, "&")
-                .replace(/&lt;/g, "<")
-                .replace(/&gt;/g, ">")
-                .replace(/&quot;/g, '"')
-                .replace(/&#39;|&apos;/g, "'")
-                .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-                .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-                .replace(/<[^>]*>/g, " ")
-                .replace(/\s+/g, " ")
-                .trim();
-
-              const title = decode(readTag("title"));
-              const link = readTag("link").replace(/^<!\[CDATA\[|\]\]>$/g, "").trim();
-              const description = decode(readTag("description"));
-              const published = readTag("pubDate");
-              const sourceMatch = item.match(/<source(?:\s+url="([^"]*)")?>([\s\S]*?)<\/source>/i);
-              const source = sourceMatch ? decode(sourceMatch[2]) : "";
-
-              const publishedMs = Date.parse(published);
-              const isRecent = Number.isFinite(publishedMs) &&
-                publishedMs >= Date.now() - 7 * 24 * 60 * 60 * 1000;
-              if (title && link && isRecent &&
-                  (link.startsWith("https://") || link.startsWith("http://"))) {
-                results.push({
-                  title,
-                  url: link,
-                  description,
-                  source,
-                  published
-                });
-                if (results.length >= 5) break;
-              }
-            }
-
-            if (results.length) {
-              provider = "Google News RSS";
-              answer = "Mujhe Google News se " + results.length +
-                " recent results mile hain. Dates aur sources neeche diye gaye hain.";
-            }
-          }
-        } catch (error) {
-          console.error("Google News search failed:", error);
+        if (providerRuns[1].status === "fulfilled") {
+          gdelt = providerRuns[1].value;
+          diagnostics.gdelt = {
+            status: gdelt.status,
+            usable_results: gdelt.results.length,
+            ...(gdelt.error ? { error: gdelt.error } : {})
+          };
+        } else {
+          diagnostics.gdelt = { error: String(providerRuns[1].reason?.message || providerRuns[1].reason) };
+          console.error("GDELT provider failed:", providerRuns[1].reason);
         }
 
-        // GDELT DOC 2.0: free, no API key; backup for current article search.
-        if (!results.length) {
+        let results = dedupeSearchResults([...google.results, ...gdelt.results]);
+
+        // Broaden the Google News time window only when the first pass is insufficient.
+        if (results.length < 5) {
           try {
-            const gdeltUrl = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
-            gdeltUrl.searchParams.set("query", searchQuery);
-            gdeltUrl.searchParams.set("mode", "ArtList");
-            gdeltUrl.searchParams.set("format", "json");
-            gdeltUrl.searchParams.set("maxrecords", "5");
-            gdeltUrl.searchParams.set("timespan", "7d");
-            gdeltUrl.searchParams.set("sort", "DateDesc");
-            const gdeltResponse = await fetch(gdeltUrl.toString(), {
-              headers: { "Accept": "application/json" }
-            });
-            if (gdeltResponse.ok) {
-              const data = await gdeltResponse.json();
-              const articles = Array.isArray(data.articles) ? data.articles : [];
-              for (const article of articles.slice(0, 3)) {
-                const title = String(article.title || "").trim();
-                const link = String(article.url || "").trim();
-                const rawDate = String(article.seendate || "").trim();
-                const published = rawDate.length === 16 && rawDate[8] === "T"
-                  ? rawDate.slice(0, 4) + "-" + rawDate.slice(4, 6) + "-" + rawDate.slice(6, 8) +
-                    " " + rawDate.slice(9, 11) + ":" + rawDate.slice(11, 13) + ":" + rawDate.slice(13, 15) + " UTC"
-                  : rawDate;
-                const source = String(article.domain || article.sourcecountry || "GDELT").trim();
-                if (title && (link.startsWith("https://") || link.startsWith("http://"))) {
-                  results.push({ title, url: link, description: [source, published].filter(Boolean).join(" • "), source, published });
-                }
-              }
-              if (results.length) {
-                provider = "GDELT DOC 2.0";
-                answer = "Google News RSS se results nahi mile, lekin GDELT se " + results.length +
-                  " recent news articles mile hain. Sources aur dates neeche hain.";
-              }
-            }
+            const broader = await searchGoogleNews(searchQuery, 30);
+            diagnostics.google_news_30d = {
+              status: broader.status,
+              feed_items: broader.itemCount || 0,
+              usable_results: broader.results.length,
+              ...(broader.error ? { error: broader.error } : {})
+            };
+            results = dedupeSearchResults([...results, ...broader.results]);
           } catch (error) {
-            console.error("GDELT search failed:", error);
+            diagnostics.google_news_30d = { error: String(error?.message || error) };
           }
         }
 
-        // DuckDuckGo Instant Answer API: free, no API key, for definitions and facts.
+        results = results.slice(0, 5);
         if (!results.length) {
-          try {
-            const ddgUrl = new URL("https://api.duckduckgo.com/");
-            ddgUrl.searchParams.set("q", query);
-            ddgUrl.searchParams.set("format", "json");
-            ddgUrl.searchParams.set("no_html", "1");
-            ddgUrl.searchParams.set("skip_disambig", "1");
-
-            const ddgResponse = await fetch(ddgUrl.toString(), {
-              headers: { "Accept": "application/json" }
-            });
-
-            if (ddgResponse.ok) {
-              const data = await ddgResponse.json();
-              const abstract = String(data.AbstractText || "").trim();
-
-              if (abstract) {
-                answer = abstract;
-                provider = "DuckDuckGo Instant Answer";
-                results.push({
-                  title: data.Heading || "Reference",
-                  url: data.AbstractURL || "",
-                  description: abstract,
-                  source: data.AbstractSource || "DuckDuckGo"
-                });
-              } else {
-                const flattenTopics = (items, output = []) => {
-                  for (const item of (items || [])) {
-                    if (item.Topics) flattenTopics(item.Topics, output);
-                    else if (item.Text && item.FirstURL) {
-                      output.push({
-                        title: String(item.Text).split(" - ")[0].slice(0, 140),
-                        url: item.FirstURL,
-                        description: item.Text,
-                        source: "DuckDuckGo"
-                      });
-                    }
-                    if (output.length >= 5) break;
-                  }
-                  return output;
-                };
-
-                results.push(...flattenTopics(data.RelatedTopics || []).slice(0, 5));
-                if (results.length) {
-                  answer = "DuckDuckGo se related information mili hai. Neeche sources dekho.";
-                  provider = "DuckDuckGo Instant Answer";
-                }
-              }
-            }
-          } catch (error) {
-            console.error("DuckDuckGo instant answer failed:", error);
-          }
-        }
-
-        if (!results.length) {
-          const searchUrl = "https://duckduckgo.com/?q=" + encodeURIComponent(query);
           return json({
-            answer: "Free search providers ne abhi structured results nahi diye. Main guess nahi karunga. Neeche direct search link hai.",
-            results: [{
-              title: "Open DuckDuckGo search",
-              url: searchUrl,
-              description: "Search this query directly in your browser.",
-              source: "DuckDuckGo"
-            }],
-            provider: "Direct search fallback",
-            live: false
+            answer: "Abhi free search providers se koi verified article result nahi mila. Maine Google News aur GDELT dono check kiye; neeche technical status diya hai. Main empty result ko successful search nahi bataunga.",
+            error: "NO_STRUCTURED_RESULTS",
+            results: [],
+            provider: "Google News RSS + GDELT",
+            live: false,
+            query,
+            search_query: searchQuery,
+            diagnostics
           }, 200, request);
         }
+
+        const summary = await summarizeSearchResults(env, query, results);
+        const answer = summary ||
+          "Mujhe " + results.length + " verified article results mile hain. Har article ka source, date aur original link neeche diya gaya hai.";
 
         return json({
           answer,
           results,
-          provider,
+          provider: "Google News RSS + GDELT",
           live: true,
-          query
+          partial: results.length < 5,
+          result_count: results.length,
+          query,
+          search_query: searchQuery,
+          diagnostics
         }, 200, request);
       }
 
