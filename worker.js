@@ -99,9 +99,10 @@ async function createSession(env) {
   const tokenHash = await hashToken(token, env.JARVIS_SESSION_SECRET);
   const expires = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
 
-  await env.DB.prepare(
-    "INSERT INTO sessions (id, token_hash, expires_at) VALUES (?, ?, ?)"
-  ).bind(crypto.randomUUID(), tokenHash, expires).run();
+ await env.DB.prepare(
+  `INSERT INTO sessions (token_hash, expires_at)
+   VALUES (?, ?)`
+).bind(tokenHash, expires).run();
 
   return token;
 }
