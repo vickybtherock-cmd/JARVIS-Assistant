@@ -442,9 +442,13 @@ export default {
           }, 400);
         }
 
-        const memoryMatch = message.match(
-          /^(?:please\s+)?(?:save|remember|store)\s+(?:this|that|the following)(?:\s+as)?\s+(?:a\s+)?(?:permanent\s+)?memory\s*:\s*([\s\S]+)$/i
-        );
+      const memoryMatch =
+  message.match(
+    /^(?:jarvis[,\s]+)?(?:please\s+)?(?:save|remember|store)\s+(?:this|that|the following)(?:\s+(?:as\s+)?(?:(?:an?\s+)?(?:important\s+)?(?:project\s+)?(?:permanent\s+)?(?:long[- ]term\s+)?(?:memory|rule|note)))?\s*:\s*([\s\S]+)$/i
+  ) ||
+  message.match(
+    /^(?:jarvis[,\s]+)?(?:please\s+)?(?:remember|save|store)\s+that\s+([\s\S]+)$/i
+  );
 
         if (memoryMatch) {
           const memoryContent = memoryMatch[1].trim();
@@ -468,12 +472,18 @@ export default {
             });
           }
 
-          await env.DB.prepare(
-            "INSERT INTO memories (content, category) VALUES (?, ?)"
-          ).bind(
-            memoryContent.slice(0, 4000),
-            "general"
-          ).run();
+          const insertResult = await env.DB.prepare(
+  "INSERT INTO memories (content, category) VALUES (?, ?)"
+).bind(
+  memoryContent.slice(0, 4000),
+  "general"
+).run();
+
+if (insertResult.meta?.changes !== 1) {
+  return json({
+    error: "Memory could not be confirmed as saved."
+  }, 500);
+}
 
           await env.DB.prepare(
             "INSERT INTO conversations (role, content, session_id) VALUES (?, ?, ?)"
