@@ -48,7 +48,7 @@ test("all inline click handlers point to existing functions and element IDs are 
 
   for (const handler of handlers) {
     const name = handler.match(/^\s*([A-Za-z_$][\w$]*)\s*\(/)?.[1];
-    assert.ok(name && declared.has(name), \`Click handler has no matching function: \${handler}\`);
+    assert.ok(name && declared.has(name), "Click handler has no matching function: " + handler);
   }
 
   const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
