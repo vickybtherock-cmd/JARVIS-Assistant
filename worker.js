@@ -528,8 +528,21 @@ export default {
             },
             ...conversation
           ], 900);
-        } catch (e) {
-          console.error("Chat AI:", e);
+                } catch (e) {
+          console.error(
+            "CHAT AI ERROR MESSAGE:",
+            e?.message || String(e)
+          );
+
+          console.error(
+            "CHAT AI ERROR NAME:",
+            e?.name || "Unknown"
+          );
+
+          console.error(
+            "CHAT AI ERROR STACK:",
+            e?.stack || "No stack available"
+          );
 
           return json({
             error:
