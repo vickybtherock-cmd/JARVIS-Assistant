@@ -779,27 +779,161 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         return await handleChat(request, env);
       }
 
-      // WEB SEARCH
+      // FREE WEB SEARCH: Google News RSS + DuckDuckGo Instant Answers
       if (path === "/api/search" && method === "POST") {
         const body = await readBody(request);
         const query = String(body.query || body.q || "").trim();
 
         if (!query) return json({ error: "Search query required" }, 400, request);
-        if (!env.FIRECRAWL_API_KEY) {
-          return json({ error: "Search API key is not configured" }, 503, request);
+        if (query.length > 300) {
+          return json({ error: "Search query is too long" }, 400, request);
         }
 
-        const response = await fetch("https://api.firecrawl.dev/v1/search", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${env.FIRECRAWL_API_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ query, limit: 5 })
-        });
+        const results = [];
+        let answer = "";
+        let provider = "";
 
-        const data = await response.json();
-        return json(data, response.status, request);
+        // Google News RSS: free, no API key, useful for current news.
+        try {
+          const newsUrl = new URL("https://news.google.com/rss/search");
+          newsUrl.searchParams.set("q", query);
+          newsUrl.searchParams.set("hl", "en-IN");
+          newsUrl.searchParams.set("gl", "IN");
+          newsUrl.searchParams.set("ceid", "IN:en");
+
+          const newsResponse = await fetch(newsUrl.toString(), {
+            headers: {
+              "Accept": "application/rss+xml, application/xml, text/xml",
+              "User-Agent": "Mozilla/5.0 JARVIS-Personal-Assistant"
+            }
+          });
+
+          if (newsResponse.ok) {
+            const xml = await newsResponse.text();
+            const items = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+
+            for (const item of items.slice(0, 5)) {
+              const readTag = (tag) => {
+                const match = item.match(new RegExp("<" + tag + "(?:\\\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
+                return match ? match[1].replace(/^<!\\[CDATA\\[|\\]\\]>$/g, "").trim() : "";
+              };
+              const decode = (value) => value
+                .replace(/<[^>]*>/g, " ")
+                .replace(/&amp;/g, "&")
+                .replace(/&lt;/g, "<")
+                .replace(/&gt;/g, ">")
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;|&apos;/g, "'")
+                .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+                .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+                .replace(/\\s+/g, " ")
+                .trim();
+
+              const title = decode(readTag("title"));
+              const link = readTag("link").replace(/^<!\\[CDATA\\[|\\]\\]>$/g, "").trim();
+              const description = decode(readTag("description"));
+              const published = readTag("pubDate");
+              const sourceMatch = item.match(/<source(?:\\s+url="([^"]*)")?>([\\s\\S]*?)<\\/source>/i);
+              const source = sourceMatch ? decode(sourceMatch[2]) : "";
+
+              if (title && link) {
+                results.push({
+                  title,
+                  url: link,
+                  description: [source, published, description].filter(Boolean).join(" • "),
+                  source,
+                  published
+                });
+              }
+            }
+
+            if (results.length) {
+              provider = "Google News RSS";
+              answer = "Mujhe Google News se " + results.length +
+                " recent results mile hain. Dates aur sources neeche diye gaye hain.";
+            }
+          }
+        } catch (error) {
+          console.error("Google News search failed:", error);
+        }
+
+        // DuckDuckGo Instant Answer API: free, no API key, for definitions and facts.
+        if (!results.length) {
+          try {
+            const ddgUrl = new URL("https://api.duckduckgo.com/");
+            ddgUrl.searchParams.set("q", query);
+            ddgUrl.searchParams.set("format", "json");
+            ddgUrl.searchParams.set("no_html", "1");
+            ddgUrl.searchParams.set("skip_disambig", "1");
+
+            const ddgResponse = await fetch(ddgUrl.toString(), {
+              headers: { "Accept": "application/json" }
+            });
+
+            if (ddgResponse.ok) {
+              const data = await ddgResponse.json();
+              const abstract = String(data.AbstractText || "").trim();
+
+              if (abstract) {
+                answer = abstract;
+                provider = "DuckDuckGo Instant Answer";
+                results.push({
+                  title: data.Heading || "Reference",
+                  url: data.AbstractURL || "",
+                  description: abstract,
+                  source: data.AbstractSource || "DuckDuckGo"
+                });
+              } else {
+                const flattenTopics = (items, output = []) => {
+                  for (const item of (items || [])) {
+                    if (item.Topics) flattenTopics(item.Topics, output);
+                    else if (item.Text && item.FirstURL) {
+                      output.push({
+                        title: String(item.Text).split(" - ")[0].slice(0, 140),
+                        url: item.FirstURL,
+                        description: item.Text,
+                        source: "DuckDuckGo"
+                      });
+                    }
+                    if (output.length >= 5) break;
+                  }
+                  return output;
+                };
+
+                results.push(...flattenTopics(data.RelatedTopics || []).slice(0, 5));
+                if (results.length) {
+                  answer = "DuckDuckGo se related information mili hai. Neeche sources dekho.";
+                  provider = "DuckDuckGo Instant Answer";
+                }
+              }
+            }
+          } catch (error) {
+            console.error("DuckDuckGo instant answer failed:", error);
+          }
+        }
+
+        if (!results.length) {
+          const searchUrl = "https://duckduckgo.com/?q=" + encodeURIComponent(query);
+          return json({
+            answer: "Free search providers ne abhi structured results nahi diye. Main guess nahi karunga. Neeche direct search link hai.",
+            results: [{
+              title: "Open DuckDuckGo search",
+              url: searchUrl,
+              description: "Search this query directly in your browser.",
+              source: "DuckDuckGo"
+            }],
+            provider: "Direct search fallback",
+            live: false
+          }, 200, request);
+        }
+
+        return json({
+          answer,
+          results,
+          provider,
+          live: true,
+          query
+        }, 200, request);
       }
 
       // STATIC WEBSITE ASSETS
