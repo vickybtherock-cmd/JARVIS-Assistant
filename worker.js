@@ -368,23 +368,19 @@ ${memoryText}`;
 function decodeXml(value) {
   return String(value || "")
     .replace(/^<!\[CDATA\[|\]\]>$/g, "")
-    // Strip actual embedded markup before decoding escaped angle brackets.
-    // This preserves text such as "A &lt; B &gt; C" instead of treating it as HTML.
+    // Strip actual embedded markup before decoding XML entities.
     .replace(/<[^>]*>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (entity, n) => {
-      const codePoint = Number(n);
-      return Number.isInteger(codePoint) && codePoint >= 0 &&
-        codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff)
-        ? String.fromCodePoint(codePoint)
-        : entity;
-    })
-    .replace(/&#x([0-9a-f]+);/gi, (entity, n) => {
-      const codePoint = parseInt(n, 16);
+    // Decode exactly one XML entity layer and tolerate invalid numeric references.
+    .replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, reference) => {
+      const ref = reference.toLowerCase();
+      if (ref === "amp") return "&";
+      if (ref === "lt") return "<";
+      if (ref === "gt") return ">";
+      if (ref === "quot") return '"';
+      if (ref === "apos") return "'";
+      const codePoint = ref.startsWith("#x")
+        ? parseInt(ref.slice(2), 16)
+        : Number(ref.slice(1));
       return Number.isInteger(codePoint) && codePoint >= 0 &&
         codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff)
         ? String.fromCodePoint(codePoint)
