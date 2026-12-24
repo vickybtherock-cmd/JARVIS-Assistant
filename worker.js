@@ -461,6 +461,49 @@ async function searchGoogleNews(query, windowDays = 7) {
   return { results, status: response.status, itemCount: items.length };
 }
 
+async function searchBingNews(query) {
+  const endpoint = new URL("https://www.bing.com/news/search");
+  endpoint.searchParams.set("q", query);
+  endpoint.searchParams.set("format", "rss");
+  endpoint.searchParams.set("setmkt", "en-IN");
+  const response = await fetch(endpoint.toString(), {
+    headers: {
+      "Accept": "application/rss+xml, application/xml, text/xml",
+      "User-Agent": "Mozilla/5.0 (compatible; JARVIS/1.0)"
+    },
+    redirect: "follow"
+  });
+  const raw = await response.text();
+  if (!response.ok) return { results: [], status: response.status, error: "HTTP " + response.status };
+  const items = raw.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+  const results = [];
+  for (const item of items) {
+    const title = decodeXml(rssTag(item, "title"));
+    const wrappedUrl = decodeXml(rssTag(item, "link"));
+    let articleUrl = wrappedUrl;
+    try {
+      const parsed = new URL(wrappedUrl);
+      const destination = parsed.searchParams.get("url");
+      if (destination && validHttpUrl(destination)) articleUrl = destination;
+    } catch {}
+    const description = decodeXml(rssTag(item, "description"));
+    const published = decodeXml(rssTag(item, "pubDate"));
+    const timestamp = Date.parse(published);
+    const recent = Number.isFinite(timestamp) && timestamp >= Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const sourceMatch = item.match(/<source(?:\\s+url="([^"]*)")?>([\\s\\S]*?)<\\/source>/i);
+    const source = sourceMatch ? decodeXml(sourceMatch[2]) : "";
+    if (title && validHttpUrl(articleUrl) && recent) {
+      results.push({
+        title, url: articleUrl, description: description.slice(0, 700),
+        source: source || (() => { try { return new URL(articleUrl).hostname.replace(/^www\\./, ""); } catch { return "Bing News"; } })(),
+        published: new Date(timestamp).toISOString()
+      });
+    }
+    if (results.length >= 10) break;
+  }
+  return { results, status: response.status, itemCount: items.length };
+}
+
 async function searchGdelt(query) {
   const endpoint = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
   endpoint.searchParams.set("query", query);
@@ -962,39 +1005,35 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         const diagnostics = {};
         let google = { results: [] };
         let gdelt = { results: [] };
+        let bing = { results: [] };
 
         const providerRuns = await Promise.allSettled([
           searchGoogleNews(searchQuery, 7),
-          searchGdelt(searchQuery)
+          searchGdelt(searchQuery),
+          searchBingNews(searchQuery)
         ]);
 
-        if (providerRuns[0].status === "fulfilled") {
-          google = providerRuns[0].value;
-          diagnostics.google_news = {
-            status: google.status,
-            feed_items: google.itemCount || 0,
-            usable_results: google.results.length
-          };
-        } else {
-          diagnostics.google_news = { error: String(providerRuns[0].reason?.message || providerRuns[0].reason) };
-          console.error("Google News provider failed:", providerRuns[0].reason);
-        }
+        const names = ["google_news", "gdelt", "bing_news"];
+        const values = [google, gdelt, bing];
+        providerRuns.forEach((run, index) => {
+          if (run.status === "fulfilled") {
+            values[index] = run.value;
+            diagnostics[names[index]] = {
+              status: run.value.status,
+              usable_results: run.value.results.length,
+              ...(run.value.itemCount !== undefined ? { feed_items: run.value.itemCount } : {}),
+              ...(run.value.error ? { error: run.value.error } : {})
+            };
+          } else {
+            diagnostics[names[index]] = { error: String(run.reason?.message || run.reason) };
+            console.error(names[index] + " provider failed:", run.reason);
+          }
+        });
+        [google, gdelt, bing] = values;
 
-        if (providerRuns[1].status === "fulfilled") {
-          gdelt = providerRuns[1].value;
-          diagnostics.gdelt = {
-            status: gdelt.status,
-            usable_results: gdelt.results.length,
-            ...(gdelt.error ? { error: gdelt.error } : {})
-          };
-        } else {
-          diagnostics.gdelt = { error: String(providerRuns[1].reason?.message || providerRuns[1].reason) };
-          console.error("GDELT provider failed:", providerRuns[1].reason);
-        }
+        let results = dedupeSearchResults([...google.results, ...gdelt.results, ...bing.results]);
+        results.sort((a, b) => Date.parse(b.published || 0) - Date.parse(a.published || 0));
 
-        let results = dedupeSearchResults([...google.results, ...gdelt.results]);
-
-        // Broaden the Google News time window only when the first pass is insufficient.
         if (results.length < 5) {
           try {
             const broader = await searchGoogleNews(searchQuery, 30);
@@ -1005,6 +1044,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
               ...(broader.error ? { error: broader.error } : {})
             };
             results = dedupeSearchResults([...results, ...broader.results]);
+            results.sort((a, b) => Date.parse(b.published || 0) - Date.parse(a.published || 0));
           } catch (error) {
             diagnostics.google_news_30d = { error: String(error?.message || error) };
           }
@@ -1013,31 +1053,22 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         results = results.slice(0, 5);
         if (!results.length) {
           return json({
-            answer: "Abhi free search providers se koi verified article result nahi mila. Maine Google News aur GDELT dono check kiye; neeche technical status diya hai. Main empty result ko successful search nahi bataunga.",
+            answer: "Abhi available free news providers se koi usable article nahi mila. Main failure ko successful search nahi bataunga.",
             error: "NO_STRUCTURED_RESULTS",
             results: [],
-            provider: "Google News RSS + GDELT",
-            live: false,
-            query,
-            search_query: searchQuery,
-            diagnostics
+            provider: "Google News RSS + GDELT + Bing News RSS",
+            live: false, query, search_query, diagnostics
           }, 200, request);
         }
 
         const summary = await summarizeSearchResults(env, query, results);
         const answer = summary ||
-          "Mujhe " + results.length + " verified article results mile hain. Har article ka source, date aur original link neeche diya gaya hai.";
-
+          "Mujhe " + results.length + " article results mile hain. Original links aur source details neeche hain.";
         return json({
-          answer,
-          results,
-          provider: "Google News RSS + GDELT",
-          live: true,
-          partial: results.length < 5,
-          result_count: results.length,
-          query,
-          search_query: searchQuery,
-          diagnostics
+          answer, results,
+          provider: "Google News RSS + GDELT + Bing News RSS",
+          live: true, partial: results.length < 5,
+          result_count: results.length, query, search_query, diagnostics
         }, 200, request);
       }
 
