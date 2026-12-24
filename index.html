@@ -41,7 +41,7 @@ textarea{min-height:80px}
 .meter span{display:block;height:100%;width:0;background:var(--blue)}
 .setting{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .setting input{width:60%}
-footer{text-align:center;color:#66879a;font-size:10px;padding:20px}#visionCamera,#visionImagePreview{display:block;width:100%;max-height:55vh;object-fit:contain;background:#010711;border:1px solid #23708c;border-radius:12px;margin:10px 0}#visionResult{white-space:pre-wrap;line-height:1.6;min-height:90px}
+footer{text-align:center;color:#66879a;font-size:10px;padding:20px}#generatedImage,#visionCamera,#visionImagePreview{display:block;width:100%;max-height:55vh;object-fit:contain;background:#010711;border:1px solid #23708c;border-radius:12px;margin:10px 0}#visionResult{white-space:pre-wrap;line-height:1.6;min-height:90px}
 @media(min-width:650px){.nav{flex-wrap:nowrap}.nav button{min-width:0}}
 
 /* Holographic HUD */
@@ -218,6 +218,13 @@ footer{letter-spacing:2px}
 
 <section id="media" class="section">
  <div class="panel">
+  <h2>AI IMAGE GENERATOR</h2>
+  <p class="small">Describe karo, JARVIS image create karega. Free Workers AI daily quota ke andar available.</p>
+  <textarea id="imagePrompt" maxlength="2048" placeholder="Example: A cinematic futuristic holographic JARVIS interface..."></textarea>
+  <button id="generateImageBtn" class="primary" style="width:100%" onclick="generateJarvisImage()">GENERATE IMAGE</button>
+  <div id="imageStatus" class="small">IMAGE GENERATOR READY</div>
+  <img id="generatedImage" class="hidden" alt="AI generated image">
+  <div class="divider"></div>
   <h2>AI VISION SCANNER</h2>
   <p class="small">Camera ya image upload karke JARVIS se poochho ki image mein kya hai. Camera sirf tumhare button dabane par start hoga.</p>
   <video id="visionCamera" class="hidden" autoplay playsinline muted></video>
@@ -430,6 +437,7 @@ async function openApp() {
 }
 
 async function logout() {
+ stopVisionCamera();
  stopListening();
  stopSpeech();
  try {
@@ -870,6 +878,33 @@ function stopListening(){
  if($("voiceMeter"))$("voiceMeter").style.width="0%";$("command").value="";setVoiceState("idle","MICROPHONE OFF");
 }
 function stopVoice(){stopListening();stopSpeech();}
+
+async function generateJarvisImage() {
+ const prompt = $("imagePrompt").value.trim();
+ if (!prompt) {
+  $("imageStatus").textContent = "ENTER AN IMAGE DESCRIPTION FIRST.";
+  return;
+ }
+ const button = $("generateImageBtn");
+ button.disabled = true;
+ button.textContent = "GENERATING...";
+ $("imageStatus").textContent = "JARVIS IS CREATING YOUR IMAGE...";
+ try {
+  const data = await api("/api/image", {
+   method: "POST",
+   body: JSON.stringify({ prompt })
+  });
+  if (!data.image) throw new Error("No generated image was returned.");
+  $("generatedImage").src = data.image;
+  $("generatedImage").classList.remove("hidden");
+  $("imageStatus").textContent = "IMAGE GENERATED SUCCESSFULLY";
+ } catch (error) {
+  $("imageStatus").textContent = "IMAGE GENERATION FAILED: " + error.message;
+ } finally {
+  button.disabled = false;
+  button.textContent = "GENERATE IMAGE";
+ }
+}
 
 async function startVisionCamera() {
  const video = $("visionCamera");
