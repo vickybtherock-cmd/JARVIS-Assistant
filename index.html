@@ -764,6 +764,13 @@ function startListening() {
 }
 
 function stopListening() {
+  handsFreeActive = false;
+
+  if (voiceRestartTimer) {
+    clearTimeout(voiceRestartTimer);
+    voiceRestartTimer = null;
+  }
+
   if (recognition) {
     try {
       recognition.stop();
@@ -772,9 +779,11 @@ function stopListening() {
 
   voiceRecognitionBusy = false;
 
-  if ($("voiceMeter")) $("voiceMeter").style.width = "0%";
+  if ($("voiceMeter")) {
+    $("voiceMeter").style.width = "0%";
+  }
 
-  if (!busy) setVoiceState("idle", "MICROPHONE STOPPED");
+  setVoiceState("idle", "MICROPHONE STOPPED");
 }
 
 function startCall() {
