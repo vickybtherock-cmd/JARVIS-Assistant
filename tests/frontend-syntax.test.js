@@ -39,18 +39,18 @@ test("all inline JavaScript in the JARVIS dashboard parses", () => {
 test("all inline click handlers point to existing functions and element IDs are unique", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const declared = new Set(
-    [...html.matchAll(/(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)]
+    [...html.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)]
       .map(match => match[1])
   );
-  const handlers = [...html.matchAll(/\\bonclick=["']([^"']+)["']/gi)]
+  const handlers = [...html.matchAll(/\bonclick=["']([^"']+)["']/gi)]
     .map(match => match[1]);
   assert.ok(handlers.length > 0, "Expected inline click handlers");
 
   for (const handler of handlers) {
-    const name = handler.match(/^\\s*([A-Za-z_$][\\w$]*)\\s*\\(/)?.[1];
-    assert.ok(name && declared.has(name), `Click handler has no matching function: ${handler}`);
+    const name = handler.match(/^\s*([A-Za-z_$][\w$]*)\s*\(/)?.[1];
+    assert.ok(name && declared.has(name), \`Click handler has no matching function: \${handler}\`);
   }
 
-  const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length, "HTML element IDs must be unique");
 });
