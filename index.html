@@ -5,93 +5,66 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#030914">
-<title>J.A.R.V.I.S. 0.7</title>
+<title>J.A.R.V.I.S. 0.8</title>
+
 <style>
 *{box-sizing:border-box}
-:root{--blue:#51dfff;--bg:#030914;--panel:#091a2a;--muted:#8aaabd;--line:#174a66}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#16415e,#030914 65%);color:var(--blue);font-family:Arial,sans-serif;min-height:100vh;padding:12px}
+:root{--blue:#51dfff;--bg:#030914;--panel:#091a2a;--line:#174a66}
+body{margin:0;padding:12px;background:radial-gradient(ellipse at top,#16415e,#030914 65%);color:var(--blue);font-family:Arial,sans-serif;min-height:100vh}
 main{max-width:900px;margin:auto}
 header{text-align:center;padding:12px}
-h1{letter-spacing:7px;font-size:clamp(24px,6vw,34px);margin:12px 0}
+h1{letter-spacing:7px;font-size:clamp(25px,6vw,36px)}
 h2{font-size:16px;letter-spacing:2px}
-.sub{font-size:10px;letter-spacing:3px;color:#86b8ce}
-.small{font-size:11px;color:var(--muted);line-height:1.5}
-#status{font-size:11px;color:#a3c7d8}
+.sub,.small{color:#8aaabd;font-size:11px;line-height:1.6}
 .panel{background:linear-gradient(145deg,#0b2032ed,#06111ef2);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 0 22px #007ca522}
 button,select{background:#092b40;color:var(--blue);border:1px solid #2585a8;border-radius:9px;padding:12px;margin:3px;font-size:12px;cursor:pointer;min-height:42px}
-button:disabled{opacity:.4}
+button:disabled{opacity:.45;cursor:not-allowed}
 input,textarea{width:100%;padding:13px;background:#04111e;border:1px solid #23617e;border-radius:9px;color:white;font-size:15px;margin:7px 0}
 textarea{min-height:80px}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .row button{flex:1}
 .nav button{min-width:calc(50% - 8px)}
 .section{display:none}.section.active{display:block}
-#reply{min-height:65px;background:#04111e;color:#e5f8ff;padding:14px;border-radius:10px;margin-top:12px;white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}
-.item{padding:12px;margin:8px 0;background:#071522;border:1px solid #17445d;border-radius:9px;color:#d5edf7;overflow-wrap:anywhere}
-.primary{background:#075070}
 .hidden{display:none!important}
-footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
-.orb{width:132px;height:132px;margin:16px auto;border:1px solid var(--blue);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 26px #00cfff55,inset 0 0 25px #00cfff33;animation:pulse 2.5s infinite}
-.core{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,#fff,#58e6ff 35%,#0875aa 75%);box-shadow:0 0 35px #24cfff}
-@keyframes pulse{50%{box-shadow:0 0 42px #00cfffaa,inset 0 0 35px #00cfff66}}
- /* JARVIS ADVANCED VOICE VISUALIZER */
-#mainOrb{transition:all .3s ease}
-#mainOrb.listening{
- border-color:#36ff9b;
- box-shadow:0 0 35px #36ff9b99,inset 0 0 35px #36ff9b55;
- animation:voicePulse .8s infinite;
-}
-#mainOrb.processing{
- border-color:#ffbf47;
- box-shadow:0 0 35px #ffbf4799,inset 0 0 35px #ffbf4755;
- animation:voicePulse 1.2s infinite;
-}
-#mainOrb.speaking{
- border-color:#51dfff;
- box-shadow:0 0 45px #51dfffaa,inset 0 0 40px #51dfff66;
- animation:voicePulse 1.5s infinite;
-}
-@keyframes voicePulse{
- 50%{transform:scale(1.06);filter:brightness(1.5)}
-}
-#voiceMeter span{
- transition:width .15s ease;
-}
-.voice-status{
- text-align:center;
- font-size:13px;
- color:#51dfff;
- padding:8px;
- letter-spacing:1px;
-}
-.voice-controls button{min-width:0}
+.primary{background:#075070}
 #loginScreen{max-width:460px;margin:6vh auto;text-align:center;padding:22px}
-.meter{height:5px;background:#0c2638;border-radius:10px;overflow:hidden;margin:10px 0}
+#reply{min-height:100px;background:#04111e;color:#e5f8ff;padding:14px;border-radius:10px;margin-top:12px;white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere}
+.item{padding:12px;margin:8px 0;background:#071522;border:1px solid #17445d;border-radius:9px;color:#d5edf7;overflow-wrap:anywhere}
+.orb{width:125px;height:125px;margin:18px auto;border:1px solid var(--blue);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 30px #00cfff55,inset 0 0 25px #00cfff33;animation:pulse 2.5s infinite}
+.core{width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,#fff,#58e6ff 35%,#0875aa 75%);box-shadow:0 0 35px #24cfff}
+@keyframes pulse{50%{box-shadow:0 0 42px #00cfffaa,inset 0 0 35px #00cfff66}}
+#mainOrb.listening{border-color:#36ff9b;box-shadow:0 0 35px #36ff9b99}
+#mainOrb.processing{border-color:#ffbf47;box-shadow:0 0 35px #ffbf4799}
+#mainOrb.speaking{border-color:#51dfff;box-shadow:0 0 45px #51dfffaa}
+.voice-status{text-align:center;padding:9px;letter-spacing:1px}
+.meter{height:5px;background:#0c2638;border-radius:10px;overflow:hidden}
 .meter span{display:block;height:100%;width:0;background:var(--blue)}
-.setting{display:flex;justify-content:space-between;gap:10px;margin:10px 0}
-.setting input{width:65%}
-@media(min-width:650px){.nav{flex-wrap:nowrap}.nav button{font-size:11px;min-width:0}}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setting input{width:60%}
+footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
+@media(min-width:650px){.nav{flex-wrap:nowrap}.nav button{min-width:0}}
 </style>
 </head>
+
 <body>
 
 <div id="loginScreen" class="panel">
- <div class="sub">ADVANCED ARTIFICIAL INTELLIGENCE</div>
+ <div class="sub">ADVANCED PERSONAL ARTIFICIAL INTELLIGENCE</div>
  <h1>J.A.R.V.I.S.</h1>
  <div class="orb"><div class="core"></div></div>
- <div class="sub">SECURE ACCESS • VERSION 0.7</div>
- <p class="small">PASSWORD AUTHENTICATION</p>
- <input id="password" type="password" placeholder="Enter your private password">
+ <div class="sub">SECURE ACCESS • VERSION 0.8</div>
+ <input id="password" type="password" placeholder="Enter your password">
  <button class="primary" style="width:100%" onclick="login()">ACTIVATE WITH PASSWORD</button>
- <button style="width:100%" onclick="loginPasskey()">🔐 LOGIN WITH PASSKEY / BIOMETRIC</button>
+ <button style="width:100%" onclick="loginPasskey()">🔐 LOGIN WITH PASSKEY</button>
  <p id="loginStatus" class="small"></p>
 </div>
 
 <main id="app" class="hidden">
+
 <header>
  <div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
  <h1>J.A.R.V.I.S.</h1>
- <div class="sub">VERSION 0.7</div>
+ <div class="sub">VERSION 0.8</div>
  <p id="status">SYSTEM ONLINE</p>
  <div id="clock"></div>
 </header>
@@ -113,54 +86,44 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
  <div class="panel">
   <h2>AI COMMAND CENTER</h2>
   <div class="row">
-  <button class="primary" onclick="createNewChat()">＋ NEW CHAT</button>
-  <button onclick="showTab('archive');loadArchive()">OPEN ARCHIVE</button>
+   <button class="primary" onclick="createNewChat()">＋ NEW CHAT</button>
+   <button onclick="showTab('archive')">OPEN ARCHIVE</button>
   </div>
-<div class="panel voice-controls">
- <h2>🎙️ JARVIS VOICE COMMAND</h2>
 
- <div id="listeningState" class="voice-status">
-  SYSTEM READY • MICROPHONE IDLE
- </div>
+  <div class="panel">
+   <h2>VOICE COMMAND</h2>
+   <div id="listeningState" class="voice-status">SYSTEM READY</div>
+   <div class="meter"><span id="voiceMeter"></span></div>
+   <div class="row">
+    <button class="primary" onclick="startListening()">🎤 START LISTENING</button>
+    <button onclick="stopListening()">STOP LISTENING</button>
+   </div>
+   <div class="row">
+    <button onclick="pauseSpeech()">PAUSE VOICE</button>
+    <button onclick="resumeSpeech()">RESUME VOICE</button>
+    <button onclick="stopSpeech()">STOP SPEAKING</button>
+   </div>
+  </div>
 
- <div class="meter">
-  <span id="voiceMeter"></span>
- </div>
-
- <div class="row">
-  <button class="primary" onclick="startListening()">🎤 START LISTENING</button>
-  <button onclick="stopListening()">■ STOP LISTENING</button>
- </div>
-
- <div class="row">
-  <button onclick="pauseSpeech()">Ⅱ PAUSE VOICE</button>
-  <button onclick="resumeSpeech()">▶ RESUME VOICE</button>
-  <button onclick="stopSpeech()">■ STOP SPEAKING</button>
- </div>
-
- <p class="small">
-  Speak naturally. Your captured command will automatically execute.
- </p>
-</div>
   <button id="liveSearchBtn" onclick="toggleLiveSearch()" style="width:100%">LIVE SEARCH: OFF</button>
-  <input id="command" maxlength="4000" placeholder="Talk to JARVIS..." onkeydown="if(event.key==='Enter')sendMessage()">
+  <input id="command" maxlength="4000" placeholder="Talk to JARVIS...">
   <button class="primary" style="width:100%" onclick="sendMessage()">EXECUTE COMMAND</button>
   <div class="row">
    <button onclick="repeatLast()">REPEAT</button>
    <button onclick="pauseSpeech()">PAUSE</button>
    <button onclick="resumeSpeech()">RESUME</button>
   </div>
-  <div id="reply">Hello Boss! I am JARVIS. How may I help you?</div>
+  <div id="reply">Hello! I am JARVIS. How may I help you?</div>
  </div>
 </section>
 
 <section id="memory" class="section">
  <div class="panel">
-  <h2>🔐 MEMORY VAULT</h2>
+  <h2>MEMORY VAULT</h2>
   <input id="memoryContent" maxlength="4000" placeholder="What should I remember?">
   <input id="memoryCategory" maxlength="100" value="general" placeholder="Category">
   <button class="primary" style="width:100%" onclick="saveMemory()">SAVE MEMORY</button>
-  <button onclick="loadMemories()">REFRESH</button>
+  <button onclick="loadMemories()">REFRESH MEMORIES</button>
   <div id="memoryList"></div>
  </div>
 </section>
@@ -168,8 +131,8 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
 <section id="archive" class="section">
  <div class="panel">
   <h2>CONVERSATION ARCHIVE</h2>
-  <input id="archiveQuery" placeholder="Search conversations...">
-  <button class="primary" style="width:100%" onclick="loadArchive()">SEARCH</button>
+  <input id="archiveQuery" placeholder="Search chat titles...">
+  <button class="primary" style="width:100%" onclick="loadArchive()">SEARCH ARCHIVE</button>
   <div id="archiveList"></div>
  </div>
 </section>
@@ -177,27 +140,23 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
 <section id="voice" class="section">
  <div class="panel">
   <h2>VOICE STUDIO</h2>
-  <label class="small">Speech Recognition Language</label>
-<select id="voiceLanguage" style="width:100%">
- <option value="en-IN">English (India)</option>
- <option value="hi-IN">Hindi</option>
- <option value="en-US">English (US)</option>
-</select>
-
-<p class="small">
- Hinglish ke liye English (India) ya Hindi select karke test karo.
- Recognition quality device aur browser par depend karegi.
-</p>
+  <label class="small">Recognition language</label>
+  <select id="voiceLanguage" style="width:100%">
+   <option value="en-IN">English India</option>
+   <option value="hi-IN">Hindi</option>
+   <option value="en-US">English US</option>
+  </select>
+  <label class="small">JARVIS voice</label>
   <select id="voiceSelect" style="width:100%"></select>
   <div class="row">
-   <button onclick="previewVoice('Good morning. I am JARVIS. How may I help you?')">ENGLISH TEST</button>
-   <button onclick="previewVoice('Namaste Boss! Main JARVIS hoon.')">HINGLISH TEST</button>
+   <button onclick="previewVoice('Good morning. I am JARVIS.')">ENGLISH TEST</button>
+   <button onclick="previewVoice('Namaste! Main JARVIS hoon.')">HINDI TEST</button>
   </div>
   <div class="setting"><label>Speed</label><input id="speechRate" type="range" min=".7" max="1.4" step=".1" value="1"></div>
   <div class="setting"><label>Pitch</label><input id="speechPitch" type="range" min=".7" max="1.4" step=".1" value="1"></div>
   <div class="setting"><label>Volume</label><input id="speechVolume" type="range" min="0" max="1" step=".1" value="1"></div>
   <button onclick="loadVoices()">REFRESH VOICES</button>
-  <p class="small">Wake word and background listening are not guaranteed by mobile browsers.</p>
+  <p class="small">Background wake-word listening is not guaranteed by mobile browsers.</p>
  </div>
 </section>
 
@@ -205,32 +164,31 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
  <div class="panel">
   <h2>DEVICE & COMMUNICATION</h2>
   <div class="item">
-   <b>Call a number</b>
+   <b>Phone call</b>
    <input id="phoneNumber" placeholder="Phone number" inputmode="tel">
    <button onclick="startCall()">OPEN PHONE APP</button>
   </div>
   <div class="item">
-   <b>Compose SMS</b>
+   <b>SMS message</b>
    <input id="smsNumber" placeholder="Phone number" inputmode="tel">
    <textarea id="smsBody" placeholder="Your message"></textarea>
    <button onclick="composeSMS()">OPEN MESSAGES</button>
   </div>
-  <p class="small">Your phone will ask you to confirm calls or messages.</p>
+  <p class="small">Your phone will ask you to confirm the action.</p>
  </div>
 </section>
 
 <section id="media" class="section">
  <div class="panel">
   <h2>MEDIA LAB</h2>
-  <p class="small">Image, video and audio generation are not configured yet.</p>
-  <span class="pill">NOT CONFIGURED</span>
+  <p class="small">Media generation is not configured in the current backend.</p>
  </div>
 </section>
 
 <div class="panel">
  <h2>BIOMETRIC SECURITY</h2>
- <p class="small">Register a device Passkey. Your phone may use fingerprint, face unlock or screen PIN. JARVIS never receives your fingerprint.</p>
- <button class="primary" style="width:100%" onclick="registerPasskey()">REGISTER THIS DEVICE PASSKEY</button>
+ <p class="small">Register this device using fingerprint, face unlock or screen PIN. JARVIS does not receive your fingerprint.</p>
+ <button class="primary" style="width:100%" onclick="registerPasskey()">REGISTER DEVICE PASSKEY</button>
  <p id="passkeyStatus" class="small"></p>
 </div>
 
@@ -241,696 +199,388 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
  <button onclick="logout()">LOG OUT</button>
 </div>
 
-<footer>J.A.R.V.I.S. PERSONAL AI • VERSION 0.7</footer>
+<footer>J.A.R.V.I.S. PERSONAL AI • VERSION 0.8</footer>
 </main>
 
 <script>
+"use strict";
+
 const API = location.hostname.endsWith(".workers.dev")
  ? location.origin
  : "https://jarvis-assistant-test.vickybtherock.workers.dev";
 
 const $ = id => document.getElementById(id);
-let recognition = null;
+
 let busy = false;
 let liveSearchEnabled = false;
 let lastSpoken = "";
 let currentThreadId = localStorage.getItem("jarvis_current_thread") || "";
 let conversationMessages = [];
 let currentThreadHasMessages = false;
+let recognition = null;
+let voiceState = "idle";
+
+async function api(path, options = {}) {
+ const response = await fetch(API + path, {
+  ...options,
+  credentials: "include",
+  headers: {
+   "Content-Type": "application/json",
+   ...(options.headers || {})
+  }
+ });
+ let data = {};
+ try { data = await response.json(); } catch {}
+ if (!response.ok) throw new Error(data.error || "Request failed: " + response.status);
+ return data;
+}
+
+function updateClock() {
+ $("clock").textContent = new Date().toLocaleString("en-IN", {timeZone:"Asia/Kolkata"});
+}
+updateClock();
+setInterval(updateClock, 1000);
 
 function renderConversation() {
-  $("reply").textContent = conversationMessages.map(m =>
-    (m.role === "user" ? "BOSS" : "JARVIS") + ":\n" + m.content
-  ).join("\n\n") || "Hello Boss! I am JARVIS. How may I help you?";
-  $("reply").scrollTop = $("reply").scrollHeight;
+ $("reply").textContent = conversationMessages.map(m =>
+  (m.role === "user" ? "YOU" : "JARVIS") + ":\n" + m.content
+ ).join("\n\n") || "Hello! I am JARVIS. How may I help you?";
+ $("reply").scrollTop = $("reply").scrollHeight;
 }
 
 async function createNewChat() {
-  try {
-    const data = await api("/api/threads", {
-      method: "POST",
-      body: JSON.stringify({ title: "New Chat" })
-    });
-
-    currentThreadId = data.thread_id || data.id;
-    localStorage.setItem("jarvis_current_thread", currentThreadId);
-    conversationMessages = [];
-    currentThreadHasMessages = false;
-
-    renderConversation();
-    showTab("chat");
-    $("status").textContent = "NEW CHAT READY";
-  } catch (e) {
-    alert("New Chat failed: " + e.message);
-  }
+ try {
+  const data = await api("/api/threads", {
+   method:"POST",
+   body:JSON.stringify({title:"New Chat"})
+  });
+  currentThreadId = data.thread_id || data.id;
+  localStorage.setItem("jarvis_current_thread", currentThreadId);
+  conversationMessages = [];
+  currentThreadHasMessages = false;
+  renderConversation();
+  showTab("chat");
+  $("status").textContent = "NEW CHAT READY";
+ } catch(e) {
+  alert("New chat failed: " + e.message);
+ }
 }
 
 async function openThread(id) {
-  try {
-    const data = await api("/api/history?thread_id=" + encodeURIComponent(id));
-
-    currentThreadId = id;
-    localStorage.setItem("jarvis_current_thread", id);
-    conversationMessages = data.messages || [];
-    currentThreadHasMessages = conversationMessages.length > 0;
-
-    renderConversation();
-    showTab("chat");
-    $("status").textContent = "ARCHIVED CHAT RESTORED";
-  } catch (e) {
-    alert("Chat restore failed: " + e.message);
-  }
+ try {
+  const data = await api("/api/history?thread_id=" + encodeURIComponent(id));
+  currentThreadId = id;
+  localStorage.setItem("jarvis_current_thread", id);
+  conversationMessages = data.messages || [];
+  currentThreadHasMessages = conversationMessages.length > 0;
+  renderConversation();
+  showTab("chat");
+  $("status").textContent = "CHAT RESTORED";
+ } catch(e) {
+  alert("Chat restore failed: " + e.message);
+ }
 }
 
 async function initializeChat() {
-  const data = await api("/api/threads");
-  const threads = data.threads || data.results || [];
-  const saved = threads.find(t => t.id === currentThreadId);
-
-  if (saved) {
-    await openThread(saved.id);
-  } else {
-    await createNewChat();
-  }
+ const data = await api("/api/threads");
+ const threads = data.threads || data.results || [];
+ const saved = threads.find(t => t.id === currentThreadId);
+ if (saved) await openThread(saved.id);
+ else await createNewChat();
 }
-function updateClock() {
- $("clock").textContent = new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
-}
-updateClock();
-setInterval(updateClock,1000);
 
-async function api(path, options={}) {
- const response = await fetch(API+path,{
-  ...options,
-  credentials:"include",
-  headers:{"Content-Type":"application/json",...(options.headers||{})}
- });
- let data={};
- try { data=await response.json(); } catch {}
- if(!response.ok) throw new Error(data.error||"Request failed ("+response.status+")");
- return data;
+async function login() {
+ const password = $("password").value;
+ if (!password) {
+  $("loginStatus").textContent = "Enter your password.";
+  return;
+ }
+ $("loginStatus").textContent = "Authenticating...";
+ try {
+  await api("/api/login", {
+   method:"POST",
+   body:JSON.stringify({password})
+  });
+  $("password").value = "";
+  await openApp();
+ } catch(e) {
+  $("loginStatus").textContent = e.message;
+ }
 }
 
 async function passkeyLibrary() {
  return import("https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@14.2.0/+esm");
 }
 
-async function login() {
- const password=$("password").value;
- if(!password){$("loginStatus").textContent="Enter your password.";return;}
- $("loginStatus").textContent="Authenticating...";
+async function loginPasskey() {
+ $("loginStatus").textContent = "Preparing passkey...";
  try {
-  await api("/api/login",{method:"POST",body:JSON.stringify({password})});
-  $("password").value="";
+  if (!window.PublicKeyCredential) throw new Error("Passkeys are not supported in this browser.");
+  const options = await api("/api/passkey/login/options", {
+   method:"POST", body:"{}"
+  });
+  const {startAuthentication} = await passkeyLibrary();
+  const credential = await startAuthentication({optionsJSON:options});
+  await api("/api/passkey/login/verify", {
+   method:"POST",
+   body:JSON.stringify({response:credential})
+  });
   await openApp();
- } catch(e) { $("loginStatus").textContent=e.message; }
+ } catch(e) {
+  $("loginStatus").textContent = e.message || "Passkey login failed.";
+ }
 }
 
-async function loginPasskey() {
-  $("loginStatus").textContent = "Preparing secure Passkey login...";
-
-  try {
-    if (!window.PublicKeyCredential) {
-      throw new Error("This browser does not support Passkeys.");
-    }
-
-    const options = await api("/api/passkey/login/options", {
-      method: "POST",
-      body: "{}"
-    });
-
-    const { startAuthentication } = await passkeyLibrary();
-
-    const credential = await startAuthentication({
-      optionsJSON: options
-    });
-
-    const response = {
-      ...credential,
-      id: credential.id || credential.rawId,
-      rawId: credential.rawId || credential.id
-    };
-
-    if (!response.id) {
-      throw new Error("Passkey credential ID unavailable.");
-    }
-
-    await api("/api/passkey/login/verify", {
-      method: "POST",
-      body: JSON.stringify({ response })
-    });
-
-    $("loginStatus").textContent = "Passkey verified.";
-    await openApp();
-
-  } catch (e) {
-    $("loginStatus").textContent =
-      e.message || "Passkey login failed.";
-  }
+async function registerPasskey() {
+ $("passkeyStatus").textContent = "Preparing device registration...";
+ try {
+  if (!window.PublicKeyCredential) throw new Error("Passkeys are not supported.");
+  const options = await api("/api/passkey/register/options", {
+   method:"POST", body:"{}"
+  });
+  const {startRegistration} = await passkeyLibrary();
+  const credential = await startRegistration({optionsJSON:options});
+  await api("/api/passkey/register/verify", {
+   method:"POST",
+   body:JSON.stringify({
+    response:credential,
+    device_name:navigator.userAgent.slice(0,100)
+   })
+  });
+  $("passkeyStatus").textContent = "Device passkey registered successfully.";
+ } catch(e) {
+  $("passkeyStatus").textContent = e.message || "Registration failed.";
+ }
 }
 
 async function openApp() {
-  try {
-    const result = await api("/api/me");
-
-    if (!result.authenticated) {
-      $("app").classList.add("hidden");
-      $("loginScreen").classList.remove("hidden");
-      return;
-    }
-
-    $("loginScreen").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    $("status").textContent = "SECURE SESSION • ONLINE";
-
-    await initializeChat();
-    loadMemories();
-    loadVoices();
-    checkSystem();
-
-  } catch(e) {
-    $("app").classList.add("hidden");
-    $("loginScreen").classList.remove("hidden");
-    $("loginStatus").textContent = "Connection error: " + e.message;
-  }
+ try {
+  const result = await api("/api/me");
+  if (!result.authenticated) throw new Error("Session not authenticated.");
+  $("loginScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("status").textContent = "SECURE SESSION • ONLINE";
+  await initializeChat();
+  await loadMemories();
+  loadVoices();
+  checkSystem();
+ } catch(e) {
+  $("app").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+  $("loginStatus").textContent = "Connection error: " + e.message;
+ }
 }
 
 async function logout() {
  stopListening();
- try { await api("/api/logout",{method:"POST",body:"{}"}); } catch {}
+ stopSpeech();
+ try {
+  await api("/api/logout", {method:"POST",body:"{}"});
+ } catch {}
  $("app").classList.add("hidden");
  $("loginScreen").classList.remove("hidden");
- $("loginStatus").textContent="Logged out.";
+ $("loginStatus").textContent = "Logged out.";
 }
 
 function showTab(id) {
- document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
- $(id).classList.add("active");
- if(id==="memory")loadMemories();
- if(id==="archive")loadArchive();
- if(id==="voice")loadVoices();
+ document.querySelectorAll(".section").forEach(section => section.classList.remove("active"));
+ const target = $(id);
+ if (!target) return;
+ target.classList.add("active");
+ if (id === "memory") loadMemories();
+ if (id === "archive") loadArchive();
+ if (id === "voice") loadVoices();
 }
 
 function toggleLiveSearch() {
- liveSearchEnabled=!liveSearchEnabled;
- $("liveSearchBtn").textContent=liveSearchEnabled?"LIVE SEARCH: ON":"LIVE SEARCH: OFF";
- say(liveSearchEnabled?"Live search enabled.":"Live search disabled.");
+ liveSearchEnabled = !liveSearchEnabled;
+ $("liveSearchBtn").textContent = liveSearchEnabled ? "LIVE SEARCH: ON" : "LIVE SEARCH: OFF";
 }
 
 async function sendMessage() {
-  if (busy) return;
+ if (busy) return;
+ const message = $("command").value.trim();
+ if (!message) return;
+ $("command").value = "";
+ busy = true;
+ setVoiceState("processing");
+ $("status").textContent = "PROCESSING...";
 
-  const message = $("command").value.trim();
-  if (!message) return;
+ try {
+  if (liveSearchEnabled) {
+   const data = await api("/api/search", {
+    method:"POST",
+    body:JSON.stringify({query:message})
+   });
+   $("reply").textContent = data.answer || data.error || "No answer received.";
+   if (data.results?.length) {
+    data.results.forEach(item => {
+     const div = document.createElement("div");
+     div.className = "item";
+     div.textContent = (item.title || "Result") + " — " + (item.description || "");
+     $("reply").appendChild(div);
+    });
+   }
+   lastSpoken = cleanSpeech(data.answer || "");
+   if (lastSpoken) speak(lastSpoken);
+  } else {
+   if (!currentThreadId) await createNewChat();
 
-$("command").value = "";
-busy = true;
-setVoiceState("processing");
-$("status").textContent = "PROCESSING...";
+   const data = await api("/api/chat", {
+    method:"POST",
+    body:JSON.stringify({
+     message,
+     thread_id:currentThreadId
+    })
+   });
 
-  try {
-    if (liveSearchEnabled) {
-      const data = await api("/api/search", {
-        method: "POST",
-        body: JSON.stringify({ query: message })
-      });
+   if (data.thread_id) {
+    currentThreadId = data.thread_id;
+    localStorage.setItem("jarvis_current_thread", currentThreadId);
+   }
 
-      $("reply").textContent = data.answer || "No answer received.";
+   if (!currentThreadHasMessages) {
+    await api("/api/threads", {
+     method:"PATCH",
+     body:JSON.stringify({
+      thread_id:currentThreadId,
+      title:message.slice(0,60)
+     })
+    });
+   }
 
-      if (data.results?.length) {
-        data.results.forEach(item => {
-          const div = document.createElement("div");
-          div.className = "item";
-          div.textContent = (item.title || "Result") + " — " + (item.description || "");
-          $("reply").appendChild(div);
-        });
-      }
+   const history = await api("/api/history?thread_id=" + encodeURIComponent(currentThreadId));
+   conversationMessages = history.messages || [];
+   currentThreadHasMessages = true;
+   renderConversation();
 
-      lastSpoken = cleanSpeech(data.answer || "");
-      if (lastSpoken) speak(lastSpoken);
-
-    } else {
-      if (!currentThreadId) {
-        await createNewChat();
-      }
-
-      conversationMessages.push({
-        role: "user",
-        content: message
-      });
-
-      renderConversation();
-      $("status").textContent = "JARVIS THINKING...";
-
-      const data = await api("/api/chat", {
-        method: "POST",
-        body: JSON.stringify({
-          message,
-          thread_id: currentThreadId
-        })
-      });
-
-      if (data.thread_id) {
-        currentThreadId = data.thread_id;
-        localStorage.setItem("jarvis_current_thread", currentThreadId);
-      }
-
-      const reply = data.reply || "No response received.";
-
-      conversationMessages.push({
-        role: "assistant",
-        content: reply
-      });
-
-      if (!currentThreadHasMessages) {
-        await api("/api/threads", {
-          method: "PATCH",
-          body: JSON.stringify({
-            thread_id: currentThreadId,
-            title: message.slice(0, 60)
-          })
-        });
-      }
-
-      currentThreadHasMessages = true;
-      renderConversation();
-
-      lastSpoken = cleanSpeech(reply);
-      if (lastSpoken) speak(lastSpoken);
-    }
-
-    $("status").textContent = "SYSTEM ONLINE";
-
-  } catch(e) {
-    $("status").textContent = "REQUEST FAILED";
-    $("reply").textContent += "\n\nERROR: " + e.message;
+   lastSpoken = cleanSpeech(data.reply || "");
+   if (lastSpoken) speak(lastSpoken);
   }
-   finally {
+  $("status").textContent = "SYSTEM ONLINE";
+ } catch(e) {
+  $("status").textContent = "REQUEST FAILED";
+  $("reply").textContent += "\n\nERROR: " + e.message;
+ } finally {
   busy = false;
+  if (voiceState === "processing") setVoiceState("idle", "SYSTEM READY");
+ }
+}
 
-  if(voiceState === "processing") {
-    setVoiceState("idle","SYSTEM READY");
+async function saveMemory() {
+ const content = $("memoryContent").value.trim();
+ const category = $("memoryCategory").value.trim() || "general";
+ if (!content) return alert("Enter a memory first.");
+ try {
+  await api("/api/memories", {
+   method:"POST",
+   body:JSON.stringify({content,category})
+  });
+  $("memoryContent").value = "";
+  await loadMemories();
+  alert("Memory saved.");
+ } catch(e) {
+  alert("Memory save failed: " + e.message);
+ }
+}
+
+async function loadMemories() {
+ try {
+  const data = await api("/api/memories");
+  const memories = data.memories || data.results || [];
+  const list = $("memoryList");
+  list.replaceChildren();
+  if (!memories.length) {
+   list.textContent = "No saved memories.";
+   return;
   }
-}
-  
+  memories.forEach(memory => {
+   const item = document.createElement("div");
+   item.className = "item";
+   const content = document.createElement("div");
+   content.textContent = memory.content;
+   const category = document.createElement("p");
+   category.className = "small";
+   category.textContent = memory.category || "general";
+   const del = document.createElement("button");
+   del.textContent = "DELETE MEMORY";
+   del.onclick = () => deleteMemory(memory.id);
+   item.append(content,category,del);
+   list.appendChild(item);
+  });
+ } catch(e) {
+  $("memoryList").textContent = "Memory error: " + e.message;
+ }
 }
 
-/* ==================================
-   JARVIS ADVANCED VOICE ENGINE
-================================== */
+async function deleteMemory(id) {
+ if (!confirm("Delete this memory?")) return;
+ try {
+  await api("/api/memories/" + encodeURIComponent(id), {method:"DELETE"});
+  await loadMemories();
+ } catch(e) {
+  alert("Delete failed: " + e.message);
+ }
+}
 
-let voiceCaptureActive = false;
-let voiceAutoSendTimer = null;
-let voiceRecognitionBusy = false;
-let voiceState = "idle";
+async function loadArchive() {
+ try {
+  const data = await api("/api/threads");
+  const threads = data.threads || data.results || [];
+  const query = $("archiveQuery").value.trim().toLowerCase();
+  const filtered = threads.filter(t => (t.title || "").toLowerCase().includes(query));
+  const list = $("archiveList");
+  list.replaceChildren();
+  if (!filtered.length) {
+   list.textContent = "No matching archived chats.";
+   return;
+  }
+  filtered.forEach(thread => {
+   const item = document.createElement("div");
+   item.className = "item";
+   const title = document.createElement("b");
+   title.textContent = thread.title || "Untitled chat";
+   const open = document.createElement("button");
+   open.textContent = "OPEN";
+   open.onclick = () => openThread(thread.id);
+   const del = document.createElement("button");
+   del.textContent = "DELETE";
+   del.onclick = () => deleteThread(thread.id);
+   item.append(title,document.createElement("br"),open,del);
+   list.appendChild(item);
+  });
+ } catch(e) {
+  $("archiveList").textContent = "Archive error: " + e.message;
+ }
+}
+
+async function deleteThread(id) {
+ if (!confirm("Delete this conversation?")) return;
+ try {
+  await api("/api/threads?thread_id=" + encodeURIComponent(id), {method:"DELETE"});
+  if (currentThreadId === id) {
+   currentThreadId = "";
+   localStorage.removeItem("jarvis_current_thread");
+   conversationMessages = [];
+   currentThreadHasMessages = false;
+  }
+  await loadArchive();
+ } catch(e) {
+  alert("Delete failed: " + e.message);
+ }
+}
 
 function setVoiceState(state, message) {
  voiceState = state;
-
  const orb = $("mainOrb");
- orb.classList.remove("listening","processing","speaking");
-
- if(state !== "idle") {
-  orb.classList.add(state);
+ if (orb) {
+  orb.classList.remove("listening","processing","speaking");
+  if (state !== "idle") orb.classList.add(state);
  }
-
  const labels = {
-  idle: "SYSTEM READY",
-  listening: "LISTENING...",
-  processing: "PROCESSING COMMAND...",
-  speaking: "JARVIS SPEAKING..."
+  idle:"SYSTEM READY",
+  listening:"LISTENING...",
+  processing:"PROCESSING COMMAND...",
+  speaking:"JARVIS SPEAKING..."
  };
-
- $("listeningState").textContent = message || labels[state] || state;
-}
-
-function cleanSpeech(s) {
- return String(s || "")
-  .replace(/https?:\/\/\S+/g,"")
-  .replace(/[*_#>`~]/g,"")
-  .trim();
-}
-
-function stopSpeech() {
- if("speechSynthesis" in window) {
-  speechSynthesis.cancel();
- }
- if(!busy) setVoiceState("idle","VOICE OUTPUT STOPPED");
-}
-
-function speak(clean) {
- if(!("speechSynthesis" in window) || !clean) return;
-
- speechSynthesis.cancel();
-
- const utterance = new SpeechSynthesisUtterance(clean);
- const voices = speechSynthesis.getVoices();
-
- const selected = $("voiceSelect").value;
- const voice = voices.find(v =>
-  (v.voiceURI || v.name + "|" + v.lang) === selected
- );
-
- if(voice) utterance.voice = voice;
-
- const language = $("voiceLanguage")?.value || "en-IN";
-
- utterance.lang = voice?.lang || language;
- utterance.rate = Number($("speechRate").value);
- utterance.pitch = Number($("speechPitch").value);
- utterance.volume = Number($("speechVolume").value);
-
- utterance.onstart = () => {
-  setVoiceState("speaking");
-  $("status").textContent = "JARVIS SPEAKING";
- };
-
- utterance.onend = () => {
-  if(!busy) {
-   setVoiceState("idle","VOICE OUTPUT COMPLETE");
-   $("status").textContent = "SYSTEM ONLINE";
-  }
- };
-
- utterance.onerror = () => {
-  if(!busy) setVoiceState("idle","VOICE OUTPUT ERROR");
- };
-
- speechSynthesis.speak(utterance);
-}
-
-function say(text) {
- $("reply").textContent = String(text);
- lastSpoken = cleanSpeech(text);
- speak(lastSpoken);
-}
-
-function repeatLast() {
- if(lastSpoken) speak(lastSpoken);
-}
-
-function pauseSpeech() {
- if("speechSynthesis" in window) {
-  speechSynthesis.pause();
- }
-}
-
-function resumeSpeech() {
- if("speechSynthesis" in window) {
-  speechSynthesis.resume();
- }
-}
-
-function previewVoice(text) {
- say(text);
-}
-
-function loadVoices() {
- if(!("speechSynthesis" in window)) return;
-
- const select = $("voiceSelect");
- const old = select.value;
- const voices = speechSynthesis.getVoices();
-
- select.replaceChildren();
-
- voices.forEach(v => {
-  const option = document.createElement("option");
-  option.value = v.voiceURI || v.name + "|" + v.lang;
-  option.textContent = v.name + " (" + v.lang + ")";
-  select.appendChild(option);
- });
-
- if(voices.some(v =>
-  (v.voiceURI || v.name + "|" + v.lang) === old
- )) {
-  select.value = old;
- }
-}
-
-if("speechSynthesis" in window) {
- speechSynthesis.onvoiceschanged = loadVoices;
-}
-
-const SpeechAPI =
- window.SpeechRecognition ||
- window.webkitSpeechRecognition;
-
-function createRecognition() {
- if(!SpeechAPI) {
-  throw new Error(
-   "Speech recognition unsupported. Try Chrome."
-  );
- }
-
- const r = new SpeechAPI();
-
- r.lang = $("voiceLanguage")?.value || "en-IN";
- r.continuous = false;
- r.interimResults = true;
- r.maxAlternatives = 1;
-
- r.onstart = () => {
-  voiceRecognitionBusy = true;
-  setVoiceState("listening");
-  $("status").textContent = "VOICE INPUT ACTIVE";
-  $("voiceMeter").style.width = "75%";
- };
-
- r.onresult = event => {
-  let transcript = "";
-  let finalResult = false;
-
-  for(let i = event.resultIndex; i < event.results.length; i++) {
-   transcript += event.results[i][0].transcript;
-
-   if(event.results[i].isFinal) {
-    finalResult = true;
-   }
-  }
-
-  $("command").value = transcript.trim();
-
-  if(finalResult && voiceCaptureActive) {
-   const command = transcript.trim();
-
-   if(command) {
-    clearTimeout(voiceAutoSendTimer);
-
-    voiceAutoSendTimer = setTimeout(() => {
-     if(!voiceCaptureActive) return;
-
-     voiceCaptureActive = false;
-     voiceRecognitionBusy = false;
-
-     setVoiceState("processing");
-
-     sendMessage();
-    }, 350);
-   }
-  }
- };
-
- r.onerror = event => {
-  voiceCaptureActive = false;
-  clearTimeout(voiceAutoSendTimer);
-
-  $("listeningState").textContent =
-   "VOICE ERROR: " + event.error;
-
-  $("voiceMeter").style.width = "0%";
- };
-
- r.onend = () => {
-  voiceRecognitionBusy = false;
-  $("voiceMeter").style.width = "0%";
-
-  if(voiceCaptureActive) {
-   voiceCaptureActive = false;
-  }
-
-  if(!busy && voiceState === "listening") {
-   setVoiceState("idle","MICROPHONE IDLE");
-   $("status").textContent = "SYSTEM ONLINE";
-  }
- };
-
- return r;
-}
-
-function startListening() {
- try {
-  if(busy) {
-   $("listeningState").textContent =
-    "Please wait for the current response.";
-   return;
-  }
-
-  if(!SpeechAPI) {
-   throw new Error(
-    "Speech recognition unavailable. Open JARVIS in Chrome."
-   );
-  }
-
-  if(voiceRecognitionBusy) {
-   $("listeningState").textContent = "Already listening.";
-   return;
-  }
-
-  if("speechSynthesis" in window) {
-   speechSynthesis.cancel();
-  }
-
-  if(!recognition) {
-   recognition = createRecognition();
-  }
-
-  recognition.lang = $("voiceLanguage").value;
-  voiceCaptureActive = true;
-
-  recognition.start();
-
- } catch(e) {
-  voiceCaptureActive = false;
-  setVoiceState("idle",e.message);
- }
-}
-
-function stopListening() {
- voiceCaptureActive = false;
- clearTimeout(voiceAutoSendTimer);
-
- if(recognition) {
-  try {
-   recognition.abort();
-  } catch(e) {}
- }
-
- voiceRecognitionBusy = false;
- $("voiceMeter").style.width = "0%";
-
- if(!busy) {
-  setVoiceState("idle","MICROPHONE STOPPED");
-  $("status").textContent = "SYSTEM ONLINE";
- }
-  }
-
-async function saveMemory() {
- const content=$("memoryContent").value.trim();
- const category=$("memoryCategory").value.trim()||"general";
- if(!content){alert("Enter a memory first.");return;}
- try {
-  const data=await api("/api/memories",{method:"POST",body:JSON.stringify({content,category})});
-  $("memoryContent").value="";
-  await loadMemories();
-  say(data.already_exists?"Memory already exists.":"Memory saved.");
- } catch(e) {alert(e.message);}
-}
-async function loadMemories() {
- try {
-  const data=await api("/api/memories");
-  const list=$("memoryList");
-  list.replaceChildren();
-  (data.memories||[]).forEach(item=>{
-   const div=document.createElement("div");
-   div.className="item";
-   const content=document.createElement("div");
-   content.textContent=item.content;
-   const meta=document.createElement("p");
-   meta.className="small";
-   meta.textContent=(item.category||"general")+" • "+(item.created_at||"");
-   const del=document.createElement("button");
-   del.textContent="DELETE";
-   del.onclick=()=>deleteMemory(item.id);
-   div.append(content,meta,del);
-   list.appendChild(div);
-  });
-  if(!data.memories?.length)list.textContent="No saved memories.";
- } catch(e) {$("memoryList").textContent=e.message;}
-}
-async function deleteMemory(id) {
- if(!confirm("Delete this memory?"))return;
- try {
-  await api("/api/memories?id="+encodeURIComponent(id),{method:"DELETE"});
-  loadMemories();
- } catch(e) {alert(e.message);}
-}
-async function loadArchive() {
-  try {
-    const query = $("archiveQuery").value.trim().toLowerCase();
-    const data = await api("/api/threads");
-    const list = $("archiveList");
-
-    list.replaceChildren();
-
-    const threads = (data.threads || data.results || [])
-      .filter(t => !query || String(t.title || "").toLowerCase().includes(query));
-
-    threads.forEach(thread => {
-      const div = document.createElement("div");
-      div.className = "item";
-      div.style.cursor = "pointer";
-
-      const title = document.createElement("b");
-      title.textContent = thread.title || "New Chat";
-
-      const date = document.createElement("p");
-      date.className = "small";
-      date.textContent = "Last updated: " + (thread.updated_at || "Unknown");
-
-      const open = document.createElement("button");
-      open.textContent = "OPEN CHAT";
-      open.onclick = () => openThread(thread.id);
-
-      div.append(title, date, open);
-      list.appendChild(div);
-    });
-
-    if (!threads.length) {
-      list.textContent = "No archived chats found.";
-    }
-
-  } catch(e) {
-    $("archiveList").textContent = e.message;
-  }
-}
-
-function startCall() {
- const number=$("phoneNumber").value.trim();
- if(!number){alert("Enter a phone number.");return;}
- location.href="tel:"+encodeURIComponent(number);
-}
-function composeSMS() {
- const number=$("smsNumber").value.trim();
- const body=$("smsBody").value;
- if(!number){alert("Enter a phone number.");return;}
- location.href="sms:"+encodeURIComponent(number)+"?body="+encodeURIComponent(body);
-}
-
-async function checkSystem() {
- const results=[];
- results.push("Browser: "+navigator.userAgent);
- results.push("Speech output: "+("speechSynthesis"in window?"Available":"Unavailable"));
- results.push("Speech input: "+(SpeechAPI?"Available":"Unavailable"));
- results.push("Passkey support: "+(window.PublicKeyCredential?"Available":"Unavailable"));
- try {
-  const data=await api("/api/me");
-  results.push("Worker connection: OK");
-  results.push("Authentication: "+(data.authenticated?"Authenticated":"Not authenticated"));
-  const health=await api("/api/health");
-  const checks=health.checks||{};
-  results.push("Database: "+(checks.database?"OK":"Issue"));
-  results.push("Memory: "+(checks.memory?"OK":"Issue"));
-  results.push("History: "+(checks.history?"OK":"Issue"));
-  results.push("Passkey table: "+(checks.passkeys?"OK":"Issue"));
-  results.push("AI: "+(checks.ai?"OK":"Issue"));
- } catch(e) {
-  results.push("Worker / diagnostics: "+e.message);
- }
- $("diagnostics").textContent=results.join("\n");
-}
-
-openApp();
-</script>
-</body>
-</html>
+ if ($("listeningState")) $("listeningState").textContent = mess
