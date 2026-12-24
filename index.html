@@ -34,6 +34,37 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
 .orb{width:132px;height:132px;margin:16px auto;border:1px solid var(--blue);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 26px #00cfff55,inset 0 0 25px #00cfff33;animation:pulse 2.5s infinite}
 .core{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,#fff,#58e6ff 35%,#0875aa 75%);box-shadow:0 0 35px #24cfff}
 @keyframes pulse{50%{box-shadow:0 0 42px #00cfffaa,inset 0 0 35px #00cfff66}}
+ /* JARVIS ADVANCED VOICE VISUALIZER */
+#mainOrb{transition:all .3s ease}
+#mainOrb.listening{
+ border-color:#36ff9b;
+ box-shadow:0 0 35px #36ff9b99,inset 0 0 35px #36ff9b55;
+ animation:voicePulse .8s infinite;
+}
+#mainOrb.processing{
+ border-color:#ffbf47;
+ box-shadow:0 0 35px #ffbf4799,inset 0 0 35px #ffbf4755;
+ animation:voicePulse 1.2s infinite;
+}
+#mainOrb.speaking{
+ border-color:#51dfff;
+ box-shadow:0 0 45px #51dfffaa,inset 0 0 40px #51dfff66;
+ animation:voicePulse 1.5s infinite;
+}
+@keyframes voicePulse{
+ 50%{transform:scale(1.06);filter:brightness(1.5)}
+}
+#voiceMeter span{
+ transition:width .15s ease;
+}
+.voice-status{
+ text-align:center;
+ font-size:13px;
+ color:#51dfff;
+ padding:8px;
+ letter-spacing:1px;
+}
+.voice-controls button{min-width:0}
 #loginScreen{max-width:460px;margin:6vh auto;text-align:center;padding:22px}
 .meter{height:5px;background:#0c2638;border-radius:10px;overflow:hidden;margin:10px 0}
 .meter span{display:block;height:100%;width:0;background:var(--blue)}
@@ -85,12 +116,32 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
   <button class="primary" onclick="createNewChat()">＋ NEW CHAT</button>
   <button onclick="showTab('archive');loadArchive()">OPEN ARCHIVE</button>
   </div>
-  <div class="row">
-   <button onclick="startListening()">🎤 LISTEN</button>
-   <button onclick="stopListening()">STOP</button>
-  </div>
-  <div id="listeningState" class="small">Microphone idle</div>
-  <div class="meter"><span id="voiceMeter"></span></div>
+<div class="panel voice-controls">
+ <h2>🎙️ JARVIS VOICE COMMAND</h2>
+
+ <div id="listeningState" class="voice-status">
+  SYSTEM READY • MICROPHONE IDLE
+ </div>
+
+ <div class="meter">
+  <span id="voiceMeter"></span>
+ </div>
+
+ <div class="row">
+  <button class="primary" onclick="startListening()">🎤 START LISTENING</button>
+  <button onclick="stopListening()">■ STOP LISTENING</button>
+ </div>
+
+ <div class="row">
+  <button onclick="pauseSpeech()">Ⅱ PAUSE VOICE</button>
+  <button onclick="resumeSpeech()">▶ RESUME VOICE</button>
+  <button onclick="stopSpeech()">■ STOP SPEAKING</button>
+ </div>
+
+ <p class="small">
+  Speak naturally. Your captured command will automatically execute.
+ </p>
+</div>
   <button id="liveSearchBtn" onclick="toggleLiveSearch()" style="width:100%">LIVE SEARCH: OFF</button>
   <input id="command" maxlength="4000" placeholder="Talk to JARVIS..." onkeydown="if(event.key==='Enter')sendMessage()">
   <button class="primary" style="width:100%" onclick="sendMessage()">EXECUTE COMMAND</button>
@@ -126,6 +177,17 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
 <section id="voice" class="section">
  <div class="panel">
   <h2>VOICE STUDIO</h2>
+  <label class="small">Speech Recognition Language</label>
+<select id="voiceLanguage" style="width:100%">
+ <option value="en-IN">English (India)</option>
+ <option value="hi-IN">Hindi</option>
+ <option value="en-US">English (US)</option>
+</select>
+
+<p class="small">
+ Hinglish ke liye English (India) ya Hindi select karke test karo.
+ Recognition quality device aur browser par depend karegi.
+</p>
   <select id="voiceSelect" style="width:100%"></select>
   <div class="row">
    <button onclick="previewVoice('Good morning. I am JARVIS. How may I help you?')">ENGLISH TEST</button>
@@ -381,9 +443,10 @@ async function sendMessage() {
   const message = $("command").value.trim();
   if (!message) return;
 
-  $("command").value = "";
-  busy = true;
-  $("status").textContent = "PROCESSING...";
+$("command").value = "";
+busy = true;
+setVoiceState("processing");
+$("status").textContent = "PROCESSING...";
 
   try {
     if (liveSearchEnabled) {
@@ -461,87 +524,296 @@ async function sendMessage() {
   } catch(e) {
     $("status").textContent = "REQUEST FAILED";
     $("reply").textContent += "\n\nERROR: " + e.message;
-  } finally {
-    busy = false;
+finally {
+  busy = false;
+
+  if(voiceState === "processing") {
+    setVoiceState("idle","SYSTEM READY");
   }
+}
+  
+}
+
+/* ==================================
+   JARVIS ADVANCED VOICE ENGINE
+================================== */
+
+let recognition = null;
+let voiceCaptureActive = false;
+let voiceAutoSendTimer = null;
+let voiceRecognitionBusy = false;
+let voiceState = "idle";
+
+function setVoiceState(state, message) {
+ voiceState = state;
+
+ const orb = $("mainOrb");
+ orb.classList.remove("listening","processing","speaking");
+
+ if(state !== "idle") {
+  orb.classList.add(state);
+ }
+
+ const labels = {
+  idle: "SYSTEM READY",
+  listening: "LISTENING...",
+  processing: "PROCESSING COMMAND...",
+  speaking: "JARVIS SPEAKING..."
+ };
+
+ $("listeningState").textContent = message || labels[state] || state;
 }
 
 function cleanSpeech(s) {
- return String(s||"").replace(/https?:\/\/\S+/g,"").replace(/[*_#>`~]/g,"").trim();
+ return String(s || "")
+  .replace(/https?:\/\/\S+/g,"")
+  .replace(/[*_#>`~]/g,"")
+  .trim();
 }
+
+function stopSpeech() {
+ if("speechSynthesis" in window) {
+  speechSynthesis.cancel();
+ }
+ if(!busy) setVoiceState("idle","VOICE OUTPUT STOPPED");
+}
+
 function speak(clean) {
- if(!("speechSynthesis" in window)||!clean)return;
+ if(!("speechSynthesis" in window) || !clean) return;
+
  speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(clean);
- const voices=speechSynthesis.getVoices();
- const selected=$("voiceSelect").value;
- const voice=voices.find(v=>(v.voiceURI||v.name+"|"+v.lang)===selected);
- if(voice)u.voice=voice;
- u.lang=voice?.lang||"en-IN";
- u.rate=Number($("speechRate").value);
- u.pitch=Number($("speechPitch").value);
- u.volume=Number($("speechVolume").value);
- speechSynthesis.speak(u);
+
+ const utterance = new SpeechSynthesisUtterance(clean);
+ const voices = speechSynthesis.getVoices();
+
+ const selected = $("voiceSelect").value;
+ const voice = voices.find(v =>
+  (v.voiceURI || v.name + "|" + v.lang) === selected
+ );
+
+ if(voice) utterance.voice = voice;
+
+ const language = $("voiceLanguage")?.value || "en-IN";
+
+ utterance.lang = voice?.lang || language;
+ utterance.rate = Number($("speechRate").value);
+ utterance.pitch = Number($("speechPitch").value);
+ utterance.volume = Number($("speechVolume").value);
+
+ utterance.onstart = () => {
+  setVoiceState("speaking");
+  $("status").textContent = "JARVIS SPEAKING";
+ };
+
+ utterance.onend = () => {
+  if(!busy) {
+   setVoiceState("idle","VOICE OUTPUT COMPLETE");
+   $("status").textContent = "SYSTEM ONLINE";
+  }
+ };
+
+ utterance.onerror = () => {
+  if(!busy) setVoiceState("idle","VOICE OUTPUT ERROR");
+ };
+
+ speechSynthesis.speak(utterance);
 }
+
 function say(text) {
- $("reply").textContent=String(text);
- lastSpoken=cleanSpeech(text);
+ $("reply").textContent = String(text);
+ lastSpoken = cleanSpeech(text);
  speak(lastSpoken);
 }
-function repeatLast(){if(lastSpoken)speak(lastSpoken);}
-function pauseSpeech(){if("speechSynthesis"in window)speechSynthesis.pause();}
-function resumeSpeech(){if("speechSynthesis"in window)speechSynthesis.resume();}
-function previewVoice(text){say(text);}
+
+function repeatLast() {
+ if(lastSpoken) speak(lastSpoken);
+}
+
+function pauseSpeech() {
+ if("speechSynthesis" in window) {
+  speechSynthesis.pause();
+ }
+}
+
+function resumeSpeech() {
+ if("speechSynthesis" in window) {
+  speechSynthesis.resume();
+ }
+}
+
+function previewVoice(text) {
+ say(text);
+}
 
 function loadVoices() {
- if(!("speechSynthesis"in window))return;
- const select=$("voiceSelect");
- const old=select.value;
- const voices=speechSynthesis.getVoices();
+ if(!("speechSynthesis" in window)) return;
+
+ const select = $("voiceSelect");
+ const old = select.value;
+ const voices = speechSynthesis.getVoices();
+
  select.replaceChildren();
- voices.forEach(v=>{
-  const option=document.createElement("option");
-  option.value=v.voiceURI||v.name+"|"+v.lang;
-  option.textContent=v.name+" ("+v.lang+")";
+
+ voices.forEach(v => {
+  const option = document.createElement("option");
+  option.value = v.voiceURI || v.name + "|" + v.lang;
+  option.textContent = v.name + " (" + v.lang + ")";
   select.appendChild(option);
  });
- if(voices.some(v=>(v.voiceURI||v.name+"|"+v.lang)===old))select.value=old;
-}
-if("speechSynthesis"in window)speechSynthesis.onvoiceschanged=loadVoices;
 
-const SpeechAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(voices.some(v =>
+  (v.voiceURI || v.name + "|" + v.lang) === old
+ )) {
+  select.value = old;
+ }
+}
+
+if("speechSynthesis" in window) {
+ speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+const SpeechAPI =
+ window.SpeechRecognition ||
+ window.webkitSpeechRecognition;
+
 function createRecognition() {
- if(!SpeechAPI)throw new Error("Speech recognition is not supported.");
- const r=new SpeechAPI();
- r.lang="en-IN";
- r.continuous=false;
- r.interimResults=false;
- r.onstart=()=>{
-  $("listeningState").textContent="Listening...";
-  $("status").textContent="VOICE INPUT ACTIVE";
-  $("voiceMeter").style.width="70%";
+ if(!SpeechAPI) {
+  throw new Error(
+   "Speech recognition unsupported. Try Chrome."
+  );
+ }
+
+ const r = new SpeechAPI();
+
+ r.lang = $("voiceLanguage")?.value || "en-IN";
+ r.continuous = false;
+ r.interimResults = true;
+ r.maxAlternatives = 1;
+
+ r.onstart = () => {
+  voiceRecognitionBusy = true;
+  setVoiceState("listening");
+  $("status").textContent = "VOICE INPUT ACTIVE";
+  $("voiceMeter").style.width = "75%";
  };
- r.onresult=e=>{
-  $("command").value=e.results[0][0].transcript;
-  $("listeningState").textContent="Voice captured.";
+
+ r.onresult = event => {
+  let transcript = "";
+  let finalResult = false;
+
+  for(let i = event.resultIndex; i < event.results.length; i++) {
+   transcript += event.results[i][0].transcript;
+
+   if(event.results[i].isFinal) {
+    finalResult = true;
+   }
+  }
+
+  $("command").value = transcript.trim();
+
+  if(finalResult && voiceCaptureActive) {
+   const command = transcript.trim();
+
+   if(command) {
+    clearTimeout(voiceAutoSendTimer);
+
+    voiceAutoSendTimer = setTimeout(() => {
+     if(!voiceCaptureActive) return;
+
+     voiceCaptureActive = false;
+     voiceRecognitionBusy = false;
+
+     setVoiceState("processing");
+
+     sendMessage();
+    }, 350);
+   }
+  }
  };
- r.onerror=e=>$("listeningState").textContent="Voice error: "+e.error;
- r.onend=()=>{
-  $("voiceMeter").style.width="0";
-  $("status").textContent="SYSTEM ONLINE";
+
+ r.onerror = event => {
+  voiceCaptureActive = false;
+  clearTimeout(voiceAutoSendTimer);
+
+  $("listeningState").textContent =
+   "VOICE ERROR: " + event.error;
+
+  $("voiceMeter").style.width = "0%";
  };
+
+ r.onend = () => {
+  voiceRecognitionBusy = false;
+  $("voiceMeter").style.width = "0%";
+
+  if(voiceCaptureActive) {
+   voiceCaptureActive = false;
+  }
+
+  if(!busy && voiceState === "listening") {
+   setVoiceState("idle","MICROPHONE IDLE");
+   $("status").textContent = "SYSTEM ONLINE";
+  }
+ };
+
  return r;
 }
+
 function startListening() {
  try {
-  if(!recognition)recognition=createRecognition();
+  if(busy) {
+   $("listeningState").textContent =
+    "Please wait for the current response.";
+   return;
+  }
+
+  if(!SpeechAPI) {
+   throw new Error(
+    "Speech recognition unavailable. Open JARVIS in Chrome."
+   );
+  }
+
+  if(voiceRecognitionBusy) {
+   $("listeningState").textContent = "Already listening.";
+   return;
+  }
+
+  if("speechSynthesis" in window) {
+   speechSynthesis.cancel();
+  }
+
+  if(!recognition) {
+   recognition = createRecognition();
+  }
+
+  recognition.lang = $("voiceLanguage").value;
+  voiceCaptureActive = true;
+
   recognition.start();
- } catch(e) {$("listeningState").textContent=e.message;}
+
+ } catch(e) {
+  voiceCaptureActive = false;
+  setVoiceState("idle",e.message);
+ }
 }
+
 function stopListening() {
- if(recognition)try{recognition.stop();}catch{}
- $("listeningState").textContent="Microphone idle";
-}
+ voiceCaptureActive = false;
+ clearTimeout(voiceAutoSendTimer);
+
+ if(recognition) {
+  try {
+   recognition.abort();
+  } catch(e) {}
+ }
+
+ voiceRecognitionBusy = false;
+ $("voiceMeter").style.width = "0%";
+
+ if(!busy) {
+  setVoiceState("idle","MICROPHONE STOPPED");
+  $("status").textContent = "SYSTEM ONLINE";
+ }
+  }
 
 async function saveMemory() {
  const content=$("memoryContent").value.trim();
