@@ -524,7 +524,8 @@ $("status").textContent = "PROCESSING...";
   } catch(e) {
     $("status").textContent = "REQUEST FAILED";
     $("reply").textContent += "\n\nERROR: " + e.message;
-finally {
+  }
+   finally {
   busy = false;
 
   if(voiceState === "processing") {
@@ -538,7 +539,6 @@ finally {
    JARVIS ADVANCED VOICE ENGINE
 ================================== */
 
-let recognition = null;
 let voiceCaptureActive = false;
 let voiceAutoSendTimer = null;
 let voiceRecognitionBusy = false;
