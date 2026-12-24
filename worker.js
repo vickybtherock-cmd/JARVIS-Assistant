@@ -877,11 +877,12 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
                 const title = String(article.title || "").trim();
                 const link = String(article.url || "").trim();
                 const rawDate = String(article.seendate || "").trim();
-                const published = rawDate
-                  ? rawDate.replace(/^(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})Z$/, "$1-$2-$3T$4:$5:$6Z")
-                  : "";
+                const published = rawDate.length === 16 && rawDate[8] === "T"
+                  ? rawDate.slice(0, 4) + "-" + rawDate.slice(4, 6) + "-" + rawDate.slice(6, 8) +
+                    " " + rawDate.slice(9, 11) + ":" + rawDate.slice(11, 13) + ":" + rawDate.slice(13, 15) + " UTC"
+                  : rawDate;
                 const source = String(article.domain || article.sourcecountry || "GDELT").trim();
-                if (title && /^https?:\\/\\//i.test(link)) {
+                if (title && (link.startsWith("https://") || link.startsWith("http://"))) {
                   results.push({ title, url: link, description: [source, published].filter(Boolean).join(" • "), source, published });
                 }
               }
