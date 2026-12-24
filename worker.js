@@ -400,8 +400,8 @@ export default {
         )`)
       ]);
 
-      const rpID = url.hostname;
-      const expectedOrigin = url.origin;
+   const expectedOrigin = request.headers.get("Origin") || url.origin;
+const rpID = new URL(expectedOrigin).hostname;
 
       // PASSWORD LOGIN
       if (path === "/api/login" && method === "POST") {
