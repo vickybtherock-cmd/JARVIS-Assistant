@@ -793,10 +793,20 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         let answer = "";
         let provider = "";
 
+        // Convert conversational instructions into focused search keywords.
+        // Sending the whole sentence (e.g. "give me 5 updates with source links")
+        // can make free news providers return zero matches.
+        const searchQuery = query
+          .replace(/\\b(search|find|look up|show me|give me|tell me|latest|recent|today|now|please|updates?|results?|articles?|with source links? and dates|with links and dates|source links?|links and dates|dates)\\b/gi, " ")
+          .replace(/\\b\\d+\\b/g, " ")
+          .replace(/[.,!?;:]+/g, " ")
+          .replace(/\\s+/g, " ")
+          .trim() || query;
+
         // Google News RSS: free, no API key, useful for current news.
         try {
           const newsUrl = new URL("https://news.google.com/rss/search");
-          newsUrl.searchParams.set("q", query + " when:7d");
+          newsUrl.searchParams.set("q", searchQuery + " when:7d");
           newsUrl.searchParams.set("hl", "en-IN");
           newsUrl.searchParams.set("gl", "IN");
           newsUrl.searchParams.set("ceid", "IN:en");
@@ -812,7 +822,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             const xml = await newsResponse.text();
             const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
 
-            for (const item of items.slice(0, 5)) {
+            for (const item of items) {
               const readTag = (tag) => {
                 const match = item.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
                 return match ? match[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim() : "";
@@ -865,11 +875,11 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         if (!results.length) {
           try {
             const gdeltUrl = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
-            gdeltUrl.searchParams.set("query", query);
+            gdeltUrl.searchParams.set("query", searchQuery);
             gdeltUrl.searchParams.set("mode", "ArtList");
             gdeltUrl.searchParams.set("format", "json");
             gdeltUrl.searchParams.set("maxrecords", "5");
-            gdeltUrl.searchParams.set("timespan", "1d");
+            gdeltUrl.searchParams.set("timespan", "7d");
             gdeltUrl.searchParams.set("sort", "DateDesc");
             const gdeltResponse = await fetch(gdeltUrl.toString(), {
               headers: { "Accept": "application/json" }
