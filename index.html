@@ -90,20 +90,27 @@ footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
    <button onclick="showTab('archive')">OPEN ARCHIVE</button>
   </div>
 
-  <div class="panel">
-   <h2>VOICE COMMAND</h2>
-   <div id="listeningState" class="voice-status">SYSTEM READY</div>
-   <div class="meter"><span id="voiceMeter"></span></div>
-   <div class="row">
-    <button class="primary" onclick="startListening()">🎤 START LISTENING</button>
+<div class="panel">
+  <h2>VOICE COMMAND</h2>
+  <div id="listeningState" class="voice-status">SYSTEM READY</div>
+  <div class="meter"><span id="voiceMeter"></span></div>
+
+  <div class="row">
+    <button class="primary" onclick="startHandsFree()">🎤 START SPEAKING</button>
+    <button onclick="stopVoice()">STOP VOICE</button>
+  </div>
+
+  <div class="row">
+    <button onclick="startListening()">START LISTENING</button>
     <button onclick="stopListening()">STOP LISTENING</button>
-   </div>
-   <div class="row">
+  </div>
+
+  <div class="row">
     <button onclick="pauseSpeech()">PAUSE VOICE</button>
     <button onclick="resumeSpeech()">RESUME VOICE</button>
     <button onclick="stopSpeech()">STOP SPEAKING</button>
-   </div>
   </div>
+</div>
 
   <button id="liveSearchBtn" onclick="toggleLiveSearch()" style="width:100%">LIVE SEARCH: OFF</button>
   <input id="command" maxlength="4000" placeholder="Talk to JARVIS...">
