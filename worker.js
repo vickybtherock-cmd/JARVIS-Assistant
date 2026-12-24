@@ -815,7 +815,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             for (const item of items.slice(0, 5)) {
               const readTag = (tag) => {
                 const match = item.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
-                return match ? match[1].replace(/^<!\\[CDATA\\[|\\]\\]>$/g, "").trim() : "";
+                return match ? match[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim() : "";
               };
               const decode = (value) => value
                 .replace(/<[^>]*>/g, " ")
@@ -830,7 +830,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
                 .trim();
 
               const title = decode(readTag("title"));
-              const link = readTag("link").replace(/^<!\\[CDATA\\[|\\]\\]>$/g, "").trim();
+              const link = readTag("link").replace(/^<!\[CDATA\[|\]\]>$/g, "").trim();
               const description = decode(readTag("description"));
               const published = readTag("pubDate");
               const sourceMatch = item.match(/<source(?:\s+url="([^"]*)")?>([\s\S]*?)<\/source>/i);
