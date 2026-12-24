@@ -455,8 +455,8 @@ async function sendMessage() {
     body:JSON.stringify({query:message})
    });
    $("reply").textContent = (data.answer || data.error || "No answer received.") +
-    (data.provider ? "\\n\\nSOURCE: " + data.provider : "") +
-    (data.live === false ? "\\nLIVE RESULTS UNAVAILABLE" : "");
+    (data.provider ? "\n\nSOURCE: " + data.provider : "") +
+    (data.live === false ? "\nLIVE RESULTS UNAVAILABLE" : "");
    if (data.results?.length) {
     data.results.forEach(item => {
      const div = document.createElement("div");
