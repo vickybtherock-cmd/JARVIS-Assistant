@@ -857,6 +857,45 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
           console.error("Google News search failed:", error);
         }
 
+        // GDELT DOC 2.0: free, no API key; backup for current article search.
+        if (!results.length) {
+          try {
+            const gdeltUrl = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
+            gdeltUrl.searchParams.set("query", query);
+            gdeltUrl.searchParams.set("mode", "ArtList");
+            gdeltUrl.searchParams.set("format", "json");
+            gdeltUrl.searchParams.set("maxrecords", "5");
+            gdeltUrl.searchParams.set("timespan", "1d");
+            gdeltUrl.searchParams.set("sort", "DateDesc");
+            const gdeltResponse = await fetch(gdeltUrl.toString(), {
+              headers: { "Accept": "application/json" }
+            });
+            if (gdeltResponse.ok) {
+              const data = await gdeltResponse.json();
+              const articles = Array.isArray(data.articles) ? data.articles : [];
+              for (const article of articles.slice(0, 3)) {
+                const title = String(article.title || "").trim();
+                const link = String(article.url || "").trim();
+                const rawDate = String(article.seendate || "").trim();
+                const published = rawDate
+                  ? rawDate.replace(/^(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})Z$/, "$1-$2-$3T$4:$5:$6Z")
+                  : "";
+                const source = String(article.domain || article.sourcecountry || "GDELT").trim();
+                if (title && /^https?:\\/\\//i.test(link)) {
+                  results.push({ title, url: link, description: [source, published].filter(Boolean).join(" • "), source, published });
+                }
+              }
+              if (results.length) {
+                provider = "GDELT DOC 2.0";
+                answer = "Google News RSS se results nahi mile, lekin GDELT se " + results.length +
+                  " recent news articles mile hain. Sources aur dates neeche hain.";
+              }
+            }
+          } catch (error) {
+            console.error("GDELT search failed:", error);
+          }
+        }
+
         // DuckDuckGo Instant Answer API: free, no API key, for definitions and facts.
         if (!results.length) {
           try {
