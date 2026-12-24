@@ -48,3 +48,8 @@ test("preserves escaped comparison symbols in ordinary text", () => {
   assert.equal(decodeXml("A &lt; B &gt; C"), "A < B > C");
   assert.equal(decodeXml("Use &amp;lt; literally"), "Use &lt; literally");
 });
+
+test("does not crash on invalid numeric XML character references", () => {
+  assert.equal(decodeXml("bad &#99999999; and &#xD800; refs"), "bad &#99999999; and &#xD800; refs");
+  assert.equal(decodeXml("valid &#65; and &#x1F680; refs"), "valid A and 🚀 refs");
+});
