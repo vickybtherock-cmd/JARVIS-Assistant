@@ -858,6 +858,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
                   source,
                   published
                 });
+                if (results.length >= 5) break;
               }
             }
 
