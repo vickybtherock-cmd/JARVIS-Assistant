@@ -508,6 +508,7 @@ async function sendMessage() {
    reply.appendChild(statusLine);
 
    lastSpoken = cleanSpeech(data.answer || "");
+   if (lastSpoken) speak(lastSpoken);
 
   } else {
    if (!currentThreadId) await createNewChat();
