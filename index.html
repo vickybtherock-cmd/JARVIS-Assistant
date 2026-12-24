@@ -208,16 +208,29 @@ async function login(){
 }
 
 async function openApp(){
- try{
-  const result=await api("/api/me");
-  if(!result.authenticated)throw new Error("Login was not accepted.");
-  $("loginScreen").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("status").textContent="SECURE SESSION • ONLINE";
-  loadMemories();
-  loadVoices();
-  checkSystem();
- }catch(e){$("loginStatus").textContent="Connection error: "+e.message}
+  try {
+    const result = await api("/api/me");
+
+    if (!result.authenticated) {
+      $("app").classList.add("hidden");
+      $("loginScreen").classList.remove("hidden");
+      $("loginStatus").textContent = "";
+      return;
+    }
+
+    $("loginScreen").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("status").textContent = "SECURE SESSION • ONLINE";
+
+    loadMemories();
+    loadVoices();
+    checkSystem();
+
+  } catch(e) {
+    $("app").classList.add("hidden");
+    $("loginScreen").classList.remove("hidden");
+    $("loginStatus").textContent = "Connection error: " + e.message;
+  }
 }
 
 async function logout(){
@@ -432,6 +445,8 @@ async function checkSystem(){
  }
  $("diagnostics").textContent=results.join("\n");
 }
+ // Restore existing login session on page refresh
+openApp();
 </script>
 </body>
 </html>
