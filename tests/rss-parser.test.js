@@ -43,3 +43,8 @@ test("rejects unsafe or non-HTTP article links", () => {
   assert.equal(validHttpUrl("javascript:alert(1)"), false);
   assert.equal(validHttpUrl("not a url"), false);
 });
+
+test("preserves escaped comparison symbols in ordinary text", () => {
+  assert.equal(decodeXml("A &lt; B &gt; C"), "A < B > C");
+  assert.equal(decodeXml("Use &amp;lt; literally"), "Use &lt; literally");
+});
