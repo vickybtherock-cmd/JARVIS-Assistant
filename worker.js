@@ -5,7 +5,10 @@ const encoder = new TextEncoder();
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
 const ALLOWED_ORIGIN = "https://vickybtherock-cmd.github.io";
-
+const ALLOWED_ORIGINS = new Set([
+  "https://vickybtherock-cmd.github.io",
+  "https://jarvis-assistant.vickybtherock.workers.dev"
+]);
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Credentials": "true",
@@ -118,9 +121,9 @@ export default {
 
     try {
       // Reject unexpected browser origins.
-      if (origin && origin !== ALLOWED_ORIGIN) {
-        return json({ error: "Origin not allowed." }, 403);
-      }
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+  return json({ error: "Origin not allowed." }, 403);
+    }
 
       // CORS preflight — must run before authentication.
       if (method === "OPTIONS" && path.startsWith("/api/")) {
