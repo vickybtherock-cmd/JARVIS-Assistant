@@ -381,8 +381,17 @@ function decodeXml(value) {
 }
 
 function rssTag(item, tag) {
-  const match = item.match(new RegExp("<" + tag + "(?:\s[^>]*)?>([\s\S]*?)<\/" + tag + ">", "i"));
+  const safeTag = String(tag).replace(/[^A-Za-z0-9_.-]/g, "");
+  const pattern = new RegExp(
+    "<(?:[\\\\w.-]+:)?" + safeTag + "(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)<\\\\/(?:[\\\\w.-]+:)?" + safeTag + "\\\\s*>",
+    "i"
+  );
+  const match = String(item || "").match(pattern);
   return match ? match[1].trim() : "";
+}
+
+function rssItems(xml) {
+  return String(xml || "").match(/<(?:[\\\\w.-]+:)?item(?:\\\\s[^>]*)?>[\\\\s\\\\S]*?<\\\\/(?:[\\\\w.-]+:)?item\\\\s*>/gi) || [];
 }
 
 function normalizeSearchQuery(query) {
@@ -436,15 +445,14 @@ async function searchGoogleNews(query, windowDays = 7) {
     return { results: [], status: response.status, error: "HTTP " + response.status };
   }
 
-  const items = raw.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+  const items = rssItems(raw);
   const results = [];
   for (const item of items) {
     const title = decodeXml(rssTag(item, "title"));
     const url = decodeXml(rssTag(item, "link"));
     const description = decodeXml(rssTag(item, "description"));
     const published = decodeXml(rssTag(item, "pubDate"));
-    const sourceMatch = item.match(/<source(?:\s+url="([^"]*)")?>([\s\S]*?)<\/source>/i);
-    const source = sourceMatch ? decodeXml(sourceMatch[2]) : "";
+    const source = decodeXml(rssTag(item, "source"));
     const timestamp = Date.parse(published);
     const recent = Number.isFinite(timestamp) &&
       timestamp >= Date.now() - windowDays * 24 * 60 * 60 * 1000;
@@ -475,7 +483,7 @@ async function searchBingNews(query) {
   });
   const raw = await response.text();
   if (!response.ok) return { results: [], status: response.status, error: "HTTP " + response.status };
-  const items = raw.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+  const items = rssItems(raw);
   const results = [];
   for (const item of items) {
     const title = decodeXml(rssTag(item, "title"));
@@ -483,15 +491,20 @@ async function searchBingNews(query) {
     let articleUrl = wrappedUrl;
     try {
       const parsed = new URL(wrappedUrl);
-      const destination = parsed.searchParams.get("url");
+      const destination = parsed.searchParams.get("url") || parsed.searchParams.get("URL") || parsed.searchParams.get("u");
       if (destination && validHttpUrl(destination)) articleUrl = destination;
+      else if (destination) {
+        try {
+          const decodedDestination = decodeURIComponent(destination);
+          if (validHttpUrl(decodedDestination)) articleUrl = decodedDestination;
+        } catch {}
+      }
     } catch {}
     const description = decodeXml(rssTag(item, "description"));
     const published = decodeXml(rssTag(item, "pubDate"));
     const timestamp = Date.parse(published);
     const recent = Number.isFinite(timestamp) && timestamp >= Date.now() - 30 * 24 * 60 * 60 * 1000;
-    const sourceMatch = item.match(/<source(?:\s+url="([^"]*)")?>([\s\S]*?)<\/source>/i);
-    const source = sourceMatch ? decodeXml(sourceMatch[2]) : "";
+    const source = decodeXml(rssTag(item, "source"));
     if (title && validHttpUrl(articleUrl) && recent) {
       results.push({
         title, url: articleUrl, description: description.slice(0, 700),
