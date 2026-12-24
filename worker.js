@@ -381,7 +381,7 @@ function decodeXml(value) {
 }
 
 function rssTag(item, tag) {
-  const match = item.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
+  const match = item.match(new RegExp("<" + tag + "(?:\s[^>]*)?>([\s\S]*?)<\/" + tag + ">", "i"));
   return match ? match[1].trim() : "";
 }
 
@@ -475,7 +475,7 @@ async function searchBingNews(query) {
   });
   const raw = await response.text();
   if (!response.ok) return { results: [], status: response.status, error: "HTTP " + response.status };
-  const items = raw.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+  const items = raw.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
   const results = [];
   for (const item of items) {
     const title = decodeXml(rssTag(item, "title"));
@@ -490,12 +490,12 @@ async function searchBingNews(query) {
     const published = decodeXml(rssTag(item, "pubDate"));
     const timestamp = Date.parse(published);
     const recent = Number.isFinite(timestamp) && timestamp >= Date.now() - 30 * 24 * 60 * 60 * 1000;
-    const sourceMatch = item.match(/<source(?:\\s+url="([^"]*)")?>([\\s\\S]*?)<\\/source>/i);
+    const sourceMatch = item.match(/<source(?:\s+url="([^"]*)")?>([\s\S]*?)<\/source>/i);
     const source = sourceMatch ? decodeXml(sourceMatch[2]) : "";
     if (title && validHttpUrl(articleUrl) && recent) {
       results.push({
         title, url: articleUrl, description: description.slice(0, 700),
-        source: source || (() => { try { return new URL(articleUrl).hostname.replace(/^www\\./, ""); } catch { return "Bing News"; } })(),
+        source: source || (() => { try { return new URL(articleUrl).hostname.replace(/^www\./, ""); } catch { return "Bing News"; } })(),
         published: new Date(timestamp).toISOString()
       });
     }
