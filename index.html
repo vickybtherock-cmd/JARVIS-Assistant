@@ -789,6 +789,8 @@ function startRecognition(){
 }
 function startListening(){
  if(!SpeechAPI){setVoiceState("idle","USE GOOGLE CHROME FOR VOICE INPUT");return;}
+ const jarvisSpeaking="speechSynthesis"in window&&(speechSynthesis.speaking||speechSynthesis.pending);
+ if(jarvisSpeaking){setVoiceState("speaking","JARVIS IS SPEAKING • WAIT OR STOP JARVIS AUDIO");return;}
  setVoiceMode("once");
  if(voiceRecognitionBusy){setVoiceState("listening","ONE COMMAND • LISTENING");return;}
  startRecognition();
