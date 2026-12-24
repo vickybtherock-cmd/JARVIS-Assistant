@@ -41,7 +41,7 @@ textarea{min-height:80px}
 .meter span{display:block;height:100%;width:0;background:var(--blue)}
 .setting{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .setting input{width:60%}
-footer{text-align:center;color:#66879a;font-size:10px;padding:20px}
+footer{text-align:center;color:#66879a;font-size:10px;padding:20px}#visionCamera,#visionImagePreview{display:block;width:100%;max-height:55vh;object-fit:contain;background:#010711;border:1px solid #23708c;border-radius:12px;margin:10px 0}#visionResult{white-space:pre-wrap;line-height:1.6;min-height:90px}
 @media(min-width:650px){.nav{flex-wrap:nowrap}.nav button{min-width:0}}
 
 /* Holographic HUD */
@@ -109,7 +109,7 @@ footer{letter-spacing:2px}
   <button onclick="showTab('archive')">ARCHIVE</button>
   <button onclick="showTab('voice')">VOICE</button>
   <button onclick="showTab('device')">DEVICE</button>
-  <button onclick="showTab('media')">MEDIA</button>
+  <button onclick="showTab('media')">VISION</button>
  </div>
 </div>
 
@@ -218,8 +218,23 @@ footer{letter-spacing:2px}
 
 <section id="media" class="section">
  <div class="panel">
-  <h2>MEDIA LAB</h2>
-  <p class="small">Media generation is not configured in the current backend.</p>
+  <h2>AI VISION SCANNER</h2>
+  <p class="small">Camera ya image upload karke JARVIS se poochho ki image mein kya hai. Camera sirf tumhare button dabane par start hoga.</p>
+  <video id="visionCamera" class="hidden" autoplay playsinline muted></video>
+  <canvas id="visionCanvas" class="hidden"></canvas>
+  <img id="visionImagePreview" class="hidden" alt="Selected image preview">
+  <div class="row">
+   <button class="primary" onclick="startVisionCamera()">START CAMERA</button>
+   <button onclick="stopVisionCamera()">STOP CAMERA</button>
+   <button onclick="scanCameraFrame()">SCAN FRAME</button>
+  </div>
+  <label class="small" for="visionFile">Or select / capture an image</label>
+  <input id="visionFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onchange="analyzeVisionFile(this)">
+  <label class="small" for="visionQuestion">What should JARVIS inspect?</label>
+  <textarea id="visionQuestion" maxlength="500">Describe what is visible. Identify important objects, text, and anything unusual.</textarea>
+  <div id="visionStatus" class="small">VISION SYSTEM READY • NO CAMERA ACTIVE</div>
+  <div id="visionResult" class="item">Image analysis results will appear here.</div>
+  <p class="small">Images are sent to your Cloudflare Worker AI endpoint for analysis. Avoid uploading sensitive/private images. AI can make mistakes.</p>
  </div>
 </section>
 
@@ -261,6 +276,7 @@ let voiceRecognitionBusy = false;
 let voiceMode = "off"; // off, once, wake
 let wakeWordArmed = false;
 let voiceRestartTimer = null;
+let visionStream = null;
 
 async function api(path, options = {}) {
  const response = await fetch(API + path, {
@@ -425,6 +441,7 @@ async function logout() {
 }
 
 function showTab(id) {
+ if (id !== "media") stopVisionCamera();
  document.querySelectorAll(".section").forEach(section => section.classList.remove("active"));
  const target = $(id);
  if (!target) return;
@@ -853,6 +870,118 @@ function stopListening(){
  if($("voiceMeter"))$("voiceMeter").style.width="0%";$("command").value="";setVoiceState("idle","MICROPHONE OFF");
 }
 function stopVoice(){stopListening();stopSpeech();}
+
+async function startVisionCamera() {
+ const video = $("visionCamera");
+ if (!navigator.mediaDevices?.getUserMedia) {
+  $("visionStatus").textContent = "CAMERA NOT AVAILABLE • OPEN JARVIS OVER HTTPS IN A SUPPORTED BROWSER";
+  return;
+ }
+ try {
+  stopVisionCamera();
+  visionStream = await navigator.mediaDevices.getUserMedia({
+   audio: false,
+   video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+  });
+  video.srcObject = visionStream;
+  video.classList.remove("hidden");
+  await video.play();
+  $("visionImagePreview").classList.add("hidden");
+  $("visionStatus").textContent = "CAMERA ACTIVE • PRESS SCAN FRAME WHEN READY";
+ } catch (error) {
+  $("visionStatus").textContent = "CAMERA ERROR: " + (error.message || error);
+  stopVisionCamera();
+ }
+}
+
+function stopVisionCamera() {
+ if (visionStream) {
+  visionStream.getTracks().forEach(track => track.stop());
+  visionStream = null;
+ }
+ const video = $("visionCamera");
+ if (video) {
+  video.pause();
+  video.srcObject = null;
+  video.classList.add("hidden");
+ }
+}
+
+async function scanCameraFrame() {
+ const video = $("visionCamera");
+ const canvas = $("visionCanvas");
+ if (!visionStream || !video.videoWidth || !video.videoHeight) {
+  $("visionStatus").textContent = "START THE CAMERA FIRST.";
+  return;
+ }
+ try {
+  const scale = Math.min(1, 1280 / video.videoWidth);
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+  if (!blob) throw new Error("Could not capture camera frame.");
+  const image = await new Promise((resolve, reject) => {
+   const reader = new FileReader();
+   reader.onload = () => resolve(reader.result);
+   reader.onerror = () => reject(new Error("Could not read captured frame."));
+   reader.readAsDataURL(blob);
+  });
+  $("visionImagePreview").src = image;
+  $("visionImagePreview").classList.remove("hidden");
+  await analyzeVisionImage(image);
+ } catch (error) {
+  $("visionStatus").textContent = "CAPTURE FAILED: " + error.message;
+ }
+}
+
+async function analyzeVisionFile(input) {
+ const file = input.files && input.files[0];
+ if (!file) return;
+ if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+  $("visionStatus").textContent = "PLEASE SELECT A JPG, PNG, OR WEBP IMAGE.";
+  input.value = "";
+  return;
+ }
+ if (file.size > 4 * 1024 * 1024) {
+  $("visionStatus").textContent = "IMAGE TOO LARGE • MAXIMUM 4 MB.";
+  input.value = "";
+  return;
+ }
+ try {
+  const image = await new Promise((resolve, reject) => {
+   const reader = new FileReader();
+   reader.onload = () => resolve(reader.result);
+   reader.onerror = () => reject(new Error("Could not read selected image."));
+   reader.readAsDataURL(file);
+  });
+  $("visionImagePreview").src = image;
+  $("visionImagePreview").classList.remove("hidden");
+  stopVisionCamera();
+  await analyzeVisionImage(image);
+ } catch (error) {
+  $("visionStatus").textContent = "IMAGE ERROR: " + error.message;
+ }
+}
+
+async function analyzeVisionImage(image) {
+ const question = $("visionQuestion").value.trim() || "Describe what is visible in this image.";
+ $("visionStatus").textContent = "JARVIS IS ANALYZING THE IMAGE...";
+ $("visionResult").textContent = "Analyzing...";
+ try {
+  const data = await api("/api/vision", {
+   method: "POST",
+   body: JSON.stringify({ image, question })
+  });
+  $("visionResult").textContent = data.answer || "No description was returned.";
+  $("visionStatus").textContent = "VISION ANALYSIS COMPLETE";
+  lastSpoken = cleanSpeech(data.answer || "");
+  if (lastSpoken) speak(lastSpoken);
+ } catch (error) {
+  $("visionResult").textContent = "VISION ERROR: " + error.message;
+  $("visionStatus").textContent = "VISION ANALYSIS FAILED";
+ }
+}
 
 function startCall() {
   const number = $("phoneNumber").value.trim();
