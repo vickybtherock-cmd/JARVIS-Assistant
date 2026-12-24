@@ -1019,6 +1019,47 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         return await handleChat(request, env);
       }
 
+      // IMAGE VISION: analyze a user-selected image or camera frame with Workers AI.
+      if (path === "/api/vision" && method === "POST") {
+        const body = await readBody(request);
+        const image = String(body.image || "");
+        const question = String(body.question || "Describe what is visible in this image.").trim();
+
+        if (question.length > 500) {
+          return json({ error: "Vision question is too long (maximum 500 characters)." }, 400, request);
+        }
+
+        const match = image.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
+        if (!match) {
+          return json({ error: "Upload a JPG, PNG, or WebP image." }, 400, request);
+        }
+
+        const base64 = match[2];
+        if (base64.length > 5600000) {
+          return json({ error: "Image is too large. Maximum supported size is 4 MB." }, 413, request);
+        }
+
+        try {
+          const result = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+            task: "query",
+            image,
+            question,
+            reasoning: false
+          });
+          const answer = String(result?.answer || result?.response || result?.description || "").trim();
+          if (!answer) {
+            console.error("Vision model returned no answer:", result);
+            return json({ error: "Vision model returned an empty result. Please try another image." }, 502, request);
+          }
+          return json({ success: true, answer }, 200, request);
+        } catch (error) {
+          console.error("Vision analysis failed:", error);
+          return json({
+            error: "Vision service unavailable: " + String(error?.message || error).slice(0, 220)
+          }, 503, request);
+        }
+      }
+
       // FREE WEB SEARCH: aggregate Google News RSS and GDELT, then summarize with Workers AI.
       if (path === "/api/search" && method === "POST") {
         const body = await readBody(request);
