@@ -93,6 +93,7 @@ function aiText(result) {
   ).trim();
 }
 
+
 async function runAI(env, messages, max_tokens = 900) {
   if (!env.AI || typeof env.AI.run !== "function") {
     throw new Error("Workers AI binding is unavailable.");
@@ -103,14 +104,23 @@ async function runAI(env, messages, max_tokens = 900) {
     { messages, max_tokens }
   );
 
+  console.log(
+    "JARVIS AI RAW RESPONSE:",
+    JSON.stringify(result)
+  );
+
   const text = aiText(result);
 
   if (!text) {
-    throw new Error("AI returned an empty response.");
+    throw new Error(
+      "AI returned no readable text. Raw response: " +
+      JSON.stringify(result).slice(0, 1500)
+    );
   }
 
   return text;
 }
+
 
 export default {
   async fetch(request, env) {
