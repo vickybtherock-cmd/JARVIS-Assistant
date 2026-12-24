@@ -219,7 +219,7 @@ footer{letter-spacing:2px}
 <section id="media" class="section">
  <div class="panel">
   <h2>AI IMAGE GENERATOR</h2>
-  <p class="small">Describe karo, JARVIS image create karega. Free Workers AI daily quota ke andar available.</p>
+  <p class="small">Describe karo, JARVIS image create karega. Free daily quota ke andar; quota khatam hone par service ruk sakti hai.</p>
   <textarea id="imagePrompt" maxlength="2048" placeholder="Example: A cinematic futuristic holographic JARVIS interface..."></textarea>
   <button id="generateImageBtn" class="primary" style="width:100%" onclick="generateJarvisImage()">GENERATE IMAGE</button>
   <div id="imageStatus" class="small">IMAGE GENERATOR READY</div>
@@ -941,6 +941,11 @@ function stopVisionCamera() {
   video.classList.add("hidden");
  }
 }
+
+document.addEventListener("visibilitychange", () => {
+ if (document.hidden) stopVisionCamera();
+});
+window.addEventListener("pagehide", stopVisionCamera);
 
 async function scanCameraFrame() {
  const video = $("visionCamera");
