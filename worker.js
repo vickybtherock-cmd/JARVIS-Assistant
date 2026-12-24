@@ -592,6 +592,8 @@ async function summarizeSearchResults(env, query, results) {
 }
 
 
+export { decodeXml, rssTag, rssItems, validHttpUrl };
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
