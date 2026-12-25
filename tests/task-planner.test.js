@@ -39,10 +39,9 @@ test("filters unsafe steps before applying the five-step limit",()=>{
  assert.deepEqual(plan.steps.map(step=>step.id),[1,2,3,4,5]);
 });
 
-test("rejects sharing, forwarding and permission-changing task goals",()=>{
- for (const goal of ["Share this document","Forward the message","Grant permission to an app","Disable security"]) {
-  assert.throws(()=>{},undefined);
-  const plan=normalizeTaskPlan(JSON.stringify({goal,steps:[{action:"chat",command:goal}]}));
-  assert.equal(plan.steps.length,0,goal);
+test("rejects sharing, forwarding and permission-changing commands",()=>{
+ for (const command of ["Share this document","Forward the message","Grant permission to an app","Disable security"]) {
+  const plan=normalizeTaskPlan(JSON.stringify({steps:[{action:"chat",command}]}));
+  assert.equal(plan.steps.length,0,command);
  }
 });
