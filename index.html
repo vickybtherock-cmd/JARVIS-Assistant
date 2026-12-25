@@ -628,7 +628,7 @@ function handleDeviceVoiceCommand(message) {
   : app === "play store" ? "https://play.google.com/store"
   : app === "chrome" ? "https://www.google.com/chrome/"
   : fallbacks[app] || "https://www.google.com/";
- const intentUrl = "intent://" + appUrl.replace(/^https?:\\/\\//i, "") +
+ const intentUrl = "intent://" + appUrl.replace(/^https?:\/\//i, "") +
   "#Intent;scheme=https;package=" + packageName +
   ";S.browser_fallback_url=" + fallback + ";end";
  window.location.href = intentUrl;
