@@ -78,6 +78,7 @@ footer{letter-spacing:2px}
 .quick-actions button{min-width:calc(50% - 12px);flex:1}
 #dashboardHint{margin-top:10px}
 @media(max-width:420px){.quick-actions button{min-width:100%}}
+.simple-chat{display:block!important}.simple-chat .simple-command{max-width:760px;margin:12px auto}.simple-chat #reply{min-height:130px;max-height:48vh;overflow:auto}.simple-chat #command{font-size:17px;padding:16px}.simple-chat #mainOrb{margin-top:24px}#advancedDashboard{animation:fadeIn .22s ease}@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
 </head>
 
@@ -87,7 +88,8 @@ footer{letter-spacing:2px}
  <div class="sub">ADVANCED PERSONAL ARTIFICIAL INTELLIGENCE</div>
  <h1>J.A.R.V.I.S.</h1>
  <div class="orb"><div class="core"></div></div>
- <div class="sub">SECURE ACCESS • VERSION 0.9</div>
+ <div class="sub">SECURE ACCESS • VERSION 1.0</div>
+ <div id="loginClock" class="small"></div>
  <input id="password" type="password" placeholder="Enter your password">
  <button class="primary" style="width:100%" onclick="login()">ACTIVATE WITH PASSWORD</button>
  <button style="width:100%" onclick="loginPasskey()">🔐 LOGIN WITH PASSKEY</button>
@@ -107,9 +109,23 @@ footer{letter-spacing:2px}
 <div class="orb" id="mainOrb"><div class="core"></div></div>
 <div class="sub" style="text-align:center;letter-spacing:3px;margin-top:-8px">NEURAL CORE • VOICE INTERFACE</div>
 
+<section id="chat" class="section active simple-chat">
+ <div class="orb" id="mainOrb"><div class="core"></div></div>
+ <div class="sub" style="text-align:center;letter-spacing:3px">NEURAL CORE • VOICE INTERFACE</div>
+ <div class="panel simple-command">
+  <div id="listeningState" class="voice-status">SYSTEM READY • TALK OR TYPE</div>
+  <div class="meter"><span id="voiceMeter"></span></div>
+  <input id="command" maxlength="4000" placeholder="Ask JARVIS anything..." autocomplete="off">
+  <div class="row"><button class="primary" onclick="sendMessage()">SEND</button><button onclick="startListening()">🎤 SPEAK</button></div>
+  <div id="reply">Hello! I am JARVIS. How may I help you?</div>
+  <div class="row" style="margin-top:12px"><button onclick="getDashboardLocation()">USE MY LOCATION</button><button class="primary" onclick="openAdvancedDashboard()">ADVANCED TOOLS</button></div>
+  <div id="locationStatus" class="small">Location is used only when you ask for nearby places.</div>
+ </div>
+</section>
+<div id="advancedDashboard" class="hidden">
 <div class="panel">
  <div class="row nav">
-  <button onclick="showTab('chat')">CHAT</button>
+  <button onclick="showTab('chat')">BACK TO JARVIS</button>
   <button onclick="showTab('memory')">MEMORY</button>
   <button onclick="showTab('archive')">ARCHIVE</button>
   <button onclick="showTab('voice')">VOICE</button>
@@ -135,47 +151,7 @@ footer{letter-spacing:2px}
  <div class="small" id="dashboardHint">Natural command try karo: “Hey JARVIS, search resort hotel near me”. Enter dabakar bhi search kar sakte ho.</div>
 </div>
 
-<section id="chat" class="section active">
- <div class="panel">
-  <h2>AI COMMAND CENTER</h2>
-  <div class="row">
-   <button class="primary" onclick="createNewChat()">＋ NEW CHAT</button>
-   <button onclick="showTab('archive')">OPEN ARCHIVE</button>
-  </div>
 
-<div class="panel">
-  <h2>VOICE COMMAND</h2>
-  <div id="listeningState" class="voice-status">SYSTEM READY</div>
-  <div class="meter"><span id="voiceMeter"></span></div>
-
-  <div class="row">
-    <button class="primary" onclick="startHandsFree()">🎤 ENABLE “JARVIS” WAKE WORD</button>
-    <button onclick="stopVoice()">STOP ALL VOICE</button>
-  </div>
-
-  <div class="row">
-    <button onclick="startListening()">LISTEN ONCE</button>
-    <button onclick="stopListening()">MIC OFF</button>
-  </div>
-
-  <div class="row">
-    <button onclick="pauseSpeech()">PAUSE JARVIS</button>
-    <button onclick="resumeSpeech()">RESUME JARVIS</button>
-    <button onclick="stopSpeech()">STOP JARVIS AUDIO</button>
-  </div>
-</div>
-
-  <button id="liveSearchBtn" onclick="toggleLiveSearch()" style="width:100%">LIVE SEARCH: OFF</button>
-  <input id="command" maxlength="4000" placeholder="Talk to JARVIS...">
-  <button class="primary" style="width:100%" onclick="sendMessage()">EXECUTE COMMAND</button>
-  <div class="row">
-   <button onclick="repeatLast()">REPEAT</button>
-   <button onclick="pauseSpeech()">PAUSE</button>
-   <button onclick="resumeSpeech()">RESUME</button>
-  </div>
-  <div id="reply">Hello! I am JARVIS. How may I help you?</div>
- </div>
-</section>
 
 <section id="memory" class="section">
  <div class="panel">
@@ -282,6 +258,8 @@ footer{letter-spacing:2px}
  <button onclick="logout()">LOG OUT</button>
 </div>
 
+</div>
+
 <footer>J.A.R.V.I.S. PERSONAL AI • VERSION 1.0</footer>
 </main>
 
@@ -345,7 +323,9 @@ window.addEventListener("unhandledrejection", event => {
 });
 
 function updateClock() {
- $("clock").textContent = new Date().toLocaleString("en-IN", {timeZone:"Asia/Kolkata"});
+ const now = new Date().toLocaleString("en-IN", {timeZone:"Asia/Kolkata"});
+ if ($("clock")) $("clock").textContent = now;
+ if ($("loginClock")) $("loginClock").textContent = now;
 }
 updateClock();
 setInterval(updateClock, 1000);
@@ -398,7 +378,7 @@ async function initializeChat() {
  else await createNewChat();
 }
 
-async function login() {
+async async function login() {
  const password = $("password").value;
  if (!password) {
   $("loginStatus").textContent = "Enter your password.";
@@ -492,7 +472,18 @@ async function logout() {
  $("loginStatus").textContent = "Logged out.";
 }
 
+function openAdvancedDashboard() {
+ $("advancedDashboard").classList.remove("hidden");
+ $("chat").classList.remove("active");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function closeAdvancedDashboard() {
+ $("advancedDashboard").classList.add("hidden");
+ $("chat").classList.add("active");
+}
 function showTab(id) {
+ if (id === "chat") { closeAdvancedDashboard(); return; }
+ openAdvancedDashboard();
  if (id !== "media") stopVisionCamera();
  document.querySelectorAll(".section").forEach(section => section.classList.remove("active"));
  const target = $(id);
@@ -523,6 +514,26 @@ function getBrowserSearchLocation() {
    {enableHighAccuracy:false,timeout:4500,maximumAge:600000}
   );
  });
+}
+
+async function getDashboardLocation() {
+ const status = $("locationStatus");
+ if (!navigator.geolocation) { status.textContent = "This browser does not support location."; return null; }
+ status.textContent = "Requesting location permission...";
+ return new Promise(resolve => navigator.geolocation.getCurrentPosition(
+  position => {
+   const location = {latitude:position.coords.latitude,longitude:position.coords.longitude};
+   status.textContent = "Location ready • accuracy about " + Math.round(position.coords.accuracy) + " m";
+   window.jarvisCurrentLocation = location;
+   resolve(location);
+  },
+  error => {
+   const messages = {1:"Location permission denied. Allow location for this site in browser settings.",2:"Location unavailable. Check GPS and internet.",3:"Location request timed out. Try again outdoors."};
+   status.textContent = messages[error.code] || "Could not get location.";
+   resolve(null);
+  },
+  {enableHighAccuracy:true,timeout:12000,maximumAge:60000}
+ ));
 }
 
 function quickCommand(command) {
@@ -559,7 +570,7 @@ async function sendMessage() {
 
  try {
   if (shouldUseWebSearch(message)) {
-   const location = /\bnear\s+me\b/i.test(message) ? await getBrowserSearchLocation() : null;
+   const location = /\bnear\s+me\b/i.test(message) ? (window.jarvisCurrentLocation || await getDashboardLocation()) : null;
    const data = await api("/api/search", {
     method:"POST",
     body:JSON.stringify({query:message,location})
