@@ -459,13 +459,20 @@ export function normalizeTaskPlan(raw) {
     if (first >= 0 && last > first) parsed = JSON.parse(source.slice(first, last + 1));
   } catch {}
   const allowed = new Set(["chat", "search", "open_app", "map", "directions"]);
-  const steps = Array.isArray(parsed?.steps) ? parsed.steps.slice(0, 5).map((step, index) => {
-    const action = String(step?.action || "").toLowerCase();
-    const command = typeof step?.command === "string" ? step.command.trim().slice(0, 500) : "";
-    if (!allowed.has(action) || !command) return null;
-    if (/\b(?:send|submit|purchase|buy|pay|transfer|delete|remove|call|dial|message|text|post|publish|book|order|install|uninstall|change password|turn off security)\b/i.test(command)) return null;
-    return { id:index + 1, action, title:typeof step?.title === "string" ? step.title.trim().slice(0, 100) : "Step " + (index + 1), command };
-  }).filter(Boolean) : [];
+  const unsafeCommand = /\b(?:send|submit|purchase|buy|pay|transfer|withdraw|deposit|delete|remove|erase|call|dial|message|text|reply|forward|share|upload|post|publish|book|order|install|uninstall|subscribe|unsubscribe|change password|change account|turn off security|disable security|grant permission)\b/i;
+  const steps = Array.isArray(parsed?.steps) ? parsed.steps
+    .filter(step => {
+      const action = String(step?.action || "").toLowerCase();
+      const command = typeof step?.command === "string" ? step.command.trim() : "";
+      return allowed.has(action) && command && !unsafeCommand.test(command);
+    })
+    .slice(0, 5)
+    .map((step, index) => ({
+      id:index + 1,
+      action:String(step.action).toLowerCase(),
+      title:typeof step.title === "string" && step.title.trim() ? step.title.trim().slice(0, 100) : "Step " + (index + 1),
+      command:step.command.trim().slice(0, 500)
+    })) : [];
   return { goal:typeof parsed?.goal === "string" ? parsed.goal.trim().slice(0, 240) : "", steps, requires_approval:true, status:steps.length ? "ready_for_approval" : "needs_clarification" };
 }
 
@@ -474,7 +481,7 @@ async function handleTaskPlan(request, env) {
   const goal = String(body.goal || "").trim();
   if (!goal) return json({error:"Task goal is required."},400,request);
   if (goal.length > 1200) return json({error:"Task goal is too long (maximum 1200 characters)."},413,request);
-  if (/\b(?:send|submit|purchase|buy|pay|transfer|delete|remove|call|dial|message|text|post|publish|book|order|install|uninstall)\b/i.test(goal)) {
+  if (/\b(?:send|submit|purchase|buy|pay|transfer|withdraw|deposit|delete|remove|erase|call|dial|message|text|reply|forward|share|upload|post|publish|book|order|install|uninstall|subscribe|unsubscribe|change password|change account|turn off security|disable security|grant permission)\b/i.test(goal)) {
     return json({error:"This planner only prepares safe information and navigation steps. Calls, messages, payments, purchases, bookings and destructive actions must be handled separately with explicit confirmation."},400,request);
   }
   try {
