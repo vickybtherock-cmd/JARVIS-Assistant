@@ -277,6 +277,23 @@ export function normalizeNewThreadTitle(value) {
   return (normalizeThreadTitle(value) || "New Chat").slice(0, 80);
 }
 
+export function normalizeMemoryCategory(value) {
+  if (typeof value !== "string") return "general";
+  const category = value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  return (category || "general").slice(0, 50);
+}
+
+export function normalizeThreadId(value) {
+  if (typeof value !== "string") return null;
+  const id = value.trim();
+  return id && id.length <= 128 && !/[\u0000-\u001f\u007f]/.test(id) ? id : null;
+}
+
+export function normalizeMemoryId(value) {
+  const id = String(value ?? "").trim();
+  return /^[1-9]\d{0,15}$/.test(id) ? id : null;
+}
+
 export function normalizeThreadTitle(value) {
   const cleaned = String(value || "")
     .replace(/^(?:hey\s+)?jarvis[\s,:.-]*/i, "")
@@ -1405,22 +1422,25 @@ const rpID = new URL(expectedOrigin).hostname;
       // RENAME CHAT
       if (path === "/api/threads" && method === "PATCH") {
         const body = await readBody(request);
-        if (!
-body.thread_id) return json({ error: "thread_id required" }, 400, request);
+        const threadId = normalizeThreadId(body.thread_id);
+        if (!threadId) return json({ error: "A valid thread_id is required." }, 400, request);
+        if (threadId === "legacy-owner") return json({ error: "Legacy archive title is protected." }, 403, request);
 
-        await env.DB.prepare(
+        const title = normalizeNewThreadTitle(body.title);
+        const updated = await env.DB.prepare(
           "UPDATE jarvis_threads SET title = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
-        ).bind(String(body.title || "New Chat").slice(0, 100), body.thread_id).run();
+        ).bind(title, threadId).run();
 
-        return json({ success: true }, 200, request);
+        if (!updated.meta?.changes) return json({ error: "Chat not found." }, 404, request);
+        return json({ success: true, title }, 200, request);
       }
 
       // DELETE CHAT
       if (path === "/api/threads" && method === "DELETE") {
         const body = await readBody(request);
-        const id = body.thread_id || url.searchParams.get("thread_id");
+        const id = normalizeThreadId(body.thread_id || url.searchParams.get("thread_id"));
 
-        if (!id) return json({ error: "thread_id required" }, 400, request);
+        if (!id) return json({ error: "A valid thread_id is required." }, 400, request);
         if (id === "legacy-owner") {
           return json({ error: "Legacy archive is protected" }, 403, request);
         }
@@ -1468,15 +1488,19 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
 
         await env.DB.prepare(
           "INSERT INTO memories (content, category) VALUES (?, ?)"
-        ).bind(content, String(body.category || "general").slice(0, 50)).run();
+        ).bind(content, normalizeMemoryCategory(body.category)).run();
 
         return json({ success: true, saved: true, duplicate: false }, 200, request);
       }
 
       if (path.startsWith("/api/memories/") && method === "DELETE") {
-        const id = path.split("/").pop();
-        await env.DB.prepare("DELETE FROM memories WHERE id = ?").bind(id).run();
-        return json({ success: true }, 200, request);
+        const rawId = path.slice("/api/memories/".length);
+        const id = normalizeMemoryId(rawId);
+        if (!id || rawId.includes("/")) {
+          return json({ error: "A valid memory ID is required." }, 400, request);
+        }
+        const deleted = await env.DB.prepare("DELETE FROM memories WHERE id = ?").bind(id).run();
+        return json({ success: true, deleted: Boolean(deleted.meta?.changes) }, 200, request);
       }
 
       // SAFE MULTI-STEP TASK PLANNER (plan only; client requires approval before execution).
