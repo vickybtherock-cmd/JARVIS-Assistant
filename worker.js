@@ -157,6 +157,12 @@ async function hashToken(token, secret) {
   return bytesToBase64url(new Uint8Array(signature));
 }
 
+export function isSessionExpired(expiresAt, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const expiry = Number(expiresAt);
+  const now = Number(nowSeconds);
+  return !Number.isFinite(expiry) || !Number.isFinite(now) || expiry <= now;
+}
+
 async function authenticate(request, env) {
   const token = getCookie(request, "jarvis_session");
   if (!token || !env.JARVIS_SESSION_SECRET) return null;
@@ -167,7 +173,7 @@ async function authenticate(request, env) {
     "SELECT id, expires_at FROM sessions WHERE token_hash = ?"
   ).bind(tokenHash).first();
 
-  if (!session || Number(session.expires_at) < Math.floor(Date.now() / 1000)) {
+  if (!session || isSessionExpired(session.expires_at)) {
     return null;
   }
 
@@ -175,6 +181,10 @@ async function authenticate(request, env) {
 }
 
 async function createSession(env) {
+  // Opportunistically prune expired sessions so the table does not grow forever.
+  await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?")
+    .bind(Math.floor(Date.now() / 1000)).run();
+
   const token = `${crypto.randomUUID()}${crypto.randomUUID()}`;
   const tokenHash = await hashToken(token, env.JARVIS_SESSION_SECRET);
   const expires = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
