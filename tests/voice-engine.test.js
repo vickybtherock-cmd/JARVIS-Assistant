@@ -47,9 +47,9 @@ test("long speech is split into readable, ordered chunks under the configured li
   const chunks = engine.splitSpeechText(source, 90);
   assert.ok(chunks.length > 1);
   assert.ok(chunks.every(chunk => chunk.length <= 90));
-  assert.match(chunks[0], /^First sentence\\./);
+  assert.match(chunks[0], /^First sentence\./);
   assert.match(chunks.at(-1), /Final sentence!$/);
-  assert.equal(chunks.join(" ").replace(/\\s+/g, " ").trim(), source.replace(/\\s+/g, " ").trim());
+  assert.equal(chunks.join(" ").replace(/\s+/g, " ").trim(), source.replace(/\s+/g, " ").trim());
 });
 
 test("speech chunking handles empty text and a single short sentence", () => {
