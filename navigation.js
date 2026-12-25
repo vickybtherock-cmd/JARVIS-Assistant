@@ -72,7 +72,9 @@
     $("navGpsAccuracy").textContent="GPS ±"+Math.round(p.accuracy_m||0)+" m";
     if(state.follow) state.map.setView(point,Math.max(state.map.getZoom(),16),{animate:true});
     updateGoogleMapsLink();
-    if(state.destination && state.route) {
+    if(state.destination && !state.route) {
+      try { await routeTo(state.destination); } catch(error) { status(error.message); }
+    } else if(state.destination && state.route) {
       updateManeuver(p);
       const routePoints=state.route.getLatLngs().flat();
       let nearest=Infinity;
