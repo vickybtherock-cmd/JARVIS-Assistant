@@ -206,17 +206,18 @@ async function saveChallenge(env, challenge, purpose) {
 }
 
 async function consumeChallenge(env, purpose) {
+  // Consume in one SQLite statement so concurrent requests cannot reuse a challenge.
   const row = await env.DB.prepare(
-    "SELECT id, challenge FROM webauthn_challenges WHERE purpose = ? AND expires_at >= ? ORDER BY id DESC LIMIT 1"
+    `DELETE FROM webauthn_challenges
+     WHERE id = (
+       SELECT id FROM webauthn_challenges
+       WHERE purpose = ? AND expires_at >= ?
+       ORDER BY id DESC LIMIT 1
+     )
+     RETURNING challenge`
   ).bind(purpose, Math.floor(Date.now() / 1000)).first();
 
-  if (!row) return null;
-
-  await env.DB.prepare(
-    "DELETE FROM webauthn_challenges WHERE id = ?"
-  ).bind(row.id).run();
-
-  return row.challenge;
+  return row?.challenge || null;
 }
 
 async function getThreads(env) {
