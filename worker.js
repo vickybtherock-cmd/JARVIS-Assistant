@@ -1081,8 +1081,28 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
           }
 
           if (!answer) {
+            const describeVisionPayload = (value) => {
+              if (value === null) return { type: "null" };
+              if (Array.isArray(value)) return { type: "array", length: value.length };
+              if (typeof value === "string") return { type: "string", length: value.length, preview: value.slice(0, 160) };
+              if (typeof value !== "object") return { type: typeof value, value: String(value).slice(0, 80) };
+              return {
+                type: "object",
+                keys: Object.keys(value).slice(0, 30),
+                fields: Object.fromEntries(Object.entries(value).slice(0, 20).map(([key, field]) => [
+                  key,
+                  field === null ? "null" :
+                    Array.isArray(field) ? "array" :
+                    typeof field === "object" ? "object" :
+                    typeof field === "string" ? "string" : typeof field
+                ]))
+              };
+            };
             console.error("Vision query and caption tasks returned no usable text.", {
-              queryKeys: result && typeof result === "object" ? Object.keys(result) : []
+              queryPayload: describeVisionPayload(result),
+              queryNestedResult: describeVisionPayload(result?.result),
+              captionPayload: describeVisionPayload(captionResult),
+              captionNestedResult: describeVisionPayload(captionResult?.result)
             });
             return json({
               error: "Vision AI ne image ka jawab nahi diya. Image ko JPG/PNG mein dobara try karein ya thodi der baad scan karein."
