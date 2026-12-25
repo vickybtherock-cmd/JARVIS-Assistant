@@ -11,6 +11,11 @@ import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.text.InputType
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
@@ -24,11 +29,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var senderAllowlist: EditText
     private lateinit var autoReplyText: EditText
     private var tts: TextToSpeech? = null
+    private val network = Executors.newSingleThreadExecutor()
+    private val apiBase = "https://jarvis-assistant-test.vickybtherock.workers.dev"
+    @Volatile private var sessionCookie: String? = null
+    private var threadId: String = ""
     private val prefs by lazy { getSharedPreferences("jarvis_device", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
+        threadId = prefs.getString("ai_thread_id", "").orEmpty()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -89,11 +99,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 say("Saved ${names.size} allowed contacts and reply text.")
             }
         }
+        val aiPassword = EditText(this).apply {
+            hint = "JARVIS account password (not saved)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFF8AAABD.toInt())
+        }
+        val connectAi = Button(this).apply {
+            text = "CONNECT TO JARVIS AI"
+            setOnClickListener { connectToAi(aiPassword.text.toString()) }
+        }
+        val aiPrompt = EditText(this).apply {
+            hint = "Ask JARVIS anything..."
+            minLines = 2
+            setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFF8AAABD.toInt())
+        }
+        val sendAi = Button(this).apply {
+            text = "SEND TO JARVIS AI"
+            setOnClickListener { sendToAi(aiPrompt.text.toString()) }
+        }
         val web = Button(this).apply {
-            text = "OPEN JARVIS AI"
-            setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://jarvis-assistant-test.vickybtherock.workers.dev"))) }
+            text = "OPEN JARVIS WEB DASHBOARD"
+            setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apiBase))) }
         }
         root.addView(title); root.addView(status); root.addView(listen)
+        root.addView(aiPassword); root.addView(connectAi); root.addView(aiPrompt); root.addView(sendAi)
         root.addView(notifications); root.addView(announce); root.addView(autoReply)
         root.addView(senderAllowlist); root.addView(autoReplyText); root.addView(saveAllowlist); root.addView(web)
         setContentView(root)
@@ -102,7 +131,73 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onInit(code: Int) {
-        if (code == TextToSpeech.SUCCESS) tts?.language = Locale("en", "IN")
+        if (code == TextToSpeech.SUCCESS) {
+            val result = tts?.setLanguage(Locale("en", "IN"))
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.language = Locale.US
+            }
+        }
+    }
+
+    private fun requestJson(path: String, payload: JSONObject, cookie: String? = null): Pair<JSONObject, String?> {
+        val connection = (URL(apiBase + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15000
+            readTimeout = 30000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
+        }
+        try {
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val response = if (responseText.isBlank()) JSONObject() else JSONObject(responseText)
+            if (code !in 200..299) throw IllegalStateException(response.optString("error", "JARVIS request failed ($code)"))
+            return response to connection.getHeaderField("Set-Cookie")?.substringBefore(";")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun connectToAi(password: String) {
+        if (password.isBlank()) { say("Enter your JARVIS password first."); return }
+        status.text = "Connecting securely to JARVIS AI..."
+        network.execute {
+            try {
+                val (response, cookie) = requestJson("/api/login", JSONObject().put("password", password))
+                if (!response.optBoolean("authenticated") || cookie.isNullOrBlank()) {
+                    throw IllegalStateException("JARVIS did not return an authenticated session.")
+                }
+                sessionCookie = cookie
+                runOnUiThread { say("JARVIS AI connected. Ask me anything.") }
+            } catch (error: Exception) {
+                runOnUiThread { say("AI connection failed: ${error.message ?: "network error"}") }
+            }
+        }
+    }
+
+    private fun sendToAi(rawMessage: String) {
+        val message = rawMessage.trim()
+        val cookie = sessionCookie
+        if (message.isBlank()) { say("Type a message first."); return }
+        if (cookie.isNullOrBlank()) { say("Connect to JARVIS AI first. Your password is not saved."); return }
+        status.text = "JARVIS AI is thinking..."
+        network.execute {
+            try {
+                val payload = JSONObject().put("message", message)
+                if (threadId.isNotBlank()) payload.put("thread_id", threadId)
+                val (response, _) = requestJson("/api/chat", payload, cookie)
+                val reply = response.optString("reply", "JARVIS returned an empty response.")
+                threadId = response.optString("thread_id", threadId)
+                getSharedPreferences("jarvis_device", MODE_PRIVATE).edit().putString("ai_thread_id", threadId).apply()
+                runOnUiThread { say(reply) }
+            } catch (error: Exception) {
+                sessionCookie = null
+                runOnUiThread { say("JARVIS AI request failed: ${error.message ?: "network error"}. Reconnect if your session expired.") }
+            }
+        }
     }
 
     private fun listenOnce() {
@@ -189,6 +284,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        network.shutdownNow()
         tts?.stop(); tts?.shutdown(); super.onDestroy()
     }
 }
