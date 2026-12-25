@@ -450,6 +450,47 @@ ${memoryText}`;
 }
 
 
+
+export function normalizeTaskPlan(raw) {
+  let parsed = null;
+  try {
+    const source = String(raw || "");
+    const first = source.indexOf("{"), last = source.lastIndexOf("}");
+    if (first >= 0 && last > first) parsed = JSON.parse(source.slice(first, last + 1));
+  } catch {}
+  const allowed = new Set(["chat", "search", "open_app", "map", "directions"]);
+  const steps = Array.isArray(parsed?.steps) ? parsed.steps.slice(0, 5).map((step, index) => {
+    const action = String(step?.action || "").toLowerCase();
+    const command = typeof step?.command === "string" ? step.command.trim().slice(0, 500) : "";
+    if (!allowed.has(action) || !command) return null;
+    if (/\b(?:send|submit|purchase|buy|pay|transfer|delete|remove|call|dial|message|text|post|publish|book|order|install|uninstall|change password|turn off security)\b/i.test(command)) return null;
+    return { id:index + 1, action, title:typeof step?.title === "string" ? step.title.trim().slice(0, 100) : "Step " + (index + 1), command };
+  }).filter(Boolean) : [];
+  return { goal:typeof parsed?.goal === "string" ? parsed.goal.trim().slice(0, 240) : "", steps, requires_approval:true, status:steps.length ? "ready_for_approval" : "needs_clarification" };
+}
+
+async function handleTaskPlan(request, env) {
+  const body = await readBody(request);
+  const goal = String(body.goal || "").trim();
+  if (!goal) return json({error:"Task goal is required."},400,request);
+  if (goal.length > 1200) return json({error:"Task goal is too long (maximum 1200 characters)."},413,request);
+  if (/\b(?:send|submit|purchase|buy|pay|transfer|delete|remove|call|dial|message|text|post|publish|book|order|install|uninstall)\b/i.test(goal)) {
+    return json({error:"This planner only prepares safe information and navigation steps. Calls, messages, payments, purchases, bookings and destructive actions must be handled separately with explicit confirmation."},400,request);
+  }
+  try {
+    const raw = await runAI(env, [
+      {role:"system",content:"You are JARVIS task planner. Convert the user's goal into at most 5 small, ordered, executable commands. Return ONLY valid JSON: {\"goal\":\"...\",\"steps\":[{\"action\":\"chat|search|open_app|map|directions\",\"title\":\"short title\",\"command\":\"a direct command JARVIS understands\"}]}. Only use these actions: chat for ordinary questions, search for live/current web research, open_app for opening a supported app, map for map lookup, directions for navigation. Never plan calls, messages, sending, posting, purchases, payments, transfers, bookings, account changes, installing/uninstalling, deleting, or other irreversible actions. Do not invent app capabilities. If goal is unclear, return empty steps. Commands must be concise and standalone. Max 5 steps."},
+      {role:"user",content:goal}
+    ]);
+    const plan = normalizeTaskPlan(raw);
+    if (!plan.steps.length) return json({error:"I could not create a safe, clear task plan. Please make the goal more specific.",plan},422,request);
+    return json({plan},200,request);
+  } catch(error) {
+    console.error("Task planner failed:",error);
+    return json({error:"Task planning service is temporarily unavailable."},503,request);
+  }
+}
+
 function decodeXml(value) {
   return String(value || "")
     .replace(/^<!\[CDATA\[|\]\]>$/g, "")
@@ -1301,6 +1342,11 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         const id = path.split("/").pop();
         await env.DB.prepare("DELETE FROM memories WHERE id = ?").bind(id).run();
         return json({ success: true }, 200, request);
+      }
+
+      // SAFE MULTI-STEP TASK PLANNER (plan only; client requires approval before execution).
+      if (path === "/api/plan" && method === "POST") {
+        return await handleTaskPlan(request, env);
       }
 
       // AI CHAT
