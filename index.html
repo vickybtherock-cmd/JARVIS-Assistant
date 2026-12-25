@@ -941,30 +941,36 @@ async function sendMessage() {
   } else {
    if (!currentThreadId) await createNewChat();
 
+   const chatRequestId = threadLoadRequestId;
+   const chatThreadId = currentThreadId;
+   const hadMessages = currentThreadHasMessages;
    const data = await api("/api/chat", {
     method:"POST",
     body:JSON.stringify({
      message,
-     thread_id:currentThreadId
+     thread_id:chatThreadId
     })
    });
+   if (chatRequestId !== threadLoadRequestId) return {ok:true,stale:true};
 
    if (data.thread_id) {
     currentThreadId = data.thread_id;
     localStorage.setItem("jarvis_current_thread", currentThreadId);
    }
 
-   if (!currentThreadHasMessages) {
+   if (!hadMessages) {
     await api("/api/threads", {
      method:"PATCH",
      body:JSON.stringify({
-      thread_id:currentThreadId,
+      thread_id:chatThreadId,
       title:message.slice(0,60)
      })
     });
+    if (chatRequestId !== threadLoadRequestId) return {ok:true,stale:true};
    }
 
-   const history = await api("/api/history?thread_id=" + encodeURIComponent(currentThreadId));
+   const history = await api("/api/history?thread_id=" + encodeURIComponent(chatThreadId));
+   if (chatRequestId !== threadLoadRequestId) return {ok:true,stale:true};
    conversationMessages = history.messages || [];
    currentThreadHasMessages = true;
    renderConversation();
