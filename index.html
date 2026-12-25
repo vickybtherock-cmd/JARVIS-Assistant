@@ -1106,6 +1106,7 @@ async function analyzeVisionImage(image) {
   const approximation = data.approximation || data.answer || "No visual description returned.";
   const printedText = data.printedText || "No readable label text returned.";
   const structured = formatStructuredLabel(data.structuredLabel);
+  const hasLabel = data.hasLabel === true;
   const codes = await decodeProductCodes(image);
   const codeReport = codes.status === "decoded"
    ? codes.values.map((code, index) => (index + 1) + ". " + code.format + ": " + code.value).join("\n")
@@ -1114,24 +1115,15 @@ async function analyzeVisionImage(image) {
     : codes.status === "failed"
      ? "Could not decode codes: " + (codes.error || "unknown error")
      : "No QR code or supported barcode detected in this image.";
-  const report = [
-   "APPROXIMATE VISUAL ANALYSIS",
-   approximation,
-   "",
-   "STRUCTURED PRODUCT LABEL",
-   structured,
-   "",
-   "PRINTED LABEL TEXT (FOCUSED READ)",
-   printedText,
-   "",
-   "QR / BARCODE",
-   codeReport,
-   "",
-   "NOTE: AI fields are not verified OCR. Confirm important details on the physical pack."
-  ].join("\n");
+  const sections = ["VISUAL ANALYSIS", approximation];
+  if (hasLabel) sections.push("", "VISIBLE LABEL / STICKER / NAMEPLATE", structured, "", "PRINTED LABEL TEXT (AI READ — VERIFY IMPORTANT DETAILS)", printedText);
+  if (codes.status === "decoded") sections.push("", "QR / BARCODE", codeReport);
+  if (hasLabel) sections.push("", "NOTE: Label text is AI-read, not verified OCR. Unclear fields may be wrong.");
+  sections.push("", "MEASUREMENT NOTE: Exact real-world height, width, weight, or distance cannot be reliably measured from one ordinary photo without a known scale or depth data.");
+  const report = sections.join("\n");
   $("visionResult").textContent = report;
-  $("visionStatus").textContent = "VISION ANALYSIS COMPLETE • STRUCTURED LABEL MODE";
-  lastSpoken = cleanSpeech("Approximate analysis. " + approximation + ". Product label. " + structured + ". QR and barcode. " + codeReport);
+  $("visionStatus").textContent = hasLabel ? "VISION ANALYSIS COMPLETE • LABEL DETECTED" : "VISION ANALYSIS COMPLETE • GENERAL SCENE";
+  lastSpoken = cleanSpeech("Visual analysis. " + approximation + (hasLabel ? ". Visible label. " + structured + ". " + printedText : "") + (codes.status === "decoded" ? ". Barcode. " + codeReport : ""));
   if (lastSpoken) speak(lastSpoken);
  } catch (error) {
   $("visionResult").textContent = "VISION ERROR: " + error.message;
