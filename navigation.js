@@ -10,7 +10,7 @@
   function ensureMap() {
     if(state.map) { setTimeout(()=>state.map.invalidateSize(),120); return; }
     if(!window.L) { status("Map library could not load. Check internet and reload."); return; }
-    state.map=L.map("jarvisLiveMap",{zoomControl:true}).setView([12.9716,77.5946],12);
+    state.map=L.map("jarvisLiveMap",{zoomControl:true,rotate:true,rotateControl:true,touchRotate:true,bearing:0,pitch:0}).setView([12.9716,77.5946],12);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(state.map);
     state.marker=L.marker([12.9716,77.5946],{icon:L.divIcon({className:"jarvis-position-icon",html:'<div class="nav-arrow">▲</div>',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(state.map);
     state.accuracy=L.circle([12.9716,77.5946],{radius:35,color:"#36d9ff",weight:1,fillOpacity:.08}).addTo(state.map);
@@ -158,7 +158,11 @@
     state.heading=heading;
     const arrow=document.querySelector("#jarvisLiveMap .nav-arrow");
     if(arrow) arrow.style.transform="rotate("+heading+"deg)";
-    $("navHeading").textContent="HEADING "+Math.round(heading)+"°";
+    if(state.map && typeof state.map.setBearing==="function") {
+      state.map.setBearing(-heading,{animate:true,duration:0.35});
+      state.map.setPitch(24);
+    }
+    $("navHeading").textContent="HEADING "+Math.round(heading)+"° • HEADING-UP";
   }
   function enableCompass() {
     const request=window.DeviceOrientationEvent?.requestPermission;
