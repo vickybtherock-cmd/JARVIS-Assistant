@@ -118,9 +118,13 @@
       else { state.destination=destination; state.map.setView(coords(destination),14); status("Destination found. Waiting for GPS to calculate route."); }
     } catch(error) { status(error.message); }
   }
+  function refreshMap() {
+    ensureMap();
+    setTimeout(()=>{if(state.map) state.map.invalidateSize();},120);
+  }
   function showNavigation() {
     if(typeof window.showTab==="function") window.showTab("navigation");
-    setTimeout(()=>{ensureMap(); if(state.map) state.map.invalidateSize();},100);
+    refreshMap();
   }
   function stop() {
     if(state.watchId!==null) navigator.geolocation.clearWatch(state.watchId);
@@ -160,6 +164,6 @@
     $("navTraffic").addEventListener("click",openTrafficNavigation);
     $("navDestination").addEventListener("keydown",event=>{if(event.key==="Enter") startDestination($("navDestination").value);});
   }
-  window.JarvisNavigation={init,startDestination,showNavigation,stop};
+  window.JarvisNavigation={init,startDestination,showNavigation,refreshMap,stop};
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
 })();
