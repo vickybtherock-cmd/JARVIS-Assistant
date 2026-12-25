@@ -45,5 +45,50 @@
     return "English voice is not installed. Using available device voice: " + selected.name + ".";
   }
 
-  root.JarvisVoiceEngine = Object.freeze({ chooseVoice, describeVoice });
+  function splitSpeechText(value, maxLength = 180) {
+    const limit = Math.max(40, Math.min(500, Number(maxLength) || 180));
+    const source = String(value || "").replace(/\\s+/g, " ").trim();
+    if (!source) return [];
+
+    const sentences = source.match(/[^.!?。！？]+[.!?。！？]*/g) || [source];
+    const chunks = [];
+    let current = "";
+
+    function appendWords(sentence) {
+      const words = sentence.split(/\\s+/).filter(Boolean);
+      let part = "";
+      for (const word of words) {
+        const candidate = part ? part + " " + word : word;
+        if (candidate.length > limit && part) {
+          chunks.push(part);
+          part = word;
+        } else {
+          part = candidate;
+        }
+      }
+      return part;
+    }
+
+    for (const sentence of sentences) {
+      const clean = sentence.trim();
+      if (!clean) continue;
+      if (clean.length > limit) {
+        if (current) { chunks.push(current); current = ""; }
+        const remainder = appendWords(clean);
+        if (remainder) current = remainder;
+        continue;
+      }
+      const candidate = current ? current + " " + clean : clean;
+      if (candidate.length > limit && current) {
+        chunks.push(current);
+        current = clean;
+      } else {
+        current = candidate;
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks;
+  }
+
+  root.JarvisVoiceEngine = Object.freeze({ chooseVoice, describeVoice, splitSpeechText });
 })(typeof window !== "undefined" ? window : globalThis);
