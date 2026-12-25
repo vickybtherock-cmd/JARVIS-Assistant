@@ -79,6 +79,27 @@ footer{letter-spacing:2px}
 #dashboardHint{margin-top:10px}
 @media(max-width:420px){.quick-actions button{min-width:100%}}
 .simple-chat .simple-command{max-width:760px;margin:12px auto}.simple-chat #reply{min-height:130px;max-height:48vh;overflow:auto}.simple-chat #command{font-size:17px;padding:16px}.simple-chat #mainOrb{margin-top:24px}#advancedDashboard{animation:fadeIn .22s ease}@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Compact mobile command center */
+header{padding:8px 12px;margin:5px 0 12px}
+header h1{font-size:clamp(22px,5vw,30px);margin:7px 0;letter-spacing:5px}
+header .sub{font-size:10px}
+header #clock{font-size:12px;margin:4px 0}
+.simple-chat #mainOrb{width:112px;height:112px;margin:14px auto}
+.simple-chat #mainOrb .core{width:52px;height:52px}
+.simple-chat .simple-command{padding:12px;margin:10px auto}
+.simple-chat #reply{display:flex;flex-direction:column;gap:10px;min-height:110px;padding:10px}
+.chat-bubble{max-width:92%;padding:11px 13px;border:1px solid #1d617d;border-radius:13px;background:#082033;color:#e5f8ff;line-height:1.55;overflow-wrap:anywhere}
+.user-bubble{align-self:flex-end;border-color:#2585a8;background:#07334a}
+.jarvis-bubble{align-self:flex-start;background:#071a29}
+.chat-label{font-size:9px;letter-spacing:1.5px;color:#72dff5;font-weight:700;margin-bottom:5px}
+.chat-content{white-space:pre-wrap}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.nav button{width:100%;min-width:0;margin:0;padding:11px 5px;font-size:10px}
+.quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.quick-actions button{min-width:0;width:100%;margin:0}
+@media(max-width:360px){.nav button{font-size:9px;padding:9px 2px}.simple-chat #command{font-size:15px}}
+
 </style>
 </head>
 
@@ -330,10 +351,25 @@ updateClock();
 setInterval(updateClock, 1000);
 
 function renderConversation() {
- $("reply").textContent = conversationMessages.map(m =>
-  (m.role === "user" ? "YOU" : "JARVIS") + ":\n" + m.content
- ).join("\n\n") || "Hello! I am JARVIS. How may I help you?";
- $("reply").scrollTop = $("reply").scrollHeight;
+ const reply = $("reply");
+ reply.replaceChildren();
+ if (!conversationMessages.length) {
+  reply.textContent = "Hello! I am JARVIS. How may I help you?";
+ } else {
+  conversationMessages.forEach(message => {
+   const bubble = document.createElement("div");
+   bubble.className = "chat-bubble " + (message.role === "user" ? "user-bubble" : "jarvis-bubble");
+   const label = document.createElement("div");
+   label.className = "chat-label";
+   label.textContent = message.role === "user" ? "YOU" : "J.A.R.V.I.S.";
+   const content = document.createElement("div");
+   content.className = "chat-content";
+   content.textContent = message.content;
+   bubble.append(label, content);
+   reply.appendChild(bubble);
+  });
+ }
+ reply.scrollTop = reply.scrollHeight;
 }
 
 async function createNewChat() {
