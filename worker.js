@@ -580,7 +580,15 @@ export function parseRssSearchResults(xml, sourceLabel = "Bing Web", maxResults 
   for (const item of rssFeedEntries(xml)) {
     const title = decodeXml(rssTag(item, "title"));
     let rawUrl = decodeXml(rssTag(item, "link"));
-    if (!rawUrl) rawUrl = decodeXml(item.match(/<(?:[\w.-]+:)?link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1] || "");
+    if (!rawUrl) {
+      // Prefer Atom alternate article URLs over self or enclosure links.
+      const atomLinks = String(item || "").match(/<(?:[\w.-]+:)?link\b[^>]*\/?>/gi) || [];
+      const hrefOf = (tag) => tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1] || "";
+      const preferredLink = atomLinks.find(tag => /\brel\s*=\s*["']alternate["']/i.test(tag)) ||
+        atomLinks.find(tag => !/\brel\s*=\s*["'](?:self|enclosure|related)["']/i.test(tag)) ||
+        atomLinks.find(tag => hrefOf(tag));
+      rawUrl = decodeXml(hrefOf(preferredLink));
+    }
     let url = rawUrl;
     try {
       const parsed = new URL(rawUrl);
