@@ -719,7 +719,7 @@ async function sendMessage() {
 
    if (data.results?.length) {
     const heading = document.createElement("h3");
-    heading.textContent = "VERIFIED SEARCH RESULTS • " + data.results.length;
+    heading.textContent = "LIVE SEARCH RESULTS • " + data.results.length;
     reply.appendChild(heading);
 
     data.results.forEach((item, index) => {
