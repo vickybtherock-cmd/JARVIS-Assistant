@@ -558,6 +558,15 @@ $("command").addEventListener("keydown", event => {
  }
 });
 
+function getIndiaTimeReply(message) {
+ const asksForIndiaTime = /^(?:(?:hey\s+)?jarvis[,\s]*)?(?:(?:what(?:'s|\s+is)?\s+)?(?:the\s+)?time(?:\s+now)?|current\s+time|time\s+now|abhi\s+kitne\s+baje|abhi\s+ka\s+time|samay\s+(?:kya|batao)|waqt\s+(?:kya|batao)|india\s+time|time\s+in\s+india|bharat\s+mein\s+kitne\s+baje)[?.!\s]*$/i.test(message);
+ if (!asksForIndiaTime) return null;
+ const now = new Date();
+ const time = new Intl.DateTimeFormat("en-IN", {timeZone:"Asia/Kolkata",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true}).format(now);
+ const date = new Intl.DateTimeFormat("en-IN", {timeZone:"Asia/Kolkata",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now);
+ return "India mein abhi " + time + " baj rahe hain. Aaj " + date + " hai (IST).";
+}
+
 async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
@@ -568,8 +577,14 @@ async function sendMessage() {
  $("status").textContent = "PROCESSING...";
 
  try {
-  if (shouldUseWebSearch(message)) {
-   const needsLocation = /\bnear\s+me\b|\bnearby\b|\b(?:hotel|resort|restaurant|cafe|hospital|pharmacy|petrol pump|atm|store|shop)\b/i.test(message);\n   const location = needsLocation ? (window.jarvisCurrentLocation || await getDashboardLocation()) : null;
+  const timeReply = getIndiaTimeReply(message);
+  if (timeReply) {
+   $("reply").textContent = timeReply;
+   lastSpoken = timeReply;
+   speak(timeReply);
+  } else if (shouldUseWebSearch(message)) {
+   const needsLocation = /\bnear\s+me\b|\bnearby\b|\b(?:hotel|resort|restaurant|cafe|hospital|pharmacy|petrol pump|atm|store|shop)\b/i.test(message);
+   const location = needsLocation ? (window.jarvisCurrentLocation || await getDashboardLocation()) : null;
    const data = await api("/api/search", {
     method:"POST",
     body:JSON.stringify({query:message,location})
