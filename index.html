@@ -282,6 +282,7 @@ header #clock{font-size:12px;margin:4px 0}
 <footer>J.A.R.V.I.S. PERSONAL AI • VERSION 1.0</footer>
 </main>
 
+<script src="./voice-engine.js"></script>
 <script>
 "use strict";
 
@@ -913,7 +914,7 @@ function speak(value) {
     utterance.voice = selectedVoice;
     utterance.lang = selectedVoice.lang || "en-IN";
   } else {
-    utterance.lang = mode === "hinglish" && /[\\u0900-\\u097F]/.test(text) ? "hi-IN" : "en-IN";
+    utterance.lang = mode === "hinglish" && /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
   }
   utterance.rate = Number($("speechRate")?.value || 1);
   utterance.pitch = Number($("speechPitch")?.value || 1);
