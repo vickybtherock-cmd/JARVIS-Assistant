@@ -49,6 +49,24 @@ export function normalizeVisionLabel(raw) {
   return { fields, status:Object.values(fields).some(Boolean) ? "model_read_needs_verification" : "needs_review", rawText:String(raw || "").slice(0, 4000) };
 }
 
+export function isLikelyProductPackageSubject(answer) {
+  const firstSentence = String(answer || "").trim().split(/[.!?\n]/, 1)[0]
+    .toLowerCase()
+    .replace(/^(?:the image (?:shows|contains)|this image (?:shows|contains)|the main subject is|main subject is|i can see|there (?:is|are)|an image of|image of|a photo of|photo of|a close-up of|close-up of)\s*/, "")
+    .replace(/^(?:a|an|the)\s+/, "")
+    .trim();
+  if (!firstSentence) return false;
+
+  // These subjects must never trigger product-packaging OCR, even if nearby
+  // objects or signs contain text.
+  if (/^(?:building|house|home|apartment|shop|store|office|factory|temple|church|school|bridge|road|street|car|bike|bicycle|motorcycle|scooter|truck|bus|train|aircraft|vehicle|person|man|woman|child|animal|dog|cat|bird|tree|plant|machine|engine|tool|computer|laptop|phone|keyboard|furniture|room|landscape|street scene)\b/.test(firstSentence)) {
+    return false;
+  }
+
+  return /^(?:[a-z0-9-]+\s+){0,3}(?:bottle|jar|packet|pack|package|carton|box|can|tin|pouch|sachet|tube|wrapper|container|bag|labelled product|product pack|product package|soap|shampoo|conditioner|detergent|toothpaste|perfume|cosmetic|food product|snack|beverage|drink|medicine|tablet strip|capsule bottle|oil bottle|milk carton|water bottle)\b/.test(firstSentence);
+}
+
+
 
 function corsHeaders(request) {
   const origin = request.headers.get("Origin") || "";
@@ -1140,40 +1158,50 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
               error: "Vision AI ne image ka jawab nahi diya. Image ko JPG/PNG mein dobara try karein ya thodi der baad scan karein."
             }, 502, request);
           }
-          // Extract visible product-label fields separately from the visual estimate.
+          // Run detailed package OCR only when the visual answer identifies
+          // a product/package as the main subject. Buildings, vehicles, people,
+          // animals, machines and general scenes never enter the label pipeline.
           let printedText = "";
           let structuredLabel = normalizeVisionLabel("");
-          let textReadStatus = "unavailable";
-          try {
-            const textResult = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
-              task: "query",
-              image,
-              question: "Inspect this image ONLY for a product label physically attached to the main subject when the main subject is a product or package. Do NOT classify building/shop signs, road signs, wall text, posters, banners, advertisements, vehicle logos, number plates, or background text as product labels. These may be mentioned briefly in the general visual description, but must not populate product fields. Return ONLY valid JSON with keys label_present (boolean), label_attached_to_main_subject (boolean), label_location_on_subject, label_type, brand, product_name, product_type, variant, net_quantity, mrp, batch_number, manufacturing_date, expiry_date, shelf_life, manufacturer, manufacturer_address, ingredients, other_visible_text. Set both booleans true only for a clearly visible product/package label physically attached to the product/package; otherwise set both false and every text field null. If the subject is a building, vehicle, person, animal, machine, or scene, set both booleans false. Copy only characters visibly printed; preserve exact date formats including month/year such as 08/2026, never add a day or convert format. Never infer values. Only fill ingredients when an Ingredients/Composition heading and its list are visible. Preserve currency symbols and units. If absent, obscured, or uncertain, use null. No markdown or commentary.",
-              reasoning: false,
-              stream: false,
-              max_tokens: 900
-            });
-            const textOutput = textResult?.result ?? textResult;
-            printedText = String(textOutput?.answer || textOutput?.response || textOutput?.description ||
-              textOutput?.caption || textOutput?.text || (typeof textOutput === "string" ? textOutput : "")).trim();
-            structuredLabel = normalizeVisionLabel(printedText);
-            let labelSignal = false;
-            let parsedLabel = null;
+          let textReadStatus = "not_applicable";
+          if (isLikelyProductPackageSubject(answer)) {
             try {
-              const jsonStart = printedText.indexOf("{"), jsonEnd = printedText.lastIndexOf("}");
-              parsedLabel = JSON.parse(printedText.slice(jsonStart, jsonEnd + 1));
-              labelSignal = parsedLabel?.label_present === true;
-            } catch {}
-            const labelType = String(parsedLabel?.label_type || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-            const isProductLabelType = !["sign", "poster", "banner", "advertisement", "billboard", "wall_text", "road_sign"].includes(labelType);
-            structuredLabel.labelPresent = labelSignal && parsedLabel?.label_attached_to_main_subject === true && isProductLabelType;
-            if (!structuredLabel.labelPresent) {
-              structuredLabel.fields = Object.fromEntries(Object.keys(structuredLabel.fields).map(key => [key, null]));
-              printedText = "No clearly confirmed label physically attached to the main subject. Background signs and nearby text are excluded.";
+              const textResult = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+                task: "query",
+                image,
+                question: "Inspect this image ONLY for a product label physically attached to the main product or package. Do NOT classify building/shop signs, road signs, wall text, posters, banners, advertisements, vehicle logos, number plates, machine stickers, or background text as product labels. Return ONLY valid JSON with keys label_present (boolean), label_attached_to_main_subject (boolean), label_location_on_subject, label_type, brand, product_name, product_type, variant, net_quantity, mrp, batch_number, manufacturing_date, expiry_date, shelf_life, manufacturer, manufacturer_address, ingredients, other_visible_text. Set both booleans true only for a clearly visible label attached to the product/package; otherwise set both false and every text field null. Copy only characters visibly printed; preserve exact date formats such as 08/2026. Never infer values. If absent, obscured, or uncertain, use null. No markdown or commentary.",
+                reasoning: false,
+                stream: false,
+                max_tokens: 900
+              });
+              const textOutput = textResult?.result ?? textResult;
+              printedText = String(textOutput?.answer || textOutput?.response || textOutput?.description ||
+                textOutput?.caption || textOutput?.text || (typeof textOutput === "string" ? textOutput : "")).trim();
+              structuredLabel = normalizeVisionLabel(printedText);
+              let parsedLabel = null;
+              try {
+                const jsonStart = printedText.indexOf("{"), jsonEnd = printedText.lastIndexOf("}");
+                if (jsonStart >= 0 && jsonEnd > jsonStart) {
+                  parsedLabel = JSON.parse(printedText.slice(jsonStart, jsonEnd + 1));
+                }
+              } catch {}
+              const labelType = String(parsedLabel?.label_type || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+              const excludedTypes = ["sign", "poster", "banner", "advertisement", "billboard", "wall_text", "road_sign", "vehicle_logo", "number_plate", "machine_sticker"];
+              structuredLabel.labelPresent = parsedLabel?.label_present === true &&
+                parsedLabel?.label_attached_to_main_subject === true &&
+                !excludedTypes.includes(labelType);
+              if (!structuredLabel.labelPresent) {
+                structuredLabel.fields = Object.fromEntries(Object.keys(structuredLabel.fields).map(key => [key, null]));
+                printedText = "";
+              }
+              textReadStatus = structuredLabel.status;
+            } catch (textError) {
+              console.warn("Structured product-label read failed:", String(textError?.message || textError).slice(0, 180));
+              textReadStatus = "failed";
             }
-            textReadStatus = structuredLabel.status;
-          } catch (textError) {
-            console.warn("Structured label pass failed:", String(textError?.message || textError).slice(0, 180));
+          } else {
+            structuredLabel.labelPresent = false;
+            structuredLabel.fields = Object.fromEntries(Object.keys(structuredLabel.fields).map(key => [key, null]));
           }
 
           return json({

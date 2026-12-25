@@ -63,3 +63,14 @@ test("product label type remains eligible for structured reading", () => {
   const isProductLabelType = !["sign", "poster", "banner", "advertisement", "billboard", "wall_text", "road_sign"].includes(labelType);
   assert.equal(isProductLabelType, true);
 });
+
+test("only product/package main subjects are eligible for detailed label reading", async () => {
+  const { isLikelyProductPackageSubject } = await import("../worker.js");
+  assert.equal(isLikelyProductPackageSubject("A Parachute oil bottle with a printed front label."), true);
+  assert.equal(isLikelyProductPackageSubject("A sealed snack packet on a table."), true);
+  assert.equal(isLikelyProductPackageSubject("An image of a shampoo bottle."), true);
+  assert.equal(isLikelyProductPackageSubject("A building with a shop sign and terrace."), false);
+  assert.equal(isLikelyProductPackageSubject("A motorcycle with a brand logo."), false);
+  assert.equal(isLikelyProductPackageSubject("A machine with a warning sticker."), false);
+  assert.equal(isLikelyProductPackageSubject("A dog standing near a package."), false);
+});
