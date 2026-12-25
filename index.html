@@ -540,7 +540,7 @@ function hasExplicitSearchPlace(message) {
  return /\b(?:in|near|around|at|within)\s+(?!my\b|me\b|here\b)([a-z0-9][a-z0-9 .'-]{1,48})/i.test(text);
 }
 function isLocalSearchCommand(message) {
- return /\b(?:hotels?|resorts?|restaurants?|cafes?|coffee shops?|hospitals?|clinics?|pharmacies?|chemist shops?|petrol pumps?|gas stations?|ATMs?|banks?|grocery stores?|supermarkets?|malls?|shopping malls?|mechanics?|car repair|bike repair|dentists?|doctors?|veterinarians?|vet clinics?)\b/i.test(String(message || ""));
+ return /\b(?:hotels?|resorts?|restaurants?|cafes?|coffee shops?|hospitals?|clinics?|pharmacy|pharmacies|chemist shops?|petrol pumps?|gas stations?|ATMs?|banks?|grocery stores?|supermarkets?|malls?|shopping malls?|mechanics?|car repair|bike repair|dentists?|doctors?|veterinarians?|vet clinics?)\b/i.test(String(message || ""));
 }
 function shouldUseWebSearch(message) {
  return liveSearchEnabled ||
