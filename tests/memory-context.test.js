@@ -34,7 +34,7 @@ test("limits context to the latest twelve messages", () => {
 
 
 test("archive LIKE search treats user wildcard characters as literal text", () => {
-  assert.equal(escapeArchiveLikePattern("100%_ready!"), "100!%!_!!");
+  assert.equal(escapeArchiveLikePattern("100%_ready!"), "100!%!_ready!!");
   assert.equal(escapeArchiveLikePattern("  plain text  "), "  plain text  ");
 });
 
