@@ -180,7 +180,18 @@ body.jarvis-compact #advancedDashboard>.mission-control,body.jarvis-compact #adv
 }
 @media(max-width:390px){#advancedDashboard .nav{grid-template-columns:repeat(3,minmax(0,1fr))}.mission-control h2{font-size:23px}}
 
+#jarvisLiveMap{height:62vh;min-height:390px;border:1px solid #315a77;border-radius:14px;overflow:hidden;background:#071522;z-index:1}
+.jarvis-position-icon{background:transparent;border:0}.nav-arrow{width:30px;height:30px;display:grid;place-items:center;color:#fff;font-size:26px;text-shadow:0 1px 5px #000,0 0 12px #16bfff;transform-origin:center}
+.nav-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.nav-metric{padding:11px;border:1px solid #29445f;border-radius:12px;background:#0b1b2c}
+.nav-metric small{display:block;color:#91a6bd;font-size:9px;letter-spacing:1px}.nav-metric b{display:block;color:#eaf7ff;font-size:17px;margin-top:5px}
+.nav-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0}
+.nav-controls button{margin:0;min-width:0;padding:10px 5px;font-size:10px}
+#navStatus{padding:10px;border:1px solid #29445f;border-radius:10px;background:#081525;color:#9deaff;min-height:40px}
+.leaflet-container{font:12px Arial,sans-serif}
+@media(max-width:520px){#jarvisLiveMap{height:58vh;min-height:350px}.nav-metrics{gap:5px}.nav-metric{padding:8px}.nav-metric b{font-size:14px}.nav-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 
 <body>
@@ -234,6 +245,7 @@ body.jarvis-compact #advancedDashboard>.mission-control,body.jarvis-compact #adv
   <button onclick="showTab('voice')">VOICE</button>
   <button onclick="showTab('device')">DEVICE</button>
   <button onclick="showTab('media')">VISION</button>
+  <button onclick="showTab('navigation')">LIVE MAP</button>
   <button onclick="showTab('settings')">SETTINGS</button>
  </div>
 </div>
@@ -262,6 +274,35 @@ body.jarvis-compact #advancedDashboard>.mission-control,body.jarvis-compact #adv
 </section>
 
 
+
+<section id="navigation" class="section">
+ <div class="panel">
+  <div class="eyebrow">J.A.R.V.I.S. LIVE NAVIGATION</div>
+  <h2>LIVE MOVING MAP</h2>
+  <p class="small">GPS tracking, route guidance, auto-follow and voice turn alerts. Allow location permission and keep this page open while navigating.</p>
+  <div class="search-control">
+   <input id="navDestination" maxlength="240" placeholder="Enter destination e.g. Mysuru Palace">
+   <button class="primary" id="navStart">START ROUTE</button>
+  </div>
+  <div class="nav-metrics">
+   <div class="nav-metric"><small>ROUTE DISTANCE</small><b id="navDistance">—</b></div>
+   <div class="nav-metric"><small>ROUTE ETA</small><b id="navEta">—</b></div>
+   <div class="nav-metric"><small>GPS ACCURACY</small><b id="navGpsAccuracy">Waiting</b></div>
+  </div>
+  <div id="navStatus" role="status">Map ready • Enter a destination and start GPS navigation.</div>
+  <div id="jarvisLiveMap" aria-label="Live navigation map"></div>
+  <div class="item"><div class="eyebrow">NEXT DIRECTION</div><div id="navNextTurn">Waiting for route...</div><div class="small" id="navHeading">HEADING —</div></div>
+  <div class="nav-controls">
+   <button class="primary" id="navFollow">AUTO-FOLLOW: ON</button>
+   <button id="navLocate">MY LOCATION</button>
+   <button id="navCompass">ENABLE COMPASS</button>
+   <button id="navTraffic">GOOGLE MAPS LIVE TRAFFIC</button>
+   <button id="navStop">STOP GPS</button>
+  </div>
+  <a id="navGoogleMaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
+  <p class="small">Map tiles and routes use OpenStreetMap and the public OSRM demo service. Public routing does not provide live traffic. For traffic-aware navigation and full turn-by-turn road guidance, open Google Maps Live Traffic. GPS works only with location permission, internet and the page active.</p>
+ </div>
+</section>
 
 <section id="settings" class="section">
  <div class="panel">
@@ -399,6 +440,8 @@ body.jarvis-compact #advancedDashboard>.mission-control,body.jarvis-compact #adv
 <script src="./app-launcher.js"></script>
 <script src="./voice-engine.js"></script>
 <script src="./map-utils.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="./navigation.js"></script>
 <script>
 "use strict";
 
@@ -648,6 +691,7 @@ function closeAdvancedDashboard() {
  $("chat").classList.add("active");
 }
 function showTab(id) {
+ if (id !== "navigation") window.JarvisNavigation?.stop();
  if (id === "chat") { closeAdvancedDashboard(); return; }
  openAdvancedDashboard();
  if (id !== "media") stopVisionCamera();
@@ -913,6 +957,8 @@ async function sendMessage() {
   const timeReply = getIndiaTimeReply(message);
   const mapIntent = window.JarvisMapUtils?.parseNavigationIntent(message);
   if (mapIntent?.type === "directions") {
+   showTab("navigation");
+   window.JarvisNavigation?.startDestination(mapIntent.destination);
    let origin = mapIntent.origin || null;
    let locationNote = "";
    if (mapIntent.useCurrentLocation) {
@@ -936,6 +982,8 @@ async function sendMessage() {
    lastSpoken = cleanSpeech("Directions to " + mapIntent.destination + " are ready. Open the Google Maps directions link." + locationNote);
    speak(lastSpoken);
   } else if (mapIntent?.type === "map") {
+   showTab("navigation");
+   window.JarvisNavigation?.startDestination(mapIntent.query);
    const url = window.JarvisMapUtils.buildGoogleMapsSearchUrl(mapIntent.query);
    const reply = $("reply");
    reply.replaceChildren();
