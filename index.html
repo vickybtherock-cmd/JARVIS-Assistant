@@ -545,7 +545,7 @@ function runDashboardSearch() {
  const query = $("dashboardSearch").value.trim();
  if (!query) return;
  $("dashboardSearch").value = "";
- quickCommand("Search web for " + query);
+ quickCommand(getIndiaTimeReply(query) ? query : "Search web for " + query);
 }
 
 $("dashboardSearch").addEventListener("keydown", event => {
@@ -559,7 +559,7 @@ $("command").addEventListener("keydown", event => {
 });
 
 function getIndiaTimeReply(message) {
- const asksForIndiaTime = /^(?:(?:hey\s+)?jarvis[,\s]*)?(?:(?:what(?:'s|\s+is)?\s+)?(?:the\s+)?time(?:\s+now)?|current\s+time|time\s+now|abhi\s+kitne\s+baje|abhi\s+ka\s+time|samay\s+(?:kya|batao)|waqt\s+(?:kya|batao)|india\s+time|time\s+in\s+india|bharat\s+mein\s+kitne\s+baje)[?.!\s]*$/i.test(message);
+ const asksForIndiaTime = /^(?:(?:hey\s+)?jarvis[,\s]*)?(?:what\s+time\s+is\s+it|what(?:'s|\s+is)?\s+(?:the\s+)?time(?:\s+now)?|tell\s+me\s+(?:the\s+)?time|current\s+time|time\s+now|time|abhi\s+kitne\s+baje|abhi\s+ka\s+time|samay\s+(?:kya|batao)|waqt\s+(?:kya|batao)|india\s+time|time\s+in\s+(?:india|delhi|mumbai|bengaluru|bangalore|kolkata|chennai|hyderabad)|bharat\s+mein\s+kitne\s+baje)[?.!\s]*$/i.test(message);
  if (!asksForIndiaTime) return null;
  const now = new Date();
  const time = new Intl.DateTimeFormat("en-IN", {timeZone:"Asia/Kolkata",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true}).format(now);
