@@ -300,6 +300,27 @@ async function api(path, options = {}) {
  return data;
 }
 
+// Capture uncaught browser errors without recording user messages or page contents.
+const diagnosticSeen = new Map();
+function reportBrowserError(type, message, source = "", line = null) {
+ const safeMessage = String(message || "Unknown browser error").slice(0, 500);
+ const key = type + ":" + safeMessage;
+ const now = Date.now();
+ if (now - (diagnosticSeen.get(key) || 0) < 30000) return;
+ diagnosticSeen.set(key, now);
+ api("/api/diagnostics/report", {
+  method: "POST",
+  body: JSON.stringify({ type, message: safeMessage, source: String(source || "").slice(0, 180), line })
+ }).catch(() => {});
+}
+window.addEventListener("error", event => {
+ reportBrowserError("error", event.message, event.filename, event.lineno);
+});
+window.addEventListener("unhandledrejection", event => {
+ const reason = event.reason;
+ reportBrowserError("unhandledrejection", reason?.message || String(reason || "Unhandled promise rejection"));
+});
+
 function updateClock() {
  $("clock").textContent = new Date().toLocaleString("en-IN", {timeZone:"Asia/Kolkata"});
 }
@@ -1195,8 +1216,14 @@ async function checkSystem() {
   output.textContent = "Checking system...";
 
   try {
-    const result = await api("/api/health");
-    output.textContent = JSON.stringify(result, null, 2);
+    const [health, recentErrors] = await Promise.all([
+      api("/api/health"),
+      api("/api/diagnostics/errors")
+    ]);
+    output.textContent = JSON.stringify({
+      ...health,
+      recent_browser_errors: recentErrors.errors || []
+    }, null, 2);
   } catch (error) {
     output.textContent = "Health check failed: " + error.message;
   }
