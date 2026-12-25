@@ -41,3 +41,23 @@ test("empty voice list waits for browser voices instead of reporting a broken se
   assert.equal(engine.chooseVoice([], "english", "Hello"), null);
   assert.match(engine.describeVoice([], "english", "Hello"), /Voice list is loading/);
 });
+
+test("long speech is split into readable, ordered chunks under the configured limit", () => {
+  const source = "First sentence. " + "This is a longer explanation with several useful words. ".repeat(12) + "Final sentence!";
+  const chunks = engine.splitSpeechText(source, 90);
+  assert.ok(chunks.length > 1);
+  assert.ok(chunks.every(chunk => chunk.length <= 90));
+  assert.match(chunks[0], /^First sentence\\./);
+  assert.match(chunks.at(-1), /Final sentence!$/);
+  assert.equal(chunks.join(" ").replace(/\\s+/g, " ").trim(), source.replace(/\\s+/g, " ").trim());
+});
+
+test("speech chunking handles empty text and a single short sentence", () => {
+  assert.deepEqual(Array.from(engine.splitSpeechText("   ")), []);
+  assert.deepEqual(Array.from(engine.splitSpeechText("Hello JARVIS.")), ["Hello JARVIS."]);
+});
+
+test("very long words remain intact rather than being silently truncated", () => {
+  const word = "x".repeat(240);
+  assert.deepEqual(Array.from(engine.splitSpeechText(word, 80)), [word]);
+});
