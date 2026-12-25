@@ -377,7 +377,7 @@ async function initializeChat() {
  else await createNewChat();
 }
 
-async async function login() {
+async function login() {
  const password = $("password").value;
  if (!password) {
   $("loginStatus").textContent = "Enter your password.";
