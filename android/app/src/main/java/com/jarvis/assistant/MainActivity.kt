@@ -267,9 +267,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun handleCommand(raw: String) {
         val command = raw.trim()
         val lower = command.lowercase(Locale.ROOT)
+        val openMatch = Regex("^(?:hey\\s+)?(?:jarvis\\s+)?(?:open|launch|start| kholo| khol|chalao|चलाओ|खोलो|खोल)\\s+(.+)$", RegexOption.IGNORE_CASE).find(command)
         when {
-            lower.startsWith("open ") || lower.startsWith("launch ") -> openApp(command.substringAfter(' '))
-            lower.startsWith("call ") -> dialContact(command.substringAfter(' ').trim())
+            openMatch != null -> openApp(openMatch.groupValues[1].trim())
+            lower.startsWith("call ") || lower.startsWith("call karo ") -> dialContact(command.substringAfter(' ').removePrefix("karo ").trim())
             lower.startsWith("message ") || lower.startsWith("text ") -> {
                 val bodyMarker = Regex("\\s+(?:saying|that)\\s+", RegexOption.IGNORE_CASE)
                 val match = bodyMarker.find(command)
@@ -277,16 +278,47 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val body = if (match == null) "" else command.substringAfter(match.value).trim()
                 composeMessage(name, body)
             }
-            else -> say("Try: open WhatsApp, call Rahul, or message Rahul saying I am on my way.")
+            else -> say("Try: open WhatsApp, YouTube kholo, call Rahul, or message Rahul saying I am on my way.")
         }
     }
 
     private fun openApp(label: String) {
+        val normalized = label.lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9]"), "")
+        val packageAliases = mapOf(
+            "youtube" to listOf("com.google.android.youtube"),
+            "chrome" to listOf("com.android.chrome"),
+            "browser" to listOf("com.android.chrome"),
+            "googlemaps" to listOf("com.google.android.apps.maps"),
+            "maps" to listOf("com.google.android.apps.maps"),
+            "whatsapp" to listOf("com.whatsapp"),
+            "instagram" to listOf("com.instagram.android"),
+            "gmail" to listOf("com.google.android.gm"),
+            "playstore" to listOf("com.android.vending"),
+            "camera" to listOf("com.android.camera2", "com.google.android.GoogleCamera"),
+            "photos" to listOf("com.google.android.apps.photos"),
+            "googlephotos" to listOf("com.google.android.apps.photos"),
+            "telegram" to listOf("org.telegram.messenger"),
+            "spotify" to listOf("com.spotify.music"),
+            "settings" to listOf("com.android.settings"),
+            "phone" to listOf("com.google.android.dialer", "com.android.dialer"),
+            "messages" to listOf("com.google.android.apps.messaging", "com.android.messaging"),
+            "drive" to listOf("com.google.android.apps.docs")
+        )
+        val packageName = packageAliases[normalized]
+            ?.firstOrNull { packageManager.getLaunchIntentForPackage(it) != null }
+        val launch = packageName?.let { packageManager.getLaunchIntentForPackage(it) }
+        if (launch != null) {
+            startActivity(launch)
+            say("Opening $label")
+            return
+        }
         val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
         val match = apps.firstOrNull { packageManager.getApplicationLabel(it).toString().equals(label, true) }
             ?: apps.firstOrNull { packageManager.getApplicationLabel(it).toString().contains(label, true) }
-        val launch = match?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
-        if (launch != null) { startActivity(launch); say("Opening $label") } else say("I could not find $label")
+        val fallback = match?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
+        if (fallback != null) { startActivity(fallback); say("Opening $label") }
+        else say("I could not find $label. Check that it is installed.")
     }
 
     private fun findNumber(name: String): String? {
