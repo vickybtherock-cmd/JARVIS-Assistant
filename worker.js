@@ -1044,7 +1044,9 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             task: "query",
             image,
             question,
-            reasoning: false
+            reasoning: false,
+            stream: false,
+            max_tokens: 1024
           });
           let answer = String(
             result?.answer || result?.response || result?.description ||
@@ -1061,7 +1063,9 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             const captionResult = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
               task: "caption",
               image,
-              caption_length: "long"
+              caption_length: "long",
+              stream: false,
+              max_tokens: 1024
             });
             answer = String(
               captionResult?.caption || captionResult?.answer ||
