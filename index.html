@@ -635,7 +635,7 @@ function handleDeviceVoiceCommand(message) {
  return true;
 }
 
-async function sendMessage() {
+async async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
  if (handleDeviceVoiceCommand(message)) { $("command").value = ""; return; }
