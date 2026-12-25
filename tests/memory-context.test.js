@@ -46,3 +46,15 @@ test("new archive titles are derived from the first user message and bounded", (
   assert.ok(title.length <= 80);
   assert.ok(!title.endsWith(" "));
 });
+
+
+import { normalizeNewThreadTitle } from "../worker.js";
+
+test("new chat titles safely handle missing, non-string, and oversized input", () => {
+  assert.equal(normalizeNewThreadTitle(undefined), "New Chat");
+  assert.equal(normalizeNewThreadTitle(null), "New Chat");
+  assert.equal(normalizeNewThreadTitle({ title: "Injected object" }), "New Chat");
+  assert.equal(normalizeNewThreadTitle("   "), "New Chat");
+  assert.equal(normalizeNewThreadTitle("Hey JARVIS, plan my day"), "plan my day");
+  assert.ok(normalizeNewThreadTitle("word ".repeat(40)).length <= 80);
+});
