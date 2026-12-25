@@ -1063,7 +1063,7 @@ async function analyzeVisionImage(image) {
    printedText,
    "",
    "NOTE: AI label reading can still be wrong. Confirm exact quantity on the physical pack."
-  ].join("\\n");
+  ].join("\n");
   $("visionResult").textContent = report;
   $("visionStatus").textContent = "VISION ANALYSIS COMPLETE • DUAL-PASS MODE";
   lastSpoken = cleanSpeech("Approximate analysis. " + approximation + ". Label text read. " + printedText);
