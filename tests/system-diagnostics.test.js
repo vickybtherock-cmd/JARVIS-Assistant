@@ -36,3 +36,12 @@ test("limits diagnostic fields and rejects invalid line numbers", () => {
   assert.equal(event.source.length, 180);
   assert.equal(event.line, null);
 });
+
+import { normalizeRepairDiagnosis } from "../worker.js";
+test("repair diagnosis always requires human approval", () => {
+ const result = normalizeRepairDiagnosis(JSON.stringify({ summary:"Repeated network failure", likely_cause:"API unavailable", recommended_steps:["Check Worker deployment"], risk:"low" }));
+ assert.equal(result.risk,"low"); assert.equal(result.requires_human_approval,true); assert.equal(result.automatic_code_changes_allowed,false); assert.equal(result.recommended_steps.length,1);
+});
+test("malformed diagnosis fails safely", () => {
+ const result = normalizeRepairDiagnosis("not JSON"); assert.equal(result.risk,"high"); assert.equal(result.requires_human_approval,true); assert.deepEqual(result.recommended_steps,[]);
+});
