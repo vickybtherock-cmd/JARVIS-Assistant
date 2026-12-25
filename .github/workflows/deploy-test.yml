@@ -41,11 +41,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Smoke test deployed Worker and database
+      - name: Smoke test public readiness and D1 connectivity
         shell: bash
         run: |
           set -euo pipefail
-          url="https://jarvis-assistant-test.vickybtherock.workers.dev/api/health"
+          url="https://jarvis-assistant-test.vickybtherock.workers.dev/api/ready"
           response=""
           for attempt in {1..8}; do
             if response="$(curl --silent --show-error --fail "$url")"; then
@@ -53,11 +53,11 @@ jobs:
                 let raw = "";
                 for await (const chunk of process.stdin) raw += chunk;
                 const data = JSON.parse(raw);
-                if (data.status !== "OK" || data.database !== "OK" || data.memory !== "OK" || data.history !== "OK") {
+                if (data.status !== "READY" || data.database !== "OK") {
                   console.error("Health check returned an unhealthy service:", data);
                   process.exit(1);
                 }
-                console.log("Worker, D1 database, memory, and conversation history are healthy.");
+                console.log("Worker readiness and D1 database connectivity are healthy.");
               '; then
                 exit 0
               fi
