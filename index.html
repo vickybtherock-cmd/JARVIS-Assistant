@@ -340,6 +340,7 @@ let conversationMessages = [];
 let currentThreadHasMessages = false;
 let threadLoadRequestId = 0;
 let archiveRequestId = 0;
+let memoryRequestId = 0;
 let recognition = null;
 let voiceState = "idle";
 let voiceRecognitionBusy = false;
@@ -998,8 +999,10 @@ async function saveMemory() {
 }
 
 async function loadMemories() {
+ const requestId = ++memoryRequestId;
  try {
   const data = await api("/api/memories");
+  if (requestId !== memoryRequestId) return;
   const memories = data.memories || data.results || [];
   const list = $("memoryList");
   list.replaceChildren();
@@ -1022,14 +1025,21 @@ async function loadMemories() {
    list.appendChild(item);
   });
  } catch(e) {
+  if (requestId !== memoryRequestId) return;
   $("memoryList").textContent = "Memory error: " + e.message;
  }
 }
 
 async function deleteMemory(id) {
  if (!confirm("Delete this memory?")) return;
+ ++memoryRequestId;
  try {
-  await api("/api/memories/" + encodeURIComponent(id), {method:"DELETE"});
+  const result = await api("/api/memories/" + encodeURIComponent(id), {method:"DELETE"});
+  if (!result.deleted) {
+   await loadMemories();
+   alert("Memory was already deleted or could not be found.");
+   return;
+  }
   await loadMemories();
  } catch(e) {
   alert("Delete failed: " + e.message);
