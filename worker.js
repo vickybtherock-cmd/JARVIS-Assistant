@@ -484,7 +484,7 @@ function rssFeedEntries(xml) {
   const source = String(xml || "");
   const rss = rssItems(source);
   if (rss.length) return rss;
-  return source.match(/<(?:[\\w.-]+:)?entry(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:[\\w.-]+:)?entry\\s*>/gi) || [];
+  return source.match(/<(?:[\w.-]+:)?entry(?:\s[^>]*)?>[\s\S]*?<\/(?:[\w.-]+:)?entry\s*>/gi) || [];
 }
 
 export function parseRssSearchResults(xml, sourceLabel = "Bing Web", maxResults = 8) {
@@ -492,7 +492,7 @@ export function parseRssSearchResults(xml, sourceLabel = "Bing Web", maxResults 
   for (const item of rssFeedEntries(xml)) {
     const title = decodeXml(rssTag(item, "title"));
     let rawUrl = decodeXml(rssTag(item, "link"));
-    if (!rawUrl) rawUrl = decodeXml(item.match(/<(?:[\\w.-]+:)?link\\b[^>]*\\bhref=["']([^"']+)["'][^>]*\\/?\s*>/i)?.[1] || "");
+    if (!rawUrl) rawUrl = decodeXml(item.match(/<(?:[\w.-]+:)?link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1] || "");
     let url = rawUrl;
     try {
       const parsed = new URL(rawUrl);
@@ -662,8 +662,8 @@ async function resolveSearchLocality(location) {
 
 async function searchBingWeb(query, location = null, locality = "") {
   let effectiveQuery = String(query || "").trim();
-  if (locality) effectiveQuery = /\\bnear\\s+me\\b/i.test(effectiveQuery)
-    ? effectiveQuery.replace(/\\bnear\\s+me\\b/i, "near " + locality)
+  if (locality) effectiveQuery = /\bnear\s+me\b/i.test(effectiveQuery)
+    ? effectiveQuery.replace(/\bnear\s+me\b/i, "near " + locality)
     : effectiveQuery + " near " + locality;
   const endpoint = new URL("https://www.bing.com/search");
   endpoint.searchParams.set("q", effectiveQuery);
