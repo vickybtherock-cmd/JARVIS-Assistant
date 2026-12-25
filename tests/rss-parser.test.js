@@ -82,3 +82,15 @@ test("parses Atom entries and href links for web search", () => {
   assert.equal(results[0].description, "Resort listing and details");
   assert.equal(results[0].source, "Google Web");
 });
+
+
+test("prefers Atom alternate article links over self and enclosure links", () => {
+  const xml = '<feed><entry><title>Actual article</title>' +
+    '<link rel="self" href="https://example.com/feed/entry/42"/>' +
+    '<link rel="enclosure" href="https://example.com/audio.mp3"/>' +
+    '<link rel="alternate" type="text/html" href="https://example.com/article/42"/>' +
+    '<summary>Article summary</summary></entry></feed>';
+  const results = parseRssSearchResults(xml, "Google Web");
+  assert.equal(results.length, 1);
+  assert.equal(results[0].url, "https://example.com/article/42");
+});
