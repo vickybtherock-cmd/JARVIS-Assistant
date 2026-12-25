@@ -246,6 +246,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         when {
             openMatch != null -> openApp(openMatch.groupValues[1].trim())
             Regex("\\b(torch|flashlight)\\s+(on|off)\\b", RegexOption.IGNORE_CASE).containsMatchIn(command) -> setTorch(Regex("\\bon\\b", RegexOption.IGNORE_CASE).containsMatchIn(command))
+            Regex("\\b(torch|flashlight)\\s+(chalu|band)\\b", RegexOption.IGNORE_CASE).containsMatchIn(command) -> setTorch(Regex("\\bchalu\\b", RegexOption.IGNORE_CASE).containsMatchIn(command))
+            Regex("\\b(volume|awaz|awaaz)\\s*(?:ko\\s*)?(\\d{1,3})\\s*%?\\b", RegexOption.IGNORE_CASE).find(command)?.let { match ->
+                setMediaVolumePercent(match.groupValues[2].toInt())
+            } != null -> Unit
             lower.contains("wifi") || lower.contains("wi-fi") || lower.contains("internet settings") -> openSettingsPanel("internet")
             lower.contains("bluetooth") -> openSettingsPanel("bluetooth")
             lower.contains("location settings") || lower.contains("gps settings") -> openSettingsPanel("location")
@@ -304,6 +308,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
             say("Media volume adjusted.")
         } catch (_: Exception) { say("I could not adjust the media volume.") }
+    }
+
+    private fun setMediaVolumePercent(percent: Int) {
+        try {
+            val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+            val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val safePercent = percent.coerceIn(0, 100)
+            val target = (maxVolume * safePercent / 100f).toInt().coerceIn(0, maxVolume)
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+            say("Media volume set to $safePercent percent.")
+        } catch (_: Exception) { say("I could not set the media volume.") }
     }
 
     private fun setTorch(enabled: Boolean) {
