@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decodeXml, rssTag, rssItems, validHttpUrl } from "../worker.js";
+import { decodeXml, rssTag, rssItems, validHttpUrl, parseRssSearchResults, normalizeSearchQuery } from "../worker.js";
 
 test("reads RSS items with namespace prefixes and attributes", () => {
   const xml = `<?xml version="1.0"?><rss><channel>
@@ -52,4 +52,20 @@ test("preserves escaped comparison symbols in ordinary text", () => {
 test("does not crash on invalid numeric XML character references", () => {
   assert.equal(decodeXml("bad &#99999999; and &#xD800; refs"), "bad &#99999999; and &#xD800; refs");
   assert.equal(decodeXml("valid &#65; and &#x1F680; refs"), "valid A and 🚀 refs");
+});
+
+test("parses general Bing web RSS results without requiring publication dates", () => {
+  const xml = `<rss><channel>
+    <item><title>Resort hotel near Bengaluru</title><link>https://example.com/resort</link><description>Hotel details</description></item>
+    <item><title>Unsafe link</title><link>javascript:alert(1)</link><description>Ignore</description></item>
+  </channel></rss>`;
+  const results = parseRssSearchResults(xml);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].title, "Resort hotel near Bengaluru");
+  assert.equal(results[0].source, "Bing Web");
+  assert.equal(results[0].published, null);
+});
+
+test("keeps numeric and near-me terms in normalized search queries", () => {
+  assert.equal(normalizeSearchQuery("search 5 hotels near me under 5000"), "5 hotels near me under 5000");
 });

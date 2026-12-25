@@ -73,6 +73,11 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#58eaff;box-sh
 .meter{border:1px solid #16445d}.meter span{box-shadow:0 0 12px #51dfff}
 footer{letter-spacing:2px}
 @media(max-width:520px){body{padding:8px}.panel{padding:12px}#mainOrb{width:126px;height:126px}.nav button{font-size:10px;padding:10px 6px}}
+.mission-control{border-color:#36dfff88;background:linear-gradient(120deg,#07314aee,#06111df5)}
+.mission-control h2{font-size:18px;margin:8px 0}
+.quick-actions button{min-width:calc(50% - 12px);flex:1}
+#dashboardHint{margin-top:10px}
+@media(max-width:420px){.quick-actions button{min-width:100%}}
 </style>
 </head>
 
@@ -94,7 +99,7 @@ footer{letter-spacing:2px}
 <header>
  <div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE • HOLOGRAPHIC INTERFACE</div>
  <h1>J.A.R.V.I.S.</h1>
- <div class="sub">VERSION 0.9 • HOLOGRAPHIC HUD</div>
+ <div class="sub">VERSION 1.0 • ADVANCED COMMAND DASHBOARD</div>
  <p id="status">SYSTEM ONLINE</p>
  <div id="clock"></div>
 </header>
@@ -111,6 +116,19 @@ footer{letter-spacing:2px}
   <button onclick="showTab('device')">DEVICE</button>
   <button onclick="showTab('media')">VISION</button>
  </div>
+</div>
+
+<div class="panel mission-control">
+ <div class="sub">JARVIS 1.0 • MISSION CONTROL</div>
+ <h2>COMMAND DASHBOARD</h2>
+ <p class="small">Web search, voice, memory aur vision ko ek hi command center se access karo.</p>
+ <div class="row quick-actions">
+  <button class="primary" onclick="quickCommand('Search the web for latest technology news')">LIVE WEB SEARCH</button>
+  <button onclick="quickCommand('Find resort hotels near me')">HOTELS NEAR ME</button>
+  <button onclick="showTab('memory')">MEMORY VAULT</button>
+  <button onclick="showTab('media')">AI VISION</button>
+ </div>
+ <div class="small" id="dashboardHint">Natural command try karo: “Hey JARVIS, search resort hotel near me”.</div>
 </div>
 
 <section id="chat" class="section active">
@@ -260,7 +278,7 @@ footer{letter-spacing:2px}
  <button onclick="logout()">LOG OUT</button>
 </div>
 
-<footer>J.A.R.V.I.S. PERSONAL AI • VERSION 0.9</footer>
+<footer>J.A.R.V.I.S. PERSONAL AI • VERSION 1.0</footer>
 </main>
 
 <script>
@@ -486,6 +504,29 @@ function toggleLiveSearch() {
  $("liveSearchBtn").textContent = liveSearchEnabled ? "LIVE SEARCH: ON" : "LIVE SEARCH: OFF";
 }
 
+function shouldUseWebSearch(message) {
+ return liveSearchEnabled ||
+  /^(?:(?:hey\s+)?jarvis[,\s]*)?(?:search|find|look up|google|web search)\b/i.test(message) ||
+  /\bnear\s+me\b/i.test(message);
+}
+
+function getBrowserSearchLocation() {
+ return new Promise(resolve => {
+  if (!navigator.geolocation) return resolve(null);
+  navigator.geolocation.getCurrentPosition(
+   position => resolve({latitude:position.coords.latitude,longitude:position.coords.longitude}),
+   () => resolve(null),
+   {enableHighAccuracy:false,timeout:4500,maximumAge:600000}
+  );
+ });
+}
+
+function quickCommand(command) {
+ $("command").value = command;
+ showTab("chat");
+ sendMessage();
+}
+
 async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
@@ -496,10 +537,11 @@ async function sendMessage() {
  $("status").textContent = "PROCESSING...";
 
  try {
-  if (liveSearchEnabled) {
+  if (shouldUseWebSearch(message)) {
+   const location = /\bnear\s+me\b/i.test(message) ? await getBrowserSearchLocation() : null;
    const data = await api("/api/search", {
     method:"POST",
-    body:JSON.stringify({query:message})
+    body:JSON.stringify({query:message,location})
    });
    const reply = $("reply");
    reply.replaceChildren();
