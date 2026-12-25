@@ -94,9 +94,13 @@ export function normalizeRepairDiagnosis(raw) {
   return { summary: clean(parsed?.summary, 300) || "AI could not produce a reliable diagnosis.", likely_cause: clean(parsed?.likely_cause, 400) || "Unknown", recommended_steps: steps, risk, requires_human_approval: true, automatic_code_changes_allowed: false };
 }
 
+export function isAllowedOrigin(origin) {
+  return ALLOWED_ORIGINS.includes(String(origin || ""));
+}
+
 function corsHeaders(request) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : "";
+  const allowed = isAllowedOrigin(origin) ? origin : "";
 
   return {
     "Access-Control-Allow-Origin": allowed,
@@ -904,6 +908,11 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
+    const requestOrigin = request.headers.get("Origin") || url.origin;
+
+    if (!isAllowedOrigin(requestOrigin)) {
+      return json({ error: "Origin not allowed." }, 403, request);
+    }
 
     if (method === "OPTIONS") {
       return new Response(null, {
