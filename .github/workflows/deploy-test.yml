@@ -20,6 +20,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install Worker dependencies
+        run: npm install --no-audit --no-fund
+
       - name: Deploy test Worker and assets
         run: npx --yes wrangler@4.177.0 deploy --env test
         env:
