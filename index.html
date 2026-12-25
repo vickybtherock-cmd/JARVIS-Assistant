@@ -283,6 +283,7 @@ header #clock{font-size:12px;margin:4px 0}
 </main>
 
 <script src="./voice-engine.js"></script>
+<script src="./map-utils.js"></script>
 <script>
 "use strict";
 
@@ -657,7 +658,47 @@ async function sendMessage() {
 
  try {
   const timeReply = getIndiaTimeReply(message);
-  if (timeReply) {
+  const mapIntent = window.JarvisMapUtils?.parseNavigationIntent(message);
+  if (mapIntent?.type === "directions") {
+   let origin = mapIntent.origin || null;
+   let locationNote = "";
+   if (mapIntent.useCurrentLocation) {
+    const current = await getDashboardLocation();
+    if (current) origin = current;
+    else locationNote = " Google Maps may ask you to choose your current location.";
+   }
+   const url = window.JarvisMapUtils.buildGoogleMapsDirectionsUrl(mapIntent.destination, origin);
+   const reply = $("reply");
+   reply.replaceChildren();
+   const card = document.createElement("div");
+   card.className = "item";
+   card.textContent = "DIRECTIONS TO " + mapIntent.destination + ". " + (origin ? "Route origin is set." : "Route origin will be selected in Google Maps.") + locationNote;
+   const link = document.createElement("a");
+   link.href = url;
+   link.target = "_blank";
+   link.rel = "noopener noreferrer";
+   link.textContent = "OPEN DIRECTIONS IN GOOGLE MAPS";
+   link.style.cssText = "display:inline-block;margin:12px 4px;padding:12px 16px;border:1px solid #2585a8;border-radius:9px;color:#7deaff;font-weight:700;text-decoration:none;background:#092b40";
+   reply.append(card, link);
+   lastSpoken = cleanSpeech("Directions to " + mapIntent.destination + " are ready. Open the Google Maps directions link." + locationNote);
+   speak(lastSpoken);
+  } else if (mapIntent?.type === "map") {
+   const url = window.JarvisMapUtils.buildGoogleMapsSearchUrl(mapIntent.query);
+   const reply = $("reply");
+   reply.replaceChildren();
+   const card = document.createElement("div");
+   card.className = "item";
+   card.textContent = "MAP SEARCH READY • " + mapIntent.query;
+   const link = document.createElement("a");
+   link.href = url;
+   link.target = "_blank";
+   link.rel = "noopener noreferrer";
+   link.textContent = "OPEN LOCATION IN GOOGLE MAPS";
+   link.style.cssText = "display:inline-block;margin:12px 4px;padding:12px 16px;border:1px solid #2585a8;border-radius:9px;color:#7deaff;font-weight:700;text-decoration:none;background:#092b40";
+   reply.append(card, link);
+   lastSpoken = cleanSpeech("Map for " + mapIntent.query + " is ready.");
+   speak(lastSpoken);
+  } else if (timeReply) {
    $("reply").textContent = timeReply;
    lastSpoken = timeReply;
    speak(timeReply);
