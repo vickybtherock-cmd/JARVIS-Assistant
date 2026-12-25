@@ -1091,7 +1091,7 @@ function formatStructuredLabel(label) {
  };
  return Object.entries(names).map(([key, title]) =>
   title + ": " + (fields[key] || "Not clearly readable / not detected")
- ).join("\\n");
+ ).join("\n");
 }
 
 async function analyzeVisionImage(image) {
