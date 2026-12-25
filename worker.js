@@ -674,8 +674,8 @@ async function resolveSearchLocality(location) {
 async function searchBingWeb(query, location = null, locality = "") {
   let effectiveQuery = String(query || "").trim();
   if (locality && !effectiveQuery.toLowerCase().includes(locality.toLowerCase())) {
-    effectiveQuery = /\\bnear\\s+me\\b/i.test(effectiveQuery)
-      ? effectiveQuery.replace(/\\bnear\\s+me\\b/i, "near " + locality)
+    effectiveQuery = /\bnear\s+me\b/i.test(effectiveQuery)
+      ? effectiveQuery.replace(/\bnear\s+me\b/i, "near " + locality)
       : effectiveQuery + " near " + locality;
   }
   const endpoint = new URL("https://www.bing.com/search");
@@ -1447,9 +1447,9 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
 
         const searchQuery = normalizeSearchQuery(query);
         const webQuery = query
-          .replace(/^(?:hey\\s+)?jarvis[,\\.\\s]+/i, "")
-          .replace(/^(?:please\\s+)?(?:(?:web\\s+)?search|find|look up|google)(?:\\s+web)?(?:\\s+for)?\\s+/i, "")
-          .replace(/^(?:please\\s+)?search\\s+/i, "")
+          .replace(/^(?:hey\s+)?jarvis[,\.\s]+/i, "")
+          .replace(/^(?:please\s+)?(?:(?:web\s+)?search|find|look up|google)(?:\s+web)?(?:\s+for)?\s+/i, "")
+          .replace(/^(?:please\s+)?search\s+/i, "")
           .trim() || query;
         const suppliedLocation = body.location && typeof body.location === "object" ? body.location : null;
         const location = validateNearbyLocation(suppliedLocation);
@@ -1478,9 +1478,9 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             diagnostics: { location: { supplied: true, resolved: false, reason: "Reverse geocoding did not return a usable locality." } }
           }, 200, request);
         }
-        const hotelOnlyQuery = /^(?:(?:best|top|cheap|budget|luxury)\\s+)?(?:hotels?|resorts?)$/i.test(webQuery);
+        const hotelOnlyQuery = /^(?:(?:best|top|cheap|budget|luxury)\s+)?(?:hotels?|resorts?)$/i.test(webQuery);
         const hotelQuery = hotelIntent
-          ? (hotelOnlyQuery ? "hotels" : webQuery.replace(/\\b(?:near\\s+me|nearby|in\\s+my\\s+area)\\b/ig, "").trim())
+          ? (hotelOnlyQuery ? "hotels" : webQuery.replace(/\b(?:near\s+me|nearby|in\s+my\s+area)\b/ig, "").trim())
           : webQuery;
         const providerQuery = hotelIntent
           ? (hotelQuery.toLowerCase().includes(locality.toLowerCase()) ? hotelQuery : hotelQuery + " in " + locality)
