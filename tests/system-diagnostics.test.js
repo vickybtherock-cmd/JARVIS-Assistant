@@ -45,3 +45,17 @@ test("repair diagnosis always requires human approval", () => {
 test("malformed diagnosis fails safely", () => {
  const result = normalizeRepairDiagnosis("not JSON"); assert.equal(result.risk,"high"); assert.equal(result.requires_human_approval,true); assert.deepEqual(result.recommended_steps,[]);
 });
+
+
+import { validateNearbyLocation } from "../worker.js";
+
+test("nearby search requires accurate GPS coordinates", () => {
+  assert.equal(validateNearbyLocation(null), null);
+  assert.equal(validateNearbyLocation({ latitude: 19.076, longitude: 72.8777 }), null);
+  assert.equal(validateNearbyLocation({ latitude: 19.076, longitude: 72.8777, accuracy_m: 12000 }), null);
+  assert.equal(validateNearbyLocation({ latitude: 200, longitude: 77.5, accuracy_m: 20 }), null);
+  assert.deepEqual(
+    validateNearbyLocation({ latitude: 12.9716, longitude: 77.5946, accuracy_m: 45 }),
+    { latitude: 12.9716, longitude: 77.5946 }
+  );
+});
