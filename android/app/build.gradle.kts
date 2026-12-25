@@ -4,6 +4,19 @@ plugins {
 }
 
 android {
+    signingConfigs {
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     namespace = "com.jarvis.assistant"
     compileSdk = 35
 
