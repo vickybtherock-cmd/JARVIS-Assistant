@@ -1075,7 +1075,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
           const result = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
             task: "query",
             image,
-            question,
+            question: question + "\n\nAnalyze this as a general-purpose visual assistant, not automatically as a product label. Identify the main subject and whether it is living, non-living, a person, animal, plant, vehicle, machine, mechanical component, structure, scene, or other object. Describe visible appearance, shape, materials, colors, parts, condition, actions, surroundings, and notable details. For vehicles or machines, identify visible components and explain their apparent function when reasonably clear. Give approximate relative size only when there is a visible reference; never invent exact height, width, weight, distance, model, or specifications from a single image. Clearly distinguish observation from inference and say when something cannot be determined. Mention labels naturally only if visible; do not force label fields for images without labels.",
             reasoning: false,
             stream: false,
             max_tokens: 1024
@@ -1148,7 +1148,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             const textResult = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
               task: "query",
               image,
-              question: "Inspect the visible product label and return ONLY one valid JSON object with these exact string-or-null keys: brand, product_name, product_type, variant, net_quantity, mrp, batch_number, manufacturing_date, expiry_date, shelf_life, manufacturer, manufacturer_address, ingredients, other_visible_text. Copy only characters visibly printed; preserve the exact printed date format, including month/year formats such as 08/2026, and never add a day or convert the format. Never infer a date, price, quantity, address, or brand. For manufacturing_date and expiry_date, copy only a date that is visibly printed; if the label says a duration such as 36 months from manufacture, put that wording in shelf_life, not a date. Only fill ingredients when an ingredients/composition heading and its ingredient list are visibly printed; do not infer ingredients from the product type or unrelated text. Preserve currency symbols and units. Do not repeat address fragments. If a field is absent, obscured, or uncertain, return null. No markdown or commentary.",
+              question: "Inspect this image ONLY for a physically visible printed product label, sticker, tag, or machine nameplate. Return ONLY one valid JSON object with keys label_present (boolean), brand, product_name, product_type, variant, net_quantity, mrp, batch_number, manufacturing_date, expiry_date, shelf_life, manufacturer, manufacturer_address, ingredients, other_visible_text. Set label_present true only if a real printed label/sticker/nameplate is visibly present; otherwise false and set every text field to null. Do not treat the object itself, logos on clothing, road signs, natural markings, or ordinary scene text as a product label. Copy only characters visibly printed; preserve exact date formats including month/year such as 08/2026, and never add a day or convert format. Never infer values. Only fill ingredients when an Ingredients/Composition heading and its list are visible. Preserve currency symbols and units. If absent, obscured, or uncertain, use null. No markdown or commentary.,
               reasoning: false,
               stream: false,
               max_tokens: 900
@@ -1157,6 +1157,13 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             printedText = String(textOutput?.answer || textOutput?.response || textOutput?.description ||
               textOutput?.caption || textOutput?.text || (typeof textOutput === "string" ? textOutput : "")).trim();
             structuredLabel = normalizeVisionLabel(printedText);
+            let labelSignal = false;
+            try {
+              const jsonStart = printedText.indexOf("{"), jsonEnd = printedText.lastIndexOf("}");
+              const parsedLabel = JSON.parse(printedText.slice(jsonStart, jsonEnd + 1));
+              labelSignal = parsedLabel?.label_present === true;
+            } catch {}
+            structuredLabel.labelPresent = labelSignal || Object.values(structuredLabel.fields).some(Boolean);
             textReadStatus = structuredLabel.status;
           } catch (textError) {
             console.warn("Structured label pass failed:", String(textError?.message || textError).slice(0, 180));
@@ -1168,6 +1175,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             approximation: answer,
             printedText,
             structuredLabel,
+            hasLabel: structuredLabel.labelPresent === true,
             textReadStatus,
             accuracyNote: "Structured fields are AI readings, not verified OCR. Confirm important details on the physical pack."
           }, 200, request);
