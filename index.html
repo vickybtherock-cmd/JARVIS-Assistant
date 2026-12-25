@@ -162,7 +162,6 @@ header #clock{font-size:12px;margin:4px 0}
  <p class="small">Web search, voice, memory aur vision ko ek hi command center se access karo.</p>
  <div class="row quick-actions">
   <button class="primary" onclick="quickCommand('Search the web for latest technology news')">LIVE WEB SEARCH</button>
-  <button onclick="quickCommand('Find resort hotels near me')">HOTELS NEAR ME</button>
   <button onclick="showTab('memory')">MEMORY VAULT</button>
   <button onclick="showTab('media')">AI VISION</button>
  </div>
@@ -170,7 +169,7 @@ header #clock{font-size:12px;margin:4px 0}
   <input id="dashboardSearch" maxlength="300" placeholder="Search anything on the internet..." aria-label="Search the web" style="flex:1;min-width:180px;margin:3px">
   <button class="primary" onclick="runDashboardSearch()">SEARCH WEB</button>
  </div>
- <div class="small" id="dashboardHint">Natural command try karo: “Hey JARVIS, search resort hotel near me”. Enter dabakar bhi search kar sakte ho.</div>
+ <div class="small" id="dashboardHint">Website search mein apni query likho — hotels, restaurants aur nearby places bhi wahin search honge.</div>
 </div>
 
 
@@ -606,7 +605,7 @@ function getIndiaTimeReply(message) {
 }
 
 function handleDeviceVoiceCommand(message) {
- const match = String(message || "").trim().match(/^(?:(?:hey\\s+)?jarvis[,\\s]*)?(?:please\\s+)?(?:open|launch|start)\\s+(youtube|chrome|google maps|maps|whatsapp|gmail|messages|phone|dialer|play store)\\s*$/i);
+ const match = String(message || "").trim().match(/^(?:(?:hey\s+)?jarvis[,\s]*)?(?:please\s+)?(?:open|launch|start)\s+(youtube|chrome|google maps|maps|whatsapp|gmail|messages|phone|dialer|play store)\s*$/i);
  if (!match) return false;
  const app = match[1].toLowerCase();
  const packages = {"youtube":"com.google.android.youtube","chrome":"com.android.chrome","google maps":"com.google.android.apps.maps","maps":"com.google.android.apps.maps","whatsapp":"com.whatsapp","gmail":"com.google.android.gm","messages":"com.google.android.apps.messaging","phone":"com.google.android.dialer","dialer":"com.google.android.dialer","play store":"com.android.vending"};
