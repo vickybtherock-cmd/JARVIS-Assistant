@@ -270,6 +270,33 @@ async function saveMessage(env, threadId, role, content) {
   ).bind(threadId).run();
 }
 
+
+export function normalizeThreadTitle(value) {
+  const cleaned = String(value || "")
+    .replace(/^(?:hey\s+)?jarvis[\s,:.-]*/i, "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,.:;!?-]+|[\s,.:;!?-]+$/g, "")
+    .trim();
+  if (!cleaned) return "New Chat";
+  if (cleaned.length <= 80) return cleaned;
+  const shortened = cleaned.slice(0, 80);
+  const boundary = shortened.lastIndexOf(" ");
+  return (boundary >= 40 ? shortened.slice(0, boundary) : shortened).trim();
+}
+
+async function updateThreadTitleFromFirstMessage(env, threadId, message) {
+  if (!threadId || threadId === "legacy-owner") return;
+  const thread = await env.DB.prepare(
+    "SELECT title FROM jarvis_threads WHERE id = ?"
+  ).bind(threadId).first();
+  if (!thread || !["new chat", "untitled chat"].includes(String(thread.title || "").trim().toLowerCase())) return;
+  const title = normalizeThreadTitle(message);
+  await env.DB.prepare(
+    "UPDATE jarvis_threads SET title = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND lower(trim(title)) IN ('new chat', 'untitled chat')"
+  ).bind(title, threadId).run();
+}
+
 export function normalizeArchiveSearchQuery(value) {
   return String(value || "").replace(/\s+/g, " ").trim().slice(0, 120);
 }
@@ -369,6 +396,8 @@ async function handleChat(request, env) {
     env,
     body.thread_id || body.session_id
   );
+
+  await updateThreadTitleFromFirstMessage(env, threadId, message);
 
   const memoryMatch =
     message.match(/^(?:jarvis[,\s]+)?(?:please\s+)?(?:save|remember|store)\s+(?:this|that|the following)\s*:\s*([\s\S]+)$/i) ||
