@@ -1444,8 +1444,8 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
           ? { latitude, longitude } : null;
 
         const diagnostics = {};
-        const localIntent = /\\bnear\\s+me\\b|\\bnearby\\b/i.test(webQuery) ||
-          /\\b(?:hotel|resort|restaurant|cafe|hospital|pharmacy|petrol pump|atm|store|shop)\\b/i.test(webQuery);
+        const localIntent = /\bnear\s+me\b|\bnearby\b/i.test(webQuery) ||
+          /\b(?:hotel|resort|restaurant|cafe|hospital|pharmacy|petrol pump|atm|store|shop)\b/i.test(webQuery);
         const locality = location ? await resolveSearchLocality(location) : "";
         diagnostics.location = { supplied: Boolean(location), resolved: Boolean(locality), ...(locality ? { locality } : {}) };
         const providerSpecs = localIntent
