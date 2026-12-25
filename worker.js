@@ -1048,9 +1048,14 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             stream: false,
             max_tokens: 1024
           });
+          // Workers AI may wrap the model payload as { result, usage }.
+          // Read the nested result first, while retaining compatibility with
+          // direct response shapes returned by other model/runtime versions.
+          const queryOutput = result?.result ?? result;
           let answer = String(
-            result?.answer || result?.response || result?.description ||
-            result?.caption || result?.text || ""
+            queryOutput?.answer || queryOutput?.response || queryOutput?.description ||
+            queryOutput?.caption || queryOutput?.text ||
+            (typeof queryOutput === "string" ? queryOutput : "")
           ).trim();
 
           // Moondream can occasionally return an empty query answer. Retry with
@@ -1067,9 +1072,11 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
               stream: false,
               max_tokens: 1024
             });
+            const captionOutput = captionResult?.result ?? captionResult;
             answer = String(
-              captionResult?.caption || captionResult?.answer ||
-              captionResult?.description || captionResult?.text || ""
+              captionOutput?.caption || captionOutput?.answer ||
+              captionOutput?.description || captionOutput?.text ||
+              (typeof captionOutput === "string" ? captionOutput : "")
             ).trim();
           }
 
