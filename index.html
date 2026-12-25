@@ -700,6 +700,9 @@ async function sendMessage() {
    statusLine.textContent = data.live
     ? (data.partial ? "PARTIAL RESULTS • More sources may be available." : "LIVE SEARCH COMPLETE • Original sources linked above.")
     : "LIVE SEARCH FAILED • No article links were fabricated.";
+   if (/\\bnear\\s+me\\b|\\bnearby\\b/i.test(message) && data.locality) {
+    statusLine.textContent += " • LOCATION USED: " + data.locality;
+   }
    reply.appendChild(statusLine);
 
    lastSpoken = cleanSpeech(data.answer || "");
