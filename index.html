@@ -534,10 +534,19 @@ function toggleLiveSearch() {
  $("liveSearchBtn").textContent = liveSearchEnabled ? "LIVE SEARCH: ON" : "LIVE SEARCH: OFF";
 }
 
+function hasExplicitSearchPlace(message) {
+ const text = String(message || "");
+ if (/\b(?:near\s+me|nearby|around\s+me|close\s+to\s+me|in\s+my\s+(?:area|location))\b/i.test(text)) return false;
+ return /\b(?:in|near|around|at|within)\s+(?!my\b|me\b|here\b)([a-z0-9][a-z0-9 .'-]{1,48})/i.test(text);
+}
+function isLocalSearchCommand(message) {
+ return /\b(?:hotels?|resorts?|restaurants?|cafes?|coffee shops?|hospitals?|clinics?|pharmacies?|chemist shops?|petrol pumps?|gas stations?|ATMs?|banks?|grocery stores?|supermarkets?|malls?|shopping malls?|mechanics?|car repair|bike repair|dentists?|doctors?|veterinarians?|vet clinics?)\b/i.test(String(message || ""));
+}
 function shouldUseWebSearch(message) {
  return liveSearchEnabled ||
   /^(?:(?:hey\s+)?jarvis[ ,]*)?(?:search|find|look up|google|web search)\b/i.test(message) ||
-  /\bnear\s+me\b|\bnearby\b|\bhotels?\b|\bresorts?\b/i.test(message);
+  /\b(?:near\s+me|nearby|around\s+me|close\s+to\s+me|current weather|weather forecast|latest news)\b/i.test(message) ||
+  isLocalSearchCommand(message);
 }
 
 function getBrowserSearchLocation() {
@@ -653,7 +662,7 @@ async function sendMessage() {
    lastSpoken = timeReply;
    speak(timeReply);
   } else if (shouldUseWebSearch(message)) {
-   const needsLocation = /\bnear\s+me\b|\bnearby\b|\bhotels?\b|\bresorts?\b/i.test(message);
+   const needsLocation = isLocalSearchCommand(message) && !hasExplicitSearchPlace(message);
    const location = needsLocation ? await getDashboardLocation() : null;
    const data = await api("/api/search", {
     method:"POST",
