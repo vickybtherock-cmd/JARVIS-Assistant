@@ -825,6 +825,7 @@ async function sendMessage() {
  setVoiceState("processing");
  $("status").textContent = "PROCESSING...";
 
+ let chatRequestId = null;
  try {
   const timeReply = getIndiaTimeReply(message);
   const mapIntent = window.JarvisMapUtils?.parseNavigationIntent(message);
@@ -941,9 +942,8 @@ async function sendMessage() {
   } else {
    if (!currentThreadId) await createNewChat();
 
-   const chatRequestId = threadLoadRequestId;
+   chatRequestId = threadLoadRequestId;
    const chatThreadId = currentThreadId;
-   const hadMessages = currentThreadHasMessages;
    const data = await api("/api/chat", {
     method:"POST",
     body:JSON.stringify({
@@ -958,17 +958,6 @@ async function sendMessage() {
     localStorage.setItem("jarvis_current_thread", currentThreadId);
    }
 
-   if (!hadMessages) {
-    await api("/api/threads", {
-     method:"PATCH",
-     body:JSON.stringify({
-      thread_id:chatThreadId,
-      title:message.slice(0,60)
-     })
-    });
-    if (chatRequestId !== threadLoadRequestId) return {ok:true,stale:true};
-   }
-
    const history = await api("/api/history?thread_id=" + encodeURIComponent(chatThreadId));
    if (chatRequestId !== threadLoadRequestId) return {ok:true,stale:true};
    conversationMessages = history.messages || [];
@@ -981,6 +970,7 @@ async function sendMessage() {
   $("status").textContent = "SYSTEM ONLINE";
   return {ok:true};
  } catch(e) {
+  if (chatRequestId !== null && chatRequestId !== threadLoadRequestId) return {ok:true,stale:true};
   $("status").textContent = "REQUEST FAILED";
   $("reply").textContent += "\n\nERROR: " + e.message;
   return {ok:false,error:e.message};
