@@ -9,7 +9,7 @@
     const list = Array.isArray(voices) ? voices : [];
     if (!list.length) return null;
 
-    const isHindiScript = /[\\u0900-\\u097F]/.test(String(text || ""));
+    const isHindiScript = /[\u0900-\u097F]/.test(String(text || ""));
     const preferences = mode === "hinglish" && isHindiScript
       ? [/^hi-IN$/i, /^hi(?:-|$)/i, /^en-IN$/i, /^en(?:-|$)/i]
       : mode === "hinglish"
@@ -27,7 +27,7 @@
     const list = Array.isArray(voices) ? voices : [];
     if (!list.length) return "Voice list is loading. JARVIS will use your device default voice.";
 
-    const isHindiScript = mode === "hinglish" && /[\\u0900-\\u097F]/.test(String(text || ""));
+    const isHindiScript = mode === "hinglish" && /[\u0900-\u097F]/.test(String(text || ""));
     const preferred = isHindiScript
       ? list.find(v => /^hi(?:-|$)/i.test(String(v.lang || "")))
       : list.find(v => /^en-IN$/i.test(String(v.lang || ""))) ||
