@@ -28,7 +28,7 @@ test("Hindi-script output prefers an installed Hindi voice", () => {
 test("missing Hindi voice falls back without returning no voice", () => {
   const voices = [{ name: "US English", lang: "en-US" }];
   assert.equal(engine.chooseVoice(voices, "hinglish", "Namaste, main JARVIS hoon.").name, "US English");
-  assert.match(engine.describeVoice(voices, "hinglish", "Namaste"), /Using available English voice/);
+  assert.match(engine.describeVoice(voices, "hinglish", "Namaste"), /voice ready: US English/);
 });
 
 test("English mode falls back to any installed device voice", () => {
