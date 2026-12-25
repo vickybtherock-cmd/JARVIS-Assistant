@@ -480,30 +480,34 @@ function rssItems(xml) {
   return String(xml || "").match(/<(?:[\w.-]+:)?item(?:\s[^>]*)?>[\s\S]*?<\/(?:[\w.-]+:)?item\s*>/gi) || [];
 }
 
+function rssFeedEntries(xml) {
+  const source = String(xml || "");
+  const rss = rssItems(source);
+  if (rss.length) return rss;
+  return source.match(/<(?:[\\w.-]+:)?entry(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:[\\w.-]+:)?entry\\s*>/gi) || [];
+}
+
 export function parseRssSearchResults(xml, sourceLabel = "Bing Web", maxResults = 8) {
   const results = [];
-  for (const item of rssItems(xml)) {
+  for (const item of rssFeedEntries(xml)) {
     const title = decodeXml(rssTag(item, "title"));
-    const rawUrl = decodeXml(rssTag(item, "link"));
+    let rawUrl = decodeXml(rssTag(item, "link"));
+    if (!rawUrl) rawUrl = decodeXml(item.match(/<(?:[\\w.-]+:)?link\\b[^>]*\\bhref=["']([^"']+)["'][^>]*\\/?\s*>/i)?.[1] || "");
     let url = rawUrl;
     try {
       const parsed = new URL(rawUrl);
       const destination = parsed.searchParams.get("url") || parsed.searchParams.get("URL") || parsed.searchParams.get("u");
       if (destination && validHttpUrl(destination)) url = destination;
-      else if (destination) {
-        try { const decoded = decodeURIComponent(destination); if (validHttpUrl(decoded)) url = decoded; } catch {}
-      }
+      else if (destination) { try { const decoded = decodeURIComponent(destination); if (validHttpUrl(decoded)) url = decoded; } catch {} }
     } catch {}
-    const description = decodeXml(rssTag(item, "description"));
-    const publishedText = decodeXml(rssTag(item, "pubDate"));
+    const description = decodeXml(rssTag(item, "description") || rssTag(item, "summary") || rssTag(item, "content"));
+    const publishedText = decodeXml(rssTag(item, "pubDate") || rssTag(item, "published") || rssTag(item, "updated"));
     const timestamp = Date.parse(publishedText);
-    const source = decodeXml(rssTag(item, "source"));
+    const source = decodeXml(rssTag(item, "source") || rssTag(item, "name"));
     if (!title || !validHttpUrl(url)) continue;
-    results.push({
-      title: title.slice(0, 300), url, description: description.slice(0, 700),
+    results.push({ title: title.slice(0, 300), url, description: description.slice(0, 700),
       source: source || sourceLabel,
-      published: Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : (publishedText || null)
-    });
+      published: Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : (publishedText || null) });
     if (results.length >= Math.max(1, Math.min(20, Number(maxResults) || 8))) break;
   }
   return results;
@@ -633,30 +637,66 @@ async function searchBingNews(query) {
 }
 
 
-async function searchBingWeb(query, location = null) {
-  let effectiveQuery = String(query || "").trim();
-  if (location && Number.isFinite(location.latitude) && Number.isFinite(location.longitude)) {
-    const nearby = "near " + location.latitude.toFixed(3) + ", " + location.longitude.toFixed(3);
-    effectiveQuery = /\bnear\s+me\b/i.test(effectiveQuery)
-      ? effectiveQuery.replace(/\bnear\s+me\b/i, nearby)
-      : effectiveQuery + " " + nearby;
+async function resolveSearchLocality(location) {
+  if (!location || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) return "";
+  try {
+    const endpoint = new URL("https://nominatim.openstreetmap.org/reverse");
+    endpoint.searchParams.set("format", "jsonv2");
+    endpoint.searchParams.set("lat", String(location.latitude));
+    endpoint.searchParams.set("lon", String(location.longitude));
+    endpoint.searchParams.set("zoom", "10");
+    const response = await fetch(endpoint.toString(), {
+      headers: { "Accept": "application/json", "User-Agent": "JARVIS-Assistant/1.0" },
+      signal: AbortSignal.timeout(4500)
+    });
+    if (!response.ok) return "";
+    const address = (await response.json())?.address || {};
+    const locality = address.suburb || address.neighbourhood || address.city_district ||
+      address.town || address.city || address.village || address.county || "";
+    return [locality, address.state || address.state_district || ""].filter(Boolean).join(", ").slice(0, 120);
+  } catch (error) {
+    console.warn("Search reverse-geocoding unavailable:", String(error?.message || error).slice(0, 120));
+    return "";
   }
+}
+
+async function searchBingWeb(query, location = null, locality = "") {
+  let effectiveQuery = String(query || "").trim();
+  if (locality) effectiveQuery = /\\bnear\\s+me\\b/i.test(effectiveQuery)
+    ? effectiveQuery.replace(/\\bnear\\s+me\\b/i, "near " + locality)
+    : effectiveQuery + " near " + locality;
   const endpoint = new URL("https://www.bing.com/search");
   endpoint.searchParams.set("q", effectiveQuery);
   endpoint.searchParams.set("format", "rss");
   endpoint.searchParams.set("mkt", "en-IN");
   endpoint.searchParams.set("setlang", "en-IN");
   const response = await fetch(endpoint.toString(), {
-    headers: {
-      "Accept": "application/rss+xml, application/xml, text/xml",
-      "User-Agent": "Mozilla/5.0 (compatible; JARVIS/1.0)"
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(9000)
+    headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml",
+      "User-Agent": "Mozilla/5.0 (compatible; JARVIS/1.0)" },
+    redirect: "follow", signal: AbortSignal.timeout(9000)
   });
   const raw = await response.text();
   if (!response.ok) return { results: [], status: response.status, error: "HTTP " + response.status };
-  return { results: parseRssSearchResults(raw, "Bing Web", 8), status: response.status, itemCount: rssItems(raw).length };
+  const results = parseRssSearchResults(raw, "Bing Web", 8);
+  return { results, status: response.status, itemCount: rssFeedEntries(raw).length,
+    ...(results.length ? {} : { error: "Bing returned no parseable RSS/Atom results" }) };
+}
+
+async function searchGoogleWeb(query, locality = "") {
+  const endpoint = new URL("https://www.google.com/search");
+  endpoint.searchParams.set("q", String(query || "") + (locality ? " near " + locality : ""));
+  endpoint.searchParams.set("output", "rss");
+  endpoint.searchParams.set("hl", "en-IN");
+  const response = await fetch(endpoint.toString(), {
+    headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml",
+      "User-Agent": "Mozilla/5.0 (compatible; JARVIS/1.0)" },
+    redirect: "follow", signal: AbortSignal.timeout(9000)
+  });
+  const raw = await response.text();
+  if (!response.ok) return { results: [], status: response.status, error: "HTTP " + response.status };
+  const results = parseRssSearchResults(raw, "Google Web", 8);
+  return { results, status: response.status, itemCount: rssFeedEntries(raw).length,
+    ...(results.length ? {} : { error: "Google returned no parseable RSS/Atom results" }) };
 }
 
 async function searchGdelt(query) {
@@ -1404,45 +1444,48 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
           ? { latitude, longitude } : null;
 
         const diagnostics = {};
-        let web = { results: [] }, google = { results: [] }, gdelt = { results: [] }, bing = { results: [] };
-        const providerRuns = await Promise.allSettled([
-          searchBingWeb(webQuery, location),
-          searchGoogleNews(searchQuery, 7),
-          searchGdelt(searchQuery),
-          searchBingNews(searchQuery)
-        ]);
-        const names = ["bing_web", "google_news", "gdelt", "bing_news"];
-        const values = [web, google, gdelt, bing];
+        const localIntent = /\\bnear\\s+me\\b|\\bnearby\\b/i.test(webQuery) ||
+          /\\b(?:hotel|resort|restaurant|cafe|hospital|pharmacy|petrol pump|atm|store|shop)\\b/i.test(webQuery);
+        const locality = location ? await resolveSearchLocality(location) : "";
+        diagnostics.location = { supplied: Boolean(location), resolved: Boolean(locality), ...(locality ? { locality } : {}) };
+        const providerSpecs = localIntent
+          ? [["bing_web", () => searchBingWeb(webQuery, location, locality)], ["google_web", () => searchGoogleWeb(webQuery, locality)]]
+          : [["bing_web", () => searchBingWeb(webQuery, location, locality)],
+             ["google_news", () => searchGoogleNews(searchQuery, 7)],
+             ["gdelt", () => searchGdelt(searchQuery)], ["bing_news", () => searchBingNews(searchQuery)]];
+        const providerRuns = await Promise.allSettled(providerSpecs.map(([, run]) => run()));
+        let webResults = [], newsResults = [];
         providerRuns.forEach((run, index) => {
+          const name = providerSpecs[index][0];
           if (run.status === "fulfilled") {
-            values[index] = run.value;
-            diagnostics[names[index]] = {
-              status: run.value.status,
-              usable_results: run.value.results.length,
+            diagnostics[name] = { status: run.value.status, usable_results: run.value.results.length,
               ...(run.value.itemCount !== undefined ? { feed_items: run.value.itemCount } : {}),
-              ...(run.value.error ? { error: run.value.error } : {})
-            };
+              ...(run.value.error ? { error: run.value.error } : {}) };
+            if (name.endsWith("_web")) webResults.push(...run.value.results);
+            else newsResults.push(...run.value.results);
           } else {
-            diagnostics[names[index]] = { error: String(run.reason?.message || run.reason) };
-            console.error(names[index] + " provider failed:", run.reason);
+            diagnostics[name] = { error: String(run.reason?.message || run.reason) };
+            console.error(name + " provider failed:", run.reason);
           }
         });
-        [web, google, gdelt, bing] = values;
-        let results = dedupeSearchResults([...web.results, ...google.results, ...gdelt.results, ...bing.results]);
+        let results = dedupeSearchResults([...webResults, ...newsResults]);
         results.sort((a, b) => Date.parse(b.published || 0) - Date.parse(a.published || 0));
 
-        if (results.length < 5) {
+        if (!localIntent && results.length < 5) {
           try {
             const broader = await searchGoogleNews(searchQuery, 30);
-            diagnostics.google_news_30d = {
-              status: broader.status, feed_items: broader.itemCount || 0,
-              usable_results: broader.results.length, ...(broader.error ? { error: broader.error } : {})
-            };
+            diagnostics.google_news_30d = { status: broader.status, feed_items: broader.itemCount || 0,
+              usable_results: broader.results.length, ...(broader.error ? { error: broader.error } : {}) };
             results = dedupeSearchResults([...results, ...broader.results]);
-            results.sort((a, b) => Date.parse(b.published || 0) - Date.parse(a.published || 0));
-          } catch (error) {
-            diagnostics.google_news_30d = { error: String(error?.message || error) };
-          }
+          } catch (error) { diagnostics.google_news_30d = { error: String(error?.message || error) }; }
+        }
+        if (!results.length && !localIntent) {
+          try {
+            const fallback = await searchGoogleWeb(webQuery, locality);
+            diagnostics.google_web_fallback = { status: fallback.status, feed_items: fallback.itemCount || 0,
+              usable_results: fallback.results.length, ...(fallback.error ? { error: fallback.error } : {}) };
+            results = dedupeSearchResults(fallback.results);
+          } catch (error) { diagnostics.google_web_fallback = { error: String(error?.message || error) }; }
         }
 
         results = results.slice(0, 8);
@@ -1450,8 +1493,8 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
           return json({
             answer: "Abhi web search providers se koi usable result nahi mila. Provider diagnostics neeche diye gaye hain.",
             error: "NO_STRUCTURED_RESULTS", results: [],
-            provider: "Bing Web RSS + Google News RSS + GDELT + Bing News RSS",
-            live: false, query, search_query: searchQuery, location_used: Boolean(location), diagnostics
+            provider: localIntent ? "Bing Web RSS + Google Web RSS" : "Bing Web RSS + Google News RSS + GDELT + Bing News RSS",
+            live: false, query, search_query: searchQuery, location_used: Boolean(location), locality: locality || null, diagnostics
           }, 200, request);
         }
 
@@ -1459,9 +1502,9 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         const answer = summary || "JARVIS ko " + results.length + " web results mile hain. Original source links neeche diye gaye hain.";
         return json({
           answer, results,
-          provider: "Bing Web RSS + Google News RSS + GDELT + Bing News RSS",
+          provider: localIntent ? "Bing Web RSS + Google Web RSS" : "Bing Web RSS + Google News RSS + GDELT + Bing News RSS",
           live: true, partial: results.length < 5, result_count: results.length,
-          query, search_query: searchQuery, location_used: Boolean(location), diagnostics
+          query, search_query: searchQuery, location_used: Boolean(location), locality: locality || null, diagnostics
         }, 200, request);
       }
 
