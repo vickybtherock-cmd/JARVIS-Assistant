@@ -29,3 +29,38 @@ test("routes current information questions to live web research, not news-only f
  assert.equal(isCurrentInfoSearchIntent("latest technology news"), false);
  assert.equal(isCurrentInfoSearchIntent("explain photosynthesis"), false);
 });
+
+
+import { parseNavigationIntent, buildGoogleMapsDirectionsUrl, buildGoogleMapsSearchUrl } from "../map-utils.js";
+
+test("parses current-location directions commands", () => {
+  assert.deepEqual(parseNavigationIntent("Hey JARVIS, directions to Bengaluru airport"), {
+    type: "directions", origin: null, destination: "Bengaluru airport", useCurrentLocation: true
+  });
+  assert.equal(parseNavigationIntent("take me to MG Road").destination, "MG Road");
+  assert.equal(parseNavigationIntent("how do I get to the railway station").destination, "the railway station");
+});
+
+test("parses explicit origin and destination directions", () => {
+  assert.deepEqual(parseNavigationIntent("directions from Bengaluru to Mysuru"), {
+    type: "directions", origin: "Bengaluru", destination: "Mysuru", useCurrentLocation: false
+  });
+});
+
+test("parses map lookup commands without stealing unrelated chat", () => {
+  assert.equal(parseNavigationIntent("show map of Cubbon Park").query, "Cubbon Park");
+  assert.equal(parseNavigationIntent("show MG Road on map").query, "MG Road");
+  assert.equal(parseNavigationIntent("explain how maps work"), null);
+});
+
+test("builds safe Google Maps URLs and defaults invalid travel modes", () => {
+  const url = new URL(buildGoogleMapsDirectionsUrl("Bengaluru Airport", { latitude: 12.97, longitude: 77.59 }, "walking"));
+  assert.equal(url.origin, "https://www.google.com");
+  assert.equal(url.searchParams.get("destination"), "Bengaluru Airport");
+  assert.equal(url.searchParams.get("origin"), "12.97,77.59");
+  assert.equal(url.searchParams.get("travelmode"), "walking");
+  const fallback = new URL(buildGoogleMapsDirectionsUrl("Mysuru", null, "teleport"));
+  assert.equal(fallback.searchParams.get("travelmode"), "driving");
+  assert.equal(new URL(buildGoogleMapsSearchUrl("Cubbon Park")).searchParams.get("query"), "Cubbon Park");
+  assert.throws(() => buildGoogleMapsDirectionsUrl(" "));
+});
