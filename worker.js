@@ -544,6 +544,12 @@ export function hasExplicitPlaceQualifier(query) {
   return /\b(?:in|near|around|at|within)\s+(?!my\b|me\b|here\b)([a-z0-9][a-z0-9 .'-]{1,48})/i.test(text);
 }
 
+export function isCurrentInfoSearchIntent(query) {
+  const text = String(query || "");
+  if (/\\b(?:news|headlines?|breaking|updates?)\\b/i.test(text)) return false;
+  return /\\b(?:latest|current|today|right now|this week|this month|price|cost|exchange rate|stock|gold rate|petrol price|weather|forecast|traffic|version|release date|who is the current|what happened)\\b/i.test(text);
+}
+
 export function requiresNearbyLocation(query) {
   return isLocalSearchIntent(query) && !hasExplicitPlaceQualifier(query);
 }
@@ -1532,7 +1538,8 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         const providerQuery = needsLocation
           ? (webQuery.toLowerCase().includes(locality.toLowerCase()) ? webQuery : webQuery.replace(/\b(?:near\s+me|nearby|around\s+me|close\s+to\s+me|in\s+my\s+area)\b/ig, "").trim() + " in " + locality)
           : webQuery;
-        const providerSpecs = localIntent
+        const webResearchIntent = localIntent || isCurrentInfoSearchIntent(webQuery);
+        const providerSpecs = webResearchIntent
           ? [["bing_web", () => searchBingWeb(providerQuery, location, locality)], ["google_web", () => searchGoogleWeb(providerQuery, locality)]]
           : [["bing_web", () => searchBingWeb(providerQuery, location, locality)],
              ["google_news", () => searchGoogleNews(searchQuery, 7)],
@@ -1577,7 +1584,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
           return json({
             answer: "Abhi web search providers se koi usable result nahi mila. Provider diagnostics neeche diye gaye hain.",
             error: "NO_STRUCTURED_RESULTS", results: [],
-            provider: localIntent ? "Bing Web RSS + Google Web RSS" : "Bing Web RSS + Google News RSS + GDELT + Bing News RSS",
+            provider: webResearchIntent ? "Bing Web RSS + Google Web RSS" : "Bing Web RSS + Google News RSS + GDELT + Bing News RSS",
             live: false, query, search_query: searchQuery, location_used: Boolean(location), locality: locality || null, diagnostics
           }, 200, request);
         }
