@@ -17,6 +17,38 @@ const ALLOWED_ORIGINS = [
 ];
 
 const encoder = new TextEncoder();
+export function normalizeVisionLabel(raw) {
+  const fields = {
+    brand:null, product_name:null, product_type:null, variant:null, net_quantity:null,
+    mrp:null, batch_number:null, manufacturing_date:null, expiry_date:null, shelf_life:null,
+    manufacturer:null, manufacturer_address:null, ingredients:null, other_visible_text:null
+  };
+  const clean = value => {
+    if (typeof value !== "string") return null;
+    let valueText = value.replace(/\\s+/g, " ").trim();
+    if (!valueText || /^(null|unknown|not available|not visible|not clearly readable|n\\/?a)$/i.test(valueText)) return null;
+    if (valueText.includes(",")) {
+      const parts = valueText.split(/,\\s*/).map(x => x.trim()).filter(Boolean);
+      valueText = parts.filter((x, i) => i === 0 || x.toLowerCase() !== parts[i - 1].toLowerCase()).join(", ");
+    }
+    return valueText.slice(0, 500);
+  };
+  let parsed = null;
+  try {
+    const source = String(raw || "");
+    const first = source.indexOf("{"), last = source.lastIndexOf("}");
+    if (first >= 0 && last > first) parsed = JSON.parse(source.slice(first, last + 1));
+  } catch {}
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    return { fields, status:"needs_review", rawText:String(raw || "").slice(0, 4000) };
+  for (const key of Object.keys(fields)) fields[key] = clean(parsed[key]);
+  const datePattern = /(\\d{1,2}[\\/-]\\d{1,2}[\\/-]\\d{2,4}|\\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\b|\\b20\\d{2}\\b)/i;
+  if (fields.manufacturing_date && !datePattern.test(fields.manufacturing_date)) fields.manufacturing_date = null;
+  if (fields.expiry_date && !datePattern.test(fields.expiry_date)) fields.expiry_date = null;
+  if (fields.net_quantity && !/\\b(ml|m\\.l\\.|l|litre|liter|g|gm|gram|kg|kilogram|mg|pcs|pieces)\\b/i.test(fields.net_quantity)) fields.net_quantity = null;
+  return { fields, status:Object.values(fields).some(Boolean) ? "model_read_needs_verification" : "needs_review", rawText:String(raw || "").slice(0, 4000) };
+}
+
 
 function corsHeaders(request) {
   const origin = request.headers.get("Origin") || "";
@@ -1108,31 +1140,26 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
               error: "Vision AI ne image ka jawab nahi diya. Image ko JPG/PNG mein dobara try karein ya thodi der baad scan karein."
             }, 502, request);
           }
-          // Run a second, focused pass for text printed on the object.
-          // Keep this separate from the visual description so estimates are
-          // never presented as if they were label-verified measurements.
+          // Extract visible product-label fields separately from the visual estimate.
           let printedText = "";
+          let structuredLabel = normalizeVisionLabel("");
           let textReadStatus = "unavailable";
           try {
             const textResult = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
               task: "query",
               image,
-              question: "Read the exact text visibly printed on the main product/container label. Prioritize brand, product name, variant, and net quantity/volume/weight (for example 300 ml or 500 g). Copy only text you can actually see. Do not infer or guess missing characters or quantities. If a value is not clearly readable, say 'Not clearly readable'.",
+              question: "Inspect the visible product label and return ONLY one valid JSON object with these exact string-or-null keys: brand, product_name, product_type, variant, net_quantity, mrp, batch_number, manufacturing_date, expiry_date, shelf_life, manufacturer, manufacturer_address, ingredients, other_visible_text. Copy only characters visibly printed. Never infer a date, price, quantity, address, or brand. For manufacturing_date and expiry_date, return only an actual printed calendar date; if the label says a duration such as 36 months from manufacture, put that in shelf_life, not a date. Preserve currency symbols and units. Do not repeat address fragments. If a field is absent, obscured, or uncertain, return null. No markdown or commentary.",
               reasoning: false,
               stream: false,
-              max_tokens: 700
+              max_tokens: 900
             });
             const textOutput = textResult?.result ?? textResult;
-            printedText = String(
-              textOutput?.answer || textOutput?.response || textOutput?.description ||
-              textOutput?.caption || textOutput?.text ||
-              (typeof textOutput === "string" ? textOutput : "")
-            ).trim();
-            if (printedText) textReadStatus = /not clearly readable|cannot read|unreadable|not visible/i.test(printedText)
-              ? "partially_unreadable"
-              : "model_read";
+            printedText = String(textOutput?.answer || textOutput?.response || textOutput?.description ||
+              textOutput?.caption || textOutput?.text || (typeof textOutput === "string" ? textOutput : "")).trim();
+            structuredLabel = normalizeVisionLabel(printedText);
+            textReadStatus = structuredLabel.status;
           } catch (textError) {
-            console.warn("Focused label-text pass failed:", String(textError?.message || textError).slice(0, 180));
+            console.warn("Structured label pass failed:", String(textError?.message || textError).slice(0, 180));
           }
 
           return json({
@@ -1140,8 +1167,9 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             answer,
             approximation: answer,
             printedText,
+            structuredLabel,
             textReadStatus,
-            accuracyNote: "AI visual estimates and label readings can be wrong. Check the physical label when exact quantity matters."
+            accuracyNote: "Structured fields are AI readings, not verified OCR. Confirm important details on the physical pack."
           }, 200, request);
         } catch (error) {
           console.error("Vision analysis failed:", error);
