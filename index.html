@@ -775,15 +775,16 @@ async function executeTaskPlan() {
  const plan = activeTaskPlan;
  taskExecutionCancelled = false;
  let completed = 0;
+ let failure = null;
  for (let index=0; index<plan.steps.length; index++) {
   if (taskExecutionCancelled) break;
   const step = plan.steps[index];
   $("status").textContent = "TASK STEP "+(index+1)+" OF "+plan.steps.length;
   $("reply").textContent = "Executing step "+(index+1)+": "+step.title;
   $("command").value = step.command;
-  await sendMessage();
-  if (busy) {
-   $("status").textContent = "TASK PAUSED • WAITING FOR CURRENT ACTION";
+  const result = await sendMessage();
+  if (!result?.ok) {
+   failure = {step:index+1,title:step.title,error:result?.error || "The action did not report success."};
    break;
   }
   completed++;
@@ -793,16 +794,23 @@ async function executeTaskPlan() {
  }
  const stopped = taskExecutionCancelled || completed < plan.steps.length;
  activeTaskPlan = null;
- $("status").textContent = stopped ? "TASK STOPPED • "+completed+" OF "+plan.steps.length+" STEPS FINISHED" : "TASK COMPLETE • "+completed+" STEPS";
- if (stopped) $("reply").textContent += "\n\nTask stopped safely. Completed "+completed+" of "+plan.steps.length+" steps.";
- else $("reply").textContent += "\n\nJARVIS finished all "+completed+" planned steps.";
+ if (failure) {
+  $("status").textContent = "TASK FAILED • "+completed+" OF "+plan.steps.length+" STEPS FINISHED";
+  $("reply").textContent += "\n\nStopped at step "+failure.step+" ("+failure.title+"). "+failure.error+"\nNo later steps were run.";
+ } else if (stopped) {
+  $("status").textContent = "TASK STOPPED • "+completed+" OF "+plan.steps.length+" STEPS FINISHED";
+  $("reply").textContent += "\n\nTask stopped safely. Completed "+completed+" of "+plan.steps.length+" steps.";
+ } else {
+  $("status").textContent = "TASK COMPLETE • "+completed+" STEPS";
+  $("reply").textContent += "\n\nJARVIS finished all "+completed+" planned steps.";
+ }
 }
 
 async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
- if (handleDeviceVoiceCommand(message)) { $("command").value = ""; return; }
- if (!message) return;
+ if (handleDeviceVoiceCommand(message)) { $("command").value = ""; return {ok:true,kind:"device_action"}; }
+ if (!message) return {ok:false,error:"No command was provided."};
  $("command").value = "";
  busy = true;
  setVoiceState("processing");
@@ -861,6 +869,7 @@ async function sendMessage() {
     method:"POST",
     body:JSON.stringify({query:message,location})
    });
+   if (data.live === false) throw new Error(data.error || "Live search did not return verified results.");
    const reply = $("reply");
    reply.replaceChildren();
 
@@ -955,9 +964,11 @@ async function sendMessage() {
    if (lastSpoken) speak(lastSpoken);
   }
   $("status").textContent = "SYSTEM ONLINE";
+  return {ok:true};
  } catch(e) {
   $("status").textContent = "REQUEST FAILED";
   $("reply").textContent += "\n\nERROR: " + e.message;
+  return {ok:false,error:e.message};
  } finally {
   busy = false;
   if (voiceState === "processing") setVoiceState("idle", "SYSTEM READY");
