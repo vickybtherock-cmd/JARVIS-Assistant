@@ -362,8 +362,8 @@ async function handleChat(request, env) {
     }
 
     const reply = existing
-      ? "Boss, ye memory pehle se saved hai."
-      : "Boss, maine ye baat permanent memory mein save kar di.";
+      ? "Ye memory pehle se saved hai."
+      : "Ye baat permanent memory mein save ho gayi.";
 
     await saveMessage(env, threadId, "user", message);
     await saveMessage(env, threadId, "assistant", reply);
@@ -437,7 +437,10 @@ ${memoryText}`;
     if (!reply) reply = "Boss, AI se empty response mila. Dobara try karo.";
   } catch (error) {
     console.error("AI error:", error);
-    reply = "Boss, AI service abhi response nahi de rahi. Thodi der baad try karo.";
+    return json({
+      error: "AI service abhi response nahi de rahi. Thodi der baad try karo.",
+      thread_id: threadId
+    }, 503, request);
   }
 
   await saveMessage(env, threadId, "assistant", reply);
