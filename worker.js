@@ -265,16 +265,20 @@ async function saveMessage(env, threadId, role, content) {
   ).bind(threadId).run();
 }
 
+export function restoreChronologicalOrder(rows) {
+  return Array.isArray(rows) ? rows.slice().reverse() : [];
+}
+
 async function getThreadMessages(env, threadId, limit = 100) {
   const result = await env.DB.prepare(
     `SELECT id, role, content, created_at
      FROM conversations
      WHERE session_id = ?
-     ORDER BY id ASC
+     ORDER BY id DESC
      LIMIT ?`
   ).bind(threadId, limit).all();
 
-  return result.results || [];
+  return restoreChronologicalOrder(result.results || []);
 }
 
 async function getMemories(env, limit = 50) {
