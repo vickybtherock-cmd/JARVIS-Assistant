@@ -2,6 +2,9 @@ package com.jarvis.assistant
 
 import android.Manifest
 import android.app.Activity
+import android.graphics.Bitmap
+import android.provider.MediaStore
+import android.util.Base64
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -117,12 +120,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "SEND TO JARVIS AI"
             setOnClickListener { sendToAi(aiPrompt.text.toString()) }
         }
+        val cameraScan = Button(this).apply {
+            text = "SCAN WITH CAMERA"
+            setOnClickListener {
+                val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                if (intent.resolveActivity(packageManager) != null) startActivityForResult(intent, 44)
+                else say("No camera app is available.")
+            }
+        }
         val web = Button(this).apply {
             text = "OPEN JARVIS WEB DASHBOARD"
             setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apiBase))) }
         }
         root.addView(title); root.addView(status); root.addView(listen)
         root.addView(aiPassword); root.addView(connectAi); root.addView(aiPrompt); root.addView(sendAi)
+        root.addView(cameraScan)
         root.addView(notifications); root.addView(announce); root.addView(autoReply)
         root.addView(senderAllowlist); root.addView(autoReplyText); root.addView(saveAllowlist); root.addView(web)
         setContentView(root)
@@ -214,9 +226,42 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     @Deprecated("Legacy activity result used for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != 43 || resultCode != RESULT_OK) return
-        val command = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-        status.text = command; handleCommand(command)
+        if (resultCode != RESULT_OK) return
+        if (requestCode == 43) {
+            val command = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            status.text = command; handleCommand(command)
+            return
+        }
+        if (requestCode == 44) {
+            val bitmap = data?.extras?.get("data") as? Bitmap
+            if (bitmap == null) { say("Camera image was not returned. Try again."); return }
+            analyzeCameraBitmap(bitmap)
+        }
+    }
+
+    private fun analyzeCameraBitmap(bitmap: Bitmap) {
+        val cookie = sessionCookie
+        if (cookie.isNullOrBlank()) { say("Connect to JARVIS AI before scanning an image."); return }
+        status.text = "Sending camera image to JARVIS Vision..."
+        network.execute {
+            try {
+                val bytes = java.io.ByteArrayOutputStream().use { output ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 82, output)
+                    output.toByteArray()
+                }
+                val image = "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                val payload = JSONObject()
+                    .put("image", image)
+                    .put("question", "Describe the main things visible in this image. Read clear text if possible and mention important details.")
+                val (response, _) = requestJson("/api/vision", payload, cookie)
+                val answer = response.optString("answer", "JARVIS could not describe this image.")
+                runOnUiThread { say(answer) }
+            } catch (error: Exception) {
+                runOnUiThread { say("Vision scan failed: ${error.message ?: "network error"}") }
+            } finally {
+                bitmap.recycle()
+            }
+        }
     }
 
     private fun handleCommand(raw: String) {
