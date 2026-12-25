@@ -69,3 +69,16 @@ test("parses general Bing web RSS results without requiring publication dates", 
 test("keeps numeric and near-me terms in normalized search queries", () => {
   assert.equal(normalizeSearchQuery("search 5 hotels near me under 5000"), "5 hotels near me under 5000");
 });
+
+test("parses Atom entries and href links for web search", () => {
+  const xml = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+    <entry><title>Resort near Bengaluru</title><link rel="alternate" href="https://example.com/resort"/>
+    <summary>Resort listing and details</summary><updated>2026-12-25T10:00:00Z</updated></entry>
+  </feed>`;
+  const results = parseRssSearchResults(xml, "Google Web");
+  assert.equal(results.length, 1);
+  assert.equal(results[0].title, "Resort near Bengaluru");
+  assert.equal(results[0].url, "https://example.com/resort");
+  assert.equal(results[0].description, "Resort listing and details");
+  assert.equal(results[0].source, "Google Web");
+});
