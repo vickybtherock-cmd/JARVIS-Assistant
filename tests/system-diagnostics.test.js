@@ -59,3 +59,11 @@ test("nearby search requires accurate GPS coordinates", () => {
     { latitude: 12.9716, longitude: 77.5946 }
   );
 });
+
+
+import { restoreChronologicalOrder } from "../worker.js";
+test("conversation history returns the latest descending rows in chronological order", () => {
+ const rows = [{id:30},{id:20},{id:10}];
+ assert.deepEqual(restoreChronologicalOrder(rows).map(row => row.id), [10,20,30]);
+ assert.deepEqual(restoreChronologicalOrder(null), []);
+});
