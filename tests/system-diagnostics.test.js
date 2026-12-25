@@ -75,3 +75,29 @@ test("archive search query is normalized and bounded", () => {
  assert.equal(normalizeArchiveSearchQuery("x".repeat(200)).length, 120);
  assert.equal(normalizeArchiveSearchQuery("   "), "");
 });
+
+
+test("nearby GPS validation rejects invalid precision and out-of-range coordinates", () => {
+  for (const location of [
+    { latitude: 12.9, longitude: 77.5, accuracy_m: 0 },
+    { latitude: 12.9, longitude: 77.5, accuracy_m: -1 },
+    { latitude: 12.9, longitude: 77.5, accuracy_m: 5001 },
+    { latitude: 91, longitude: 77.5, accuracy_m: 20 },
+    { latitude: 12.9, longitude: 181, accuracy_m: 20 },
+    { latitude: NaN, longitude: 77.5, accuracy_m: 20 },
+    { latitude: 12.9, longitude: Infinity, accuracy_m: 20 }
+  ]) {
+    assert.equal(validateNearbyLocation(location), null);
+  }
+});
+
+test("nearby GPS validation accepts exact geographic and precision boundaries", () => {
+  assert.deepEqual(
+    validateNearbyLocation({ latitude: -90, longitude: 180, accuracy_m: 5000 }),
+    { latitude: -90, longitude: 180 }
+  );
+  assert.deepEqual(
+    validateNearbyLocation({ latitude: 90, longitude: -180, accuracy_m: 0.1 }),
+    { latitude: 90, longitude: -180 }
+  );
+});
