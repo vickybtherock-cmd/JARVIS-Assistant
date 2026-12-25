@@ -197,14 +197,12 @@ header #clock{font-size:12px;margin:4px 0}
 <section id="voice" class="section">
  <div class="panel">
   <h2>VOICE STUDIO</h2>
-  <label class="small">Recognition language</label>
-  <select id="voiceLanguage" style="width:100%">
-   <option value="en-IN">English India</option>
-   <option value="hi-IN">Hindi</option>
-   <option value="en-US">English US</option>
+  <label class="small">JARVIS voice (only 2 options)</label>
+  <select id="jarvisVoiceMode" style="width:100%" onchange="setJarvisVoiceMode(this.value)">
+   <option value="english">English</option>
+   <option value="hinglish">Hindi + English (Hinglish)</option>
   </select>
-  <label class="small">JARVIS voice</label>
-  <select id="voiceSelect" style="width:100%"></select>
+  <p id="voiceModeStatus" class="small">Your selected voice is saved automatically.</p>
   <div class="row">
    <button onclick="previewVoice('Good morning. I am JARVIS.')">ENGLISH TEST</button>
    <button onclick="previewVoice('Namaste! Main JARVIS hoon.')">HINDI TEST</button>
@@ -622,7 +620,18 @@ function handleDeviceVoiceCommand(message) {
  $("reply").textContent = "Opening " + app + "...";
  lastSpoken = "Opening " + app; speak(lastSpoken);
  const fallback = encodeURIComponent(fallbacks[app] || "https://www.google.com/");
- window.location.assign("intent://launch/#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + packageName + ";S.browser_fallback_url=" + fallback + ";end");
+ const appUrl = app === "youtube" ? "https://www.youtube.com/"
+  : app === "instagram" ? "https://www.instagram.com/"
+  : app === "whatsapp" ? "https://www.whatsapp.com/"
+  : app === "google maps" || app === "maps" ? "https://maps.google.com/"
+  : app === "gmail" ? "https://mail.google.com/"
+  : app === "play store" ? "https://play.google.com/store"
+  : app === "chrome" ? "https://www.google.com/chrome/"
+  : fallbacks[app] || "https://www.google.com/";
+ const intentUrl = "intent://" + appUrl.replace(/^https?:\\/\\//i, "") +
+  "#Intent;scheme=https;package=" + packageName +
+  ";S.browser_fallback_url=" + fallback + ";end";
+ window.location.href = intentUrl;
  return true;
 }
 
@@ -881,22 +890,29 @@ function cleanSpeech(value) {
     .trim();
 }
 
+function getJarvisVoiceMode() {
+  return localStorage.getItem("jarvis_voice_mode") === "hinglish" ? "hinglish" : "english";
+}
+function setJarvisVoiceMode(mode) {
+  const selected = mode === "hinglish" ? "hinglish" : "english";
+  localStorage.setItem("jarvis_voice_mode", selected);
+  if ($("jarvisVoiceMode")) $("jarvisVoiceMode").value = selected;
+  if ($("voiceModeStatus")) $("voiceModeStatus").textContent = selected === "hinglish"
+    ? "Hindi + English voice selected. This choice is saved."
+    : "English voice selected. This choice is saved.";
+}
 function speak(value) {
   if (!("speechSynthesis" in window) || !value) return;
-
   speechSynthesis.cancel();
-
   const utterance = new SpeechSynthesisUtterance(cleanSpeech(value));
   const voices = speechSynthesis.getVoices();
-  const selected = $("voiceSelect")?.value;
-
-  const voice = voices.find(v =>
-    (v.voiceURI || v.name + "|" + v.lang) === selected
-  );
-
-  if (voice) utterance.voice = voice;
-
-  utterance.lang = voice?.lang || $("voiceLanguage")?.value || "en-IN";
+  const mode = getJarvisVoiceMode();
+  const voice = mode === "hinglish"
+    ? voices.find(v => /^hi(?:-|$)/i.test(v.lang))
+    : voices.find(v => /^en-IN$/i.test(v.lang)) || voices.find(v => /^en(?:-|$)/i.test(v.lang));
+  const selectedVoice = voice || voices.find(v => /^en(?:-|$)/i.test(v.lang)) || voices[0] || null;
+  if (selectedVoice) utterance.voice = selectedVoice;
+  utterance.lang = selectedVoice?.lang || (mode === "hinglish" ? "hi-IN" : "en-IN");
   utterance.rate = Number($("speechRate")?.value || 1);
   utterance.pitch = Number($("speechPitch")?.value || 1);
   utterance.volume = Number($("speechVolume")?.value || 1);
@@ -942,31 +958,23 @@ function previewVoice(value) {
 
 function loadVoices() {
   if (!("speechSynthesis" in window)) return;
-
-  const select = $("voiceSelect");
-  if (!select) return;
-
-  const oldValue = select.value;
   const voices = speechSynthesis.getVoices();
-
-  select.replaceChildren();
-
-  voices.forEach(voice => {
-    const option = document.createElement("option");
-    option.value = voice.voiceURI || voice.name + "|" + voice.lang;
-    option.textContent = voice.name + " (" + voice.lang + ")";
-    select.appendChild(option);
-  });
-
-  if (voices.some(v =>
-    (v.voiceURI || v.name + "|" + v.lang) === oldValue
-  )) {
-    select.value = oldValue;
-  }
+  const mode = getJarvisVoiceMode();
+  const available = mode === "hinglish"
+    ? voices.some(v => /^hi(?:-|$)/i.test(v.lang))
+    : voices.some(v => /^en(?:-|$)/i.test(v.lang));
+  if ($("voiceModeStatus")) $("voiceModeStatus").textContent = available
+    ? (mode === "hinglish" ? "Hindi + English voice ready." : "English voice ready.")
+    : "Selected voice is not installed; browser default voice will be used.";
+  if ($("jarvisVoiceMode")) $("jarvisVoiceMode").value = mode;
 }
-
+function initializeJarvisVoice() {
+  setJarvisVoiceMode(getJarvisVoiceMode());
+  loadVoices();
+}
 if ("speechSynthesis" in window) {
   speechSynthesis.onvoiceschanged = loadVoices;
+  initializeJarvisVoice();
 }
 
 const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -984,7 +992,7 @@ function scheduleWakeRestart(delay=900){
 }
 function createRecognition(){
  if(!SpeechAPI)throw new Error("Speech recognition unsupported. Please use Google Chrome.");
- const instance=new SpeechAPI();instance.lang=$("voiceLanguage")?.value||"en-IN";instance.continuous=false;instance.interimResults=true;instance.maxAlternatives=1;
+ const instance=new SpeechAPI();instance.lang="en-IN";instance.continuous=false;instance.interimResults=true;instance.maxAlternatives=1;
  let commandSubmitted=false;
  instance.onstart=()=>{
   voiceRecognitionBusy=true;
