@@ -234,9 +234,7 @@ async function getThreads(env) {
 
 async function createThread(env, title = "New Chat") {
   const id = crypto.randomUUID();
-  const safeTitle = typeof title === "string"
-    ? (normalizeThreadTitle(title) || "New Chat").slice(0, 80)
-    : "New Chat";
+  const safeTitle = normalizeNewThreadTitle(title);
 
   await env.DB.prepare(
     "INSERT INTO jarvis_threads (id, title) VALUES (?, ?)"
@@ -273,6 +271,11 @@ async function saveMessage(env, threadId, role, content) {
   ).bind(threadId).run();
 }
 
+
+export function normalizeNewThreadTitle(value) {
+  if (typeof value !== "string") return "New Chat";
+  return (normalizeThreadTitle(value) || "New Chat").slice(0, 80);
+}
 
 export function normalizeThreadTitle(value) {
   const cleaned = String(value || "")
@@ -1379,9 +1382,7 @@ const rpID = new URL(expectedOrigin).hostname;
       // NEW CHAT
       if (path === "/api/threads" && method === "POST") {
         const body = await readBody(request);
-        const title = typeof body.title === "string"
-          ? (normalizeThreadTitle(body.title) || "New Chat").slice(0, 80)
-          : "New Chat";
+        const title = normalizeNewThreadTitle(body.title);
         const id = await createThread(env, title);
 
         return json({
