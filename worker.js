@@ -1450,23 +1450,24 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         const suppliedLocation = body.location && typeof body.location === "object" ? body.location : null;
         const location = validateNearbyLocation(suppliedLocation);
         const nearbyIntent = /\bnear\s+me\b|\bnearby\b/i.test(webQuery);
+        const hotelIntent = /\bhotels?\b|\bresorts?\b/i.test(webQuery);
         const diagnostics = {};
-        const localIntent = nearbyIntent ||
-          /\b(?:hotel|hotels|resort|resorts|restaurant|restaurants|cafe|cafes|hospital|hospitals|pharmacy|pharmacies|petrol pump|atm|store|shop)\b/i.test(webQuery);
+        const localIntent = nearbyIntent || hotelIntent ||
+          /\b(?:restaurant|restaurants|cafe|cafes|hospital|hospitals|pharmacy|pharmacies|petrol pump|atm|store|shop)\b/i.test(webQuery);
 
-        if (nearbyIntent && !location) {
+        if ((nearbyIntent || hotelIntent) && !location) {
           return json({
-            answer: "Tumhari exact location nahi mil rahi ya GPS accuracy 5 km se zyada hai. Phone ka Location/GPS ON karke JARVIS ko location permission do, phir dobara 'near me' search karo. Main galat city ke results nahi dikhaunga.",
+            answer: "Tumhari fresh aur accurate location nahi mil rahi. Phone ka Location/GPS ON karo aur browser mein JARVIS ko location permission do. Phir hotel search dobara karo. Main Andhra Pradesh ya kisi random city ke hotels nahi dikhaunga.",
             error: "LOCATION_UNAVAILABLE_OR_INACCURATE", results: [], live: false,
             query, search_query: searchQuery, location_used: false, locality: null,
-            diagnostics: { location: { supplied: Boolean(suppliedLocation), resolved: false, reason: "A nearby search requires GPS coordinates with accuracy of 5 km or better." } }
+            diagnostics: { location: { supplied: Boolean(suppliedLocation), resolved: false, reason: "Nearby and hotel searches require fresh GPS coordinates with accuracy of 5 km or better." } }
           }, 200, request);
         }
 
         const locality = location ? await resolveSearchLocality(location) : "";
         diagnostics.location = { supplied: Boolean(location), resolved: Boolean(locality), ...(locality ? { locality } : {}) };
         const hotelOnlyQuery = /^(?:(?:best|top|cheap|budget|luxury)\s+)?hotels?$/i.test(webQuery);
-        const providerQuery = hotelOnlyQuery ? "hotels accommodation booking" : webQuery;
+        const providerQuery = hotelOnlyQuery && locality ? "hotels in " + locality : webQuery;
         const providerSpecs = localIntent
           ? [["bing_web", () => searchBingWeb(providerQuery, location, locality)], ["google_web", () => searchGoogleWeb(providerQuery, locality)]]
           : [["bing_web", () => searchBingWeb(providerQuery, location, locality)],
