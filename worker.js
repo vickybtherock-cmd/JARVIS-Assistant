@@ -897,6 +897,12 @@ export default {
           expires_at INTEGER NOT NULL,
           created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )`),
+        env.DB.prepare(`CREATE TABLE IF NOT EXISTS login_attempts (
+          ip_hash TEXT PRIMARY KEY,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          window_started INTEGER NOT NULL,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`),
         env.DB.prepare(`CREATE TABLE IF NOT EXISTS passkeys (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           credential_id TEXT NOT NULL UNIQUE,
@@ -955,13 +961,39 @@ export default {
    const expectedOrigin = request.headers.get("Origin") || url.origin;
 const rpID = new URL(expectedOrigin).hostname;
 
-      // PASSWORD LOGIN
+      // PASSWORD LOGIN with a per-IP rolling attempt limit.
       if (path === "/api/login" && method === "POST") {
         const body = await readBody(request);
+        if (!env.JARVIS_PASSWORD || !env.JARVIS_SESSION_SECRET) {
+          return json({ error: "Login is not configured correctly." }, 503, request);
+        }
 
-        if (!env.JARVIS_PASSWORD || body.password !== env.JARVIS_PASSWORD) {
+        const now = Math.floor(Date.now() / 1000);
+        const windowSeconds = 15 * 60;
+        const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+        const ipHash = await hashToken(ip, env.JARVIS_SESSION_SECRET);
+        const previous = await env.DB.prepare(
+          "SELECT attempts, window_started FROM login_attempts WHERE ip_hash = ?"
+        ).bind(ipHash).first();
+
+        if (previous && now - Number(previous.window_started) < windowSeconds && Number(previous.attempts) >= 5) {
+          return json({ error: "Too many login attempts. Please wait 15 minutes and try again." }, 429, request);
+        }
+
+        if (body.password !== env.JARVIS_PASSWORD) {
+          await env.DB.prepare(
+            `INSERT INTO login_attempts (ip_hash, attempts, window_started)
+             VALUES (?, 1, ?)
+             ON CONFLICT(ip_hash) DO UPDATE SET
+               attempts = CASE WHEN login_attempts.window_started <= ? THEN 1 ELSE login_attempts.attempts + 1 END,
+               window_started = CASE WHEN login_attempts.window_started <= ? THEN excluded.window_started ELSE login_attempts.window_started END,
+               updated_at = CURRENT_TIMESTAMP`
+          ).bind(ipHash, now, now - windowSeconds, now - windowSeconds).run();
           return json({ error: "Invalid password" }, 401, request);
         }
+
+        await env.DB.prepare("DELETE FROM login_attempts WHERE ip_hash = ?").bind(ipHash).run();
+        await env.DB.prepare("DELETE FROM login_attempts WHERE window_started < ?").bind(now - 86400).run();
 
         const token = await createSession(env);
 
