@@ -1053,9 +1053,20 @@ async function analyzeVisionImage(image) {
    method: "POST",
    body: JSON.stringify({ image, question })
   });
-  $("visionResult").textContent = data.answer || "No description was returned.";
-  $("visionStatus").textContent = "VISION ANALYSIS COMPLETE";
-  lastSpoken = cleanSpeech(data.answer || "");
+  const approximation = data.approximation || data.answer || "No visual description returned.";
+  const printedText = data.printedText || "No readable label text returned.";
+  const report = [
+   "APPROXIMATE VISUAL ANALYSIS",
+   approximation,
+   "",
+   "PRINTED LABEL TEXT (FOCUSED READ)",
+   printedText,
+   "",
+   "NOTE: AI label reading can still be wrong. Confirm exact quantity on the physical pack."
+  ].join("\\n");
+  $("visionResult").textContent = report;
+  $("visionStatus").textContent = "VISION ANALYSIS COMPLETE • DUAL-PASS MODE";
+  lastSpoken = cleanSpeech("Approximate analysis. " + approximation + ". Label text read. " + printedText);
   if (lastSpoken) speak(lastSpoken);
  } catch (error) {
   $("visionResult").textContent = "VISION ERROR: " + error.message;
