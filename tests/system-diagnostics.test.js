@@ -67,3 +67,11 @@ test("conversation history returns the latest descending rows in chronological o
  assert.deepEqual(restoreChronologicalOrder(rows).map(row => row.id), [10,20,30]);
  assert.deepEqual(restoreChronologicalOrder(null), []);
 });
+
+
+import { normalizeArchiveSearchQuery } from "../worker.js";
+test("archive search query is normalized and bounded", () => {
+ assert.equal(normalizeArchiveSearchQuery("  JARVIS   hotel   plan  "), "JARVIS hotel plan");
+ assert.equal(normalizeArchiveSearchQuery("x".repeat(200)).length, 120);
+ assert.equal(normalizeArchiveSearchQuery("   "), "");
+});
