@@ -39,14 +39,19 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
         working-directory: android
+      - name: Align and sign APK for broad Android compatibility
+        run: |
+          keytool -genkeypair -v -keystore /tmp/jarvis-debug.jks -storepass jarvisdebug -keypass jarvisdebug -alias jarvisdebug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=JARVIS Debug,O=JARVIS,C=IN"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 android/app/build/outputs/apk/debug/app-debug.apk /tmp/jarvis-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks /tmp/jarvis-debug.jks --ks-key-alias jarvisdebug --ks-pass pass:jarvisdebug --key-pass pass:jarvisdebug --v1-signing-enabled true --v2-signing-enabled true --out android/app/build/outputs/apk/debug/jarvis-debug-final.apk /tmp/jarvis-aligned.apk
       - name: Verify APK signature and package
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk | tee /tmp/apk-signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/jarvis-debug-final.apk | tee /tmp/apk-signature.txt
           grep -q "Verified using v1 scheme (JAR signing): true" /tmp/apk-signature.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/apk-signature.txt
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 android/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk | head -n 3
-          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 android/app/build/outputs/apk/debug/jarvis-debug-final.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android/app/build/outputs/apk/debug/jarvis-debug-final.apk | head -n 3
+          ls -lh android/app/build/outputs/apk/debug/jarvis-debug-final.apk
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
