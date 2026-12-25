@@ -11,7 +11,7 @@ test("normalizes browser error metadata and restricts event types", () => {
   });
   assert.equal(event.type, "unhandledrejection");
   assert.equal(event.message, "Request failed");
-  assert.equal(event.source, "https://example.com/app.js");
+  assert.equal(event.source, "[URL]");
   assert.equal(event.line, 42);
 });
 
