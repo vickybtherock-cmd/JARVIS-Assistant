@@ -545,7 +545,7 @@ function isLocalSearchCommand(message) {
 function shouldUseWebSearch(message) {
  return liveSearchEnabled ||
   /^(?:(?:hey\s+)?jarvis[ ,]*)?(?:search|find|look up|google|web search)\b/i.test(message) ||
-  /\b(?:near\s+me|nearby|around\s+me|close\s+to\s+me|current weather|weather forecast|latest news)\b/i.test(message) ||
+  /\b(?:near\s+me|nearby|around\s+me|close\s+to\s+me|latest|current|today|right now|this week|this month|price|cost|exchange rate|stock|gold rate|petrol price|weather|forecast|traffic|version|release date|latest news)\b/i.test(message) ||
   isLocalSearchCommand(message);
 }
 
