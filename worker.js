@@ -1360,14 +1360,14 @@ const rpID = new URL(expectedOrigin).hostname;
         if (!query) return json({ threads: [], results: [] }, 200, request);
         const pattern = "%" + escapeArchiveLikePattern(query) + "%";
         const result = await env.DB.prepare(
-          \`SELECT t.id, t.title, t.created_at, t.updated_at,
+          `SELECT t.id, t.title, t.created_at, t.updated_at,
              MAX(CASE WHEN lower(c.content) LIKE lower(?) ESCAPE '!' THEN substr(c.content, 1, 180) ELSE NULL END) AS match_preview
            FROM jarvis_threads t
            LEFT JOIN conversations c ON c.session_id = t.id
            WHERE lower(t.title) LIKE lower(?) ESCAPE '!' OR lower(c.content) LIKE lower(?) ESCAPE '!'
            GROUP BY t.id
            ORDER BY t.updated_at DESC
-           LIMIT 50\`
+           LIMIT 50`
         ).bind(pattern, pattern, pattern).all();
         const threads = result.results || [];
         return json({ threads, results: threads, query }, 200, request);
