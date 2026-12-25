@@ -338,6 +338,8 @@ let speechRunId = 0;
 let currentThreadId = localStorage.getItem("jarvis_current_thread") || "";
 let conversationMessages = [];
 let currentThreadHasMessages = false;
+let threadLoadRequestId = 0;
+let archiveRequestId = 0;
 let recognition = null;
 let voiceState = "idle";
 let voiceRecognitionBusy = false;
@@ -413,6 +415,7 @@ function renderConversation() {
 }
 
 async function createNewChat() {
+ threadLoadRequestId++;
  try {
   const data = await api("/api/threads", {
    method:"POST",
@@ -431,8 +434,10 @@ async function createNewChat() {
 }
 
 async function openThread(id) {
+ const requestId = ++threadLoadRequestId;
  try {
   const data = await api("/api/history?thread_id=" + encodeURIComponent(id));
+  if (requestId !== threadLoadRequestId) return;
   currentThreadId = id;
   localStorage.setItem("jarvis_current_thread", id);
   conversationMessages = data.messages || [];
@@ -1033,12 +1038,14 @@ async function deleteMemory(id) {
 }
 
 async function loadArchive() {
+ const requestId = ++archiveRequestId;
  try {
   const query = $("archiveQuery").value.trim();
   const endpoint = query
    ? "/api/threads/search?q=" + encodeURIComponent(query)
    : "/api/threads";
   const data = await api(endpoint);
+  if (requestId !== archiveRequestId) return;
   const filtered = data.threads || data.results || [];
   const list = $("archiveList");
   list.replaceChildren();

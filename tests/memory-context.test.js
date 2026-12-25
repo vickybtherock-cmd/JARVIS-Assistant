@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizePreviousConversationMessages } from "../worker.js";
+import { normalizePreviousConversationMessages, escapeArchiveLikePattern } from "../worker.js";
 
 test("keeps previous chat messages in their original conversation roles", () => {
   const result = normalizePreviousConversationMessages([
@@ -30,4 +30,10 @@ test("limits context to the latest twelve messages", () => {
   assert.equal(result.length, 12);
   assert.equal(result[0].content, "message 3");
   assert.equal(result[11].content, "message 14");
+});
+
+
+test("archive LIKE search treats user wildcard characters as literal text", () => {
+  assert.equal(escapeArchiveLikePattern("100%_ready!"), "100!%!_!!");
+  assert.equal(escapeArchiveLikePattern("  plain text  "), "  plain text  ");
 });
