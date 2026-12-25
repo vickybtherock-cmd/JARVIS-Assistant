@@ -637,6 +637,17 @@ async function searchBingNews(query) {
 }
 
 
+export function validateNearbyLocation(location) {
+  if (!location || typeof location !== "object") return null;
+  const latitude = Number(location.latitude);
+  const longitude = Number(location.longitude);
+  const accuracy = Number(location.accuracy_m);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+      !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+      !Number.isFinite(accuracy) || accuracy <= 0 || accuracy > 5000) return null;
+  return { latitude, longitude };
+}
+
 async function resolveSearchLocality(location) {
   if (!location || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) return "";
   try {
@@ -1437,20 +1448,28 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
           .replace(/^(?:please\s+)?(?:search|find|look up|google|web search)\s+/i, "")
           .trim() || query;
         const suppliedLocation = body.location && typeof body.location === "object" ? body.location : null;
-        const latitude = Number(suppliedLocation?.latitude);
-        const longitude = Number(suppliedLocation?.longitude);
-        const location = Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
-          Number.isFinite(longitude) && longitude >= -180 && longitude <= 180
-          ? { latitude, longitude } : null;
-
+        const location = validateNearbyLocation(suppliedLocation);
+        const nearbyIntent = /\bnear\s+me\b|\bnearby\b/i.test(webQuery);
         const diagnostics = {};
-        const localIntent = /\bnear\s+me\b|\bnearby\b/i.test(webQuery) ||
-          /\b(?:hotel|resort|restaurant|cafe|hospital|pharmacy|petrol pump|atm|store|shop)\b/i.test(webQuery);
+        const localIntent = nearbyIntent ||
+          /\b(?:hotel|hotels|resort|resorts|restaurant|restaurants|cafe|cafes|hospital|hospitals|pharmacy|pharmacies|petrol pump|atm|store|shop)\b/i.test(webQuery);
+
+        if (nearbyIntent && !location) {
+          return json({
+            answer: "Tumhari exact location nahi mil rahi ya GPS accuracy 5 km se zyada hai. Phone ka Location/GPS ON karke JARVIS ko location permission do, phir dobara 'near me' search karo. Main galat city ke results nahi dikhaunga.",
+            error: "LOCATION_UNAVAILABLE_OR_INACCURATE", results: [], live: false,
+            query, search_query: searchQuery, location_used: false, locality: null,
+            diagnostics: { location: { supplied: Boolean(suppliedLocation), resolved: false, reason: "A nearby search requires GPS coordinates with accuracy of 5 km or better." } }
+          }, 200, request);
+        }
+
         const locality = location ? await resolveSearchLocality(location) : "";
         diagnostics.location = { supplied: Boolean(location), resolved: Boolean(locality), ...(locality ? { locality } : {}) };
+        const hotelOnlyQuery = /^(?:(?:best|top|cheap|budget|luxury)\s+)?hotels?$/i.test(webQuery);
+        const providerQuery = hotelOnlyQuery ? "hotels accommodation booking" : webQuery;
         const providerSpecs = localIntent
-          ? [["bing_web", () => searchBingWeb(webQuery, location, locality)], ["google_web", () => searchGoogleWeb(webQuery, locality)]]
-          : [["bing_web", () => searchBingWeb(webQuery, location, locality)],
+          ? [["bing_web", () => searchBingWeb(providerQuery, location, locality)], ["google_web", () => searchGoogleWeb(providerQuery, locality)]]
+          : [["bing_web", () => searchBingWeb(providerQuery, location, locality)],
              ["google_news", () => searchGoogleNews(searchQuery, 7)],
              ["gdelt", () => searchGdelt(searchQuery)], ["bing_news", () => searchBingNews(searchQuery)]];
         const providerRuns = await Promise.allSettled(providerSpecs.map(([, run]) => run()));
@@ -1481,7 +1500,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         }
         if (!results.length && !localIntent) {
           try {
-            const fallback = await searchGoogleWeb(webQuery, locality);
+            const fallback = await searchGoogleWeb(providerQuery, locality);
             diagnostics.google_web_fallback = { status: fallback.status, feed_items: fallback.itemCount || 0,
               usable_results: fallback.results.length, ...(fallback.error ? { error: fallback.error } : {}) };
             results = dedupeSearchResults(fallback.results);
