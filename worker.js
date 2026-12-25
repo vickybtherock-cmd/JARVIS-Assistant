@@ -1108,7 +1108,41 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
               error: "Vision AI ne image ka jawab nahi diya. Image ko JPG/PNG mein dobara try karein ya thodi der baad scan karein."
             }, 502, request);
           }
-          return json({ success: true, answer }, 200, request);
+          // Run a second, focused pass for text printed on the object.
+          // Keep this separate from the visual description so estimates are
+          // never presented as if they were label-verified measurements.
+          let printedText = "";
+          let textReadStatus = "unavailable";
+          try {
+            const textResult = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
+              task: "query",
+              image,
+              question: "Read the exact text visibly printed on the main product/container label. Prioritize brand, product name, variant, and net quantity/volume/weight (for example 300 ml or 500 g). Copy only text you can actually see. Do not infer or guess missing characters or quantities. If a value is not clearly readable, say 'Not clearly readable'.",
+              reasoning: false,
+              stream: false,
+              max_tokens: 700
+            });
+            const textOutput = textResult?.result ?? textResult;
+            printedText = String(
+              textOutput?.answer || textOutput?.response || textOutput?.description ||
+              textOutput?.caption || textOutput?.text ||
+              (typeof textOutput === "string" ? textOutput : "")
+            ).trim();
+            if (printedText) textReadStatus = /not clearly readable|cannot read|unreadable|not visible/i.test(printedText)
+              ? "partially_unreadable"
+              : "model_read";
+          } catch (textError) {
+            console.warn("Focused label-text pass failed:", String(textError?.message || textError).slice(0, 180));
+          }
+
+          return json({
+            success: true,
+            answer,
+            approximation: answer,
+            printedText,
+            textReadStatus,
+            accuracyNote: "AI visual estimates and label readings can be wrong. Check the physical label when exact quantity matters."
+          }, 200, request);
         } catch (error) {
           console.error("Vision analysis failed:", error);
           return json({
