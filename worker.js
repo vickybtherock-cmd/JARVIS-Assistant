@@ -68,6 +68,23 @@ export function isLikelyProductPackageSubject(answer) {
 
 
 
+export function normalizeDiagnosticEvent(input = {}) {
+  const redact = value => String(value ?? "")
+    .replace(/bearer\\s+[a-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]")
+    .replace(/(password|token|secret|authorization)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[REDACTED]")
+    .replace(/https?:\\/\\/[^\\s]+/gi, "[URL]")
+    .slice(0, 500);
+  const allowedTypes = new Set(["error", "unhandledrejection", "resource"]);
+  const type = allowedTypes.has(String(input.type)) ? String(input.type) : "error";
+  const line = Number(input.line);
+  return {
+    type,
+    message: redact(input.message || "Unknown browser error"),
+    source: redact(String(input.source || "").split("?")[0]).slice(0, 180),
+    line: Number.isSafeInteger(line) && line > 0 ? line : null
+  };
+}
+
 function corsHeaders(request) {
   const origin = request.headers.get("Origin") || "";
   const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : "";
@@ -711,6 +728,14 @@ export default {
           title TEXT NOT NULL DEFAULT 'New Chat',
           created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
           updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`),
+        env.DB.prepare(`CREATE TABLE IF NOT EXISTS system_errors (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          type TEXT NOT NULL,
+          message TEXT NOT NULL,
+          source TEXT,
+          line INTEGER,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )`)
       ]);
 
@@ -969,6 +994,22 @@ const rpID = new URL(expectedOrigin).hostname;
           history_count: history?.total || 0,
           passkey_count: passkeys?.total || 0
         }, 200, request);
+      }
+
+      // Authenticated browser error reporting. Only sanitized metadata is stored.
+      if (path === "/api/diagnostics/report" && method === "POST") {
+        const event = normalizeDiagnosticEvent(await readBody(request));
+        await env.DB.prepare(
+          "INSERT INTO system_errors (type, message, source, line) VALUES (?, ?, ?, ?)"
+        ).bind(event.type, event.message, event.source, event.line).run();
+        return json({ success: true, recorded: true }, 201, request);
+      }
+
+      if (path === "/api/diagnostics/errors" && method === "GET") {
+        const result = await env.DB.prepare(
+          "SELECT id, type, message, source, line, created_at FROM system_errors ORDER BY id DESC LIMIT 20"
+        ).all();
+        return json({ success: true, errors: result.results || [] }, 200, request);
       }
 
       // NEW CHAT
