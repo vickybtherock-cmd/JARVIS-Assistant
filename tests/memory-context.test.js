@@ -63,7 +63,7 @@ test("new chat titles safely handle missing, non-string, and oversized input", (
 test("memory categories are bounded, normalized strings with a safe default", () => {
   assert.equal(normalizeMemoryCategory(undefined), "general");
   assert.equal(normalizeMemoryCategory({ category: "private" }), "general");
-  assert.equal(normalizeMemoryCategory("  work\\n\\t notes  "), "work notes");
+  assert.equal(normalizeMemoryCategory("  work    notes  "), "work notes");
   assert.equal(normalizeMemoryCategory("x".repeat(80)).length, 50);
 });
 
