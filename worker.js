@@ -395,15 +395,19 @@ async function handleChat(request, env) {
   }));
 
   if (isContinueRequest(message)) {
-    const previous = await env.DB.prepare(
-      `SELECT role, content, session_id
+    // Continue from one prior chat only; never mix messages from unrelated archives.
+    const previousThread = await env.DB.prepare(
+      `SELECT session_id
        FROM conversations
        WHERE session_id != ?
-       ORDER BY id DESC
-       LIMIT 12`
-    ).bind(threadId).all();
+       GROUP BY session_id
+       ORDER BY MAX(id) DESC
+       LIMIT 1`
+    ).bind(threadId).first();
 
-    const previousMessages = (previous.results || []).reverse();
+    const previousMessages = previousThread
+      ? await getThreadMessages(env, previousThread.session_id, 12)
+      : [];
 
     if (previousMessages.length) {
       context = [
