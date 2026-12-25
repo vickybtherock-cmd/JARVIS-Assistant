@@ -265,6 +265,10 @@ async function saveMessage(env, threadId, role, content) {
   ).bind(threadId).run();
 }
 
+export function normalizeArchiveSearchQuery(value) {
+  return String(value || "").replace(/\\s+/g, " ").trim().slice(0, 120);
+}
+
 export function restoreChronologicalOrder(rows) {
   return Array.isArray(rows) ? rows.slice().reverse() : [];
 }
@@ -1173,6 +1177,25 @@ const rpID = new URL(expectedOrigin).hostname;
       if (path === "/api/diagnostics/repairs" && method === "GET") {
         const result = await env.DB.prepare("SELECT id, summary, likely_cause, recommended_steps, risk, requires_human_approval, created_at FROM repair_reports ORDER BY id DESC LIMIT 10").all();
         return json({ success: true, reports: (result.results || []).map(row => ({ ...row, recommended_steps: (() => { try { return JSON.parse(row.recommended_steps); } catch { return []; } })() })) }, 200, request);
+      }
+
+      // SEARCH ARCHIVE BY CHAT TITLE OR MESSAGE CONTENT.
+      if (path === "/api/threads/search" && method === "GET") {
+        const query = normalizeArchiveSearchQuery(url.searchParams.get("q"));
+        if (!query) return json({ threads: [], results: [] }, 200, request);
+        const pattern = "%" + query + "%";
+        const result = await env.DB.prepare(
+          `SELECT t.id, t.title, t.created_at, t.updated_at,
+             MAX(CASE WHEN lower(c.content) LIKE lower(?) THEN substr(c.content, 1, 180) ELSE NULL END) AS match_preview
+           FROM jarvis_threads t
+           LEFT JOIN conversations c ON c.session_id = t.id
+           WHERE lower(t.title) LIKE lower(?) OR lower(c.content) LIKE lower(?)
+           GROUP BY t.id
+           ORDER BY t.updated_at DESC
+           LIMIT 50`
+        ).bind(pattern, pattern, pattern).all();
+        const threads = result.results || [];
+        return json({ threads, results: threads, query }, 200, request);
       }
 
       // NEW CHAT
