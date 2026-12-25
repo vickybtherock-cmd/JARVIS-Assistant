@@ -188,7 +188,7 @@ header #clock{font-size:12px;margin:4px 0}
 <section id="archive" class="section">
  <div class="panel">
   <h2>CONVERSATION ARCHIVE</h2>
-  <input id="archiveQuery" placeholder="Search chat titles...">
+  <input id="archiveQuery" placeholder="Search chat titles and messages...">
   <button class="primary" style="width:100%" onclick="loadArchive()">SEARCH ARCHIVE</button>
   <div id="archiveList"></div>
  </div>
@@ -829,10 +829,12 @@ async function deleteMemory(id) {
 
 async function loadArchive() {
  try {
-  const data = await api("/api/threads");
-  const threads = data.threads || data.results || [];
-  const query = $("archiveQuery").value.trim().toLowerCase();
-  const filtered = threads.filter(t => (t.title || "").toLowerCase().includes(query));
+  const query = $("archiveQuery").value.trim();
+  const endpoint = query
+   ? "/api/threads/search?q=" + encodeURIComponent(query)
+   : "/api/threads";
+  const data = await api(endpoint);
+  const filtered = data.threads || data.results || [];
   const list = $("archiveList");
   list.replaceChildren();
   if (!filtered.length) {
@@ -844,13 +846,16 @@ async function loadArchive() {
    item.className = "item";
    const title = document.createElement("b");
    title.textContent = thread.title || "Untitled chat";
+   const preview = document.createElement("p");
+   preview.className = "small";
+   preview.textContent = thread.match_preview || "Open this saved conversation.";
    const open = document.createElement("button");
    open.textContent = "OPEN";
    open.onclick = () => openThread(thread.id);
    const del = document.createElement("button");
    del.textContent = "DELETE";
    del.onclick = () => deleteThread(thread.id);
-   item.append(title,document.createElement("br"),open,del);
+   item.append(title,preview,open,del);
    list.appendChild(item);
   });
  } catch(e) {
