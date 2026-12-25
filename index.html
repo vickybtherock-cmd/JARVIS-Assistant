@@ -333,7 +333,8 @@ const $ = id => document.getElementById(id);
 
 let busy = false;
 let liveSearchEnabled = false;
-let lastSpoken = "";\nlet speechRunId = 0;
+let lastSpoken = "";
+let speechRunId = 0;
 let currentThreadId = localStorage.getItem("jarvis_current_thread") || "";
 let conversationMessages = [];
 let currentThreadHasMessages = false;
