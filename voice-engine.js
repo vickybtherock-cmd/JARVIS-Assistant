@@ -47,7 +47,7 @@
 
   function splitSpeechText(value, maxLength = 180) {
     const limit = Math.max(40, Math.min(500, Number(maxLength) || 180));
-    const source = String(value || "").replace(/\\s+/g, " ").trim();
+    const source = String(value || "").replace(/\s+/g, " ").trim();
     if (!source) return [];
 
     const sentences = source.match(/[^.!?。！？]+[.!?。！？]*/g) || [source];
