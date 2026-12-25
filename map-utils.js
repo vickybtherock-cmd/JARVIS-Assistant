@@ -12,7 +12,8 @@ export function parseNavigationIntent(input) {
   const patterns = [
     /^(?:directions?|route|navigate|navigation)\s+(?:me\s+)?(?:to|for)\s+(.+)$/i,
     /^(?:take|guide)\s+me\s+to\s+(.+)$/i,
-    /^how\s+(?:do\s+i|get\s+to|to\s+reach)\s+(.+)$/i,
+    /^how\s+do\s+i\s+get\s+to\s+(.+)$/i,
+    /^how\s+to\s+reach\s+(.+)$/i,
     /^show\s+(?:me\s+)?(?:the\s+)?route\s+to\s+(.+)$/i
   ];
   for (const pattern of patterns) {
