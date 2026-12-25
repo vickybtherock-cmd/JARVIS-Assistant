@@ -136,7 +136,7 @@ header #clock{font-size:12px;margin:4px 0}
   <div id="listeningState" class="voice-status">SYSTEM READY • TALK OR TYPE</div>
   <div class="meter"><span id="voiceMeter"></span></div>
   <input id="command" maxlength="4000" placeholder="Ask JARVIS anything..." autocomplete="off">
-  <div class="row"><button class="primary" onclick="sendMessage()">SEND</button><button onclick="startListening()">🎤 SPEAK</button></div>
+  <div class="row"><button class="primary" onclick="sendMessage()">SEND</button><button onclick="requestTaskPlan()">PLAN TASK</button><button onclick="startListening()">🎤 SPEAK</button></div>
   <div class="row"><button class="primary" id="handsFreeBtn" onclick="startHandsFree()">🎙️ START HANDS-FREE</button><button onclick="stopVoice()">STOP VOICE</button></div>
   <div class="small">Hands-free wake word works only while this page stays open and the browser allows microphone access. Screen-off/background listening is not guaranteed.</div>
   <div id="reply">Hello! I am JARVIS. How may I help you?</div>
@@ -634,6 +634,96 @@ function handleDeviceVoiceCommand(message) {
   $("reply").textContent = "Could not open " + app.alias + ". " + error.message;
  }
  return true;
+}
+
+
+let activeTaskPlan = null;
+let taskExecutionCancelled = false;
+
+async function requestTaskPlan() {
+ const goal = $("command").value.trim();
+ if (!goal) { $("reply").textContent = "Describe the task you want JARVIS to plan first."; return; }
+ $("status").textContent = "PLANNING TASK...";
+ $("reply").textContent = "JARVIS is breaking your goal into safe, ordered steps...";
+ try {
+  const data = await api("/api/plan", {method:"POST",body:JSON.stringify({goal})});
+  if (!data.plan?.steps?.length) throw new Error(data.error || "No safe steps could be prepared.");
+  activeTaskPlan = data.plan;
+  renderTaskPlan();
+  $("status").textContent = "PLAN READY • WAITING FOR YOUR APPROVAL";
+  lastSpoken = "I prepared a task plan with " + data.plan.steps.length + " steps. Review it and press execute when ready.";
+  speak(lastSpoken);
+ } catch(error) {
+  $("reply").textContent = "Task planning failed: " + error.message;
+  $("status").textContent = "TASK PLANNING FAILED";
+ }
+}
+
+function renderTaskPlan(progressText) {
+ const reply = $("reply");
+ reply.replaceChildren();
+ if (!activeTaskPlan) return;
+ const card = document.createElement("div");
+ card.className = "item";
+ const heading = document.createElement("h3");
+ heading.textContent = "TASK PLAN • " + activeTaskPlan.steps.length + " STEPS";
+ const goal = document.createElement("p");
+ goal.textContent = activeTaskPlan.goal || "Requested task";
+ card.append(heading,goal);
+ activeTaskPlan.steps.forEach((step,index)=>{
+  const line = document.createElement("p");
+  line.textContent = (index+1)+". "+step.title+" — "+step.command;
+  card.appendChild(line);
+ });
+ const note = document.createElement("p");
+ note.className = "small";
+ note.textContent = progressText || "Nothing will run until you approve. Calls, messages, payments, purchases, bookings and destructive actions are excluded.";
+ card.appendChild(note);
+ if (!progressText) {
+  const execute = document.createElement("button");
+  execute.className = "primary";
+  execute.textContent = "APPROVE & EXECUTE STEPS";
+  execute.addEventListener("click",executeTaskPlan);
+  const cancel = document.createElement("button");
+  cancel.textContent = "CANCEL PLAN";
+  cancel.style.marginLeft = "8px";
+  cancel.addEventListener("click",()=>{activeTaskPlan=null;reply.textContent="Task plan cancelled.";});
+  card.append(execute,cancel);
+ } else {
+  const cancel = document.createElement("button");
+  cancel.textContent = "STOP AFTER CURRENT STEP";
+  cancel.addEventListener("click",()=>{taskExecutionCancelled=true;cancel.disabled=true;cancel.textContent="STOP REQUESTED";});
+  card.appendChild(cancel);
+ }
+ reply.appendChild(card);
+}
+
+async function executeTaskPlan() {
+ if (!activeTaskPlan || busy) return;
+ const plan = activeTaskPlan;
+ taskExecutionCancelled = false;
+ let completed = 0;
+ for (let index=0; index<plan.steps.length; index++) {
+  if (taskExecutionCancelled) break;
+  const step = plan.steps[index];
+  $("status").textContent = "TASK STEP "+(index+1)+" OF "+plan.steps.length;
+  $("reply").textContent = "Executing step "+(index+1)+": "+step.title;
+  $("command").value = step.command;
+  await sendMessage();
+  if (busy) {
+   $("status").textContent = "TASK PAUSED • WAITING FOR CURRENT ACTION";
+   break;
+  }
+  completed++;
+  if (index < plan.steps.length-1 && !taskExecutionCancelled) {
+   await new Promise(resolve=>setTimeout(resolve,350));
+  }
+ }
+ const stopped = taskExecutionCancelled || completed < plan.steps.length;
+ activeTaskPlan = null;
+ $("status").textContent = stopped ? "TASK STOPPED • "+completed+" OF "+plan.steps.length+" STEPS FINISHED" : "TASK COMPLETE • "+completed+" STEPS";
+ if (stopped) $("reply").textContent += "\n\nTask stopped safely. Completed "+completed+" of "+plan.steps.length+" steps.";
+ else $("reply").textContent += "\n\nJARVIS finished all "+completed+" planned steps.";
 }
 
 async function sendMessage() {
