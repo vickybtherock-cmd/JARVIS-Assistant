@@ -523,6 +523,22 @@ function normalizeSearchQuery(query) {
     .trim() || String(query || "").trim();
 }
 
+const LOCAL_SEARCH_PATTERN = /\b(?:hotels?|resorts?|restaurants?|cafes?|coffee shops?|hospitals?|clinics?|pharmacies?|chemist shops?|petrol pumps?|gas stations?|ATMs?|banks?|grocery stores?|supermarkets?|malls?|shopping malls?|mechanics?|car repair|bike repair|dentists?|doctors?|veterinarians?|vet clinics?)\b/i;
+
+export function isLocalSearchIntent(query) {
+  return LOCAL_SEARCH_PATTERN.test(String(query || ""));
+}
+
+export function hasExplicitPlaceQualifier(query) {
+  const text = String(query || "");
+  if (/\b(?:near\s+me|nearby|around\s+me|close\s+to\s+me|in\s+my\s+(?:area|location))\b/i.test(text)) return false;
+  return /\b(?:in|near|around|at|within)\s+(?!my\b|me\b|here\b)([a-z0-9][a-z0-9 .'-]{1,48})/i.test(text);
+}
+
+export function requiresNearbyLocation(query) {
+  return isLocalSearchIntent(query) && !hasExplicitPlaceQualifier(query);
+}
+
 function validHttpUrl(value) {
   try {
     const url = new URL(String(value || "").trim());
@@ -1453,15 +1469,16 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
           .trim() || query;
         const suppliedLocation = body.location && typeof body.location === "object" ? body.location : null;
         const location = validateNearbyLocation(suppliedLocation);
-        const nearbyIntent = /\bnear\s+me\b|\bnearby\b/i.test(webQuery);
+        const nearbyIntent = /\bnear\s+me\b|\bnearby\b|\baround\s+me\b|\bclose\s+to\s+me\b/i.test(webQuery);
         const hotelIntent = /\bhotels?\b|\bresorts?\b/i.test(webQuery);
+        const localIntent = isLocalSearchIntent(webQuery);
+        const explicitPlace = hasExplicitPlaceQualifier(webQuery);
+        const needsLocation = localIntent && !explicitPlace;
         const diagnostics = {};
-        const localIntent = nearbyIntent || hotelIntent ||
-          /\b(?:restaurant|restaurants|cafe|cafes|hospital|hospitals|pharmacy|pharmacies|petrol pump|atm|store|shop)\b/i.test(webQuery);
 
-        if ((nearbyIntent || hotelIntent) && !location) {
+        if (needsLocation && !location) {
           return json({
-            answer: "Tumhari fresh aur accurate location nahi mil rahi. Phone ka Location/GPS ON karo aur browser mein JARVIS ko location permission do. Phir hotel search dobara karo. Main Andhra Pradesh ya kisi random city ke hotels nahi dikhaunga.",
+            answer: "Tumhari fresh aur accurate location nahi mil rahi. Phone ka Location/GPS ON karo aur browser mein JARVIS ko location permission do. Phir nearby places search karo. Main Andhra Pradesh ya kisi random city ke results nahi dikhaunga.",
             error: "LOCATION_UNAVAILABLE_OR_INACCURATE", results: [], live: false,
             query, search_query: searchQuery, location_used: false, locality: null,
             diagnostics: { location: { supplied: Boolean(suppliedLocation), resolved: false, reason: "Nearby and hotel searches require fresh GPS coordinates with accuracy of 5 km or better." } }
@@ -1470,7 +1487,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
 
         const locality = location ? await resolveSearchLocality(location) : "";
         diagnostics.location = { supplied: Boolean(location), resolved: Boolean(locality), ...(locality ? { locality } : {}) };
-        if ((nearbyIntent || hotelIntent) && !locality) {
+        if (needsLocation && !locality) {
           return json({
             answer: "GPS mil gaya, lekin JARVIS tumhari city/area identify nahi kar paya. Thodi der baad dobara search karo. Galat jagah ke results nahi dikhaye jayenge.",
             error: "LOCALITY_UNRESOLVED", results: [], live: false,
@@ -1482,8 +1499,8 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         const hotelQuery = hotelIntent
           ? (hotelOnlyQuery ? "hotels" : webQuery.replace(/\b(?:near\s+me|nearby|in\s+my\s+area)\b/ig, "").trim())
           : webQuery;
-        const providerQuery = hotelIntent
-          ? (hotelQuery.toLowerCase().includes(locality.toLowerCase()) ? hotelQuery : hotelQuery + " in " + locality)
+        const providerQuery = needsLocation
+          ? (webQuery.toLowerCase().includes(locality.toLowerCase()) ? webQuery : webQuery.replace(/\b(?:near\s+me|nearby|around\s+me|close\s+to\s+me|in\s+my\s+area)\b/ig, "").trim() + " in " + locality)
           : webQuery;
         const providerSpecs = localIntent
           ? [["bing_web", () => searchBingWeb(providerQuery, location, locality)], ["google_web", () => searchGoogleWeb(providerQuery, locality)]]
