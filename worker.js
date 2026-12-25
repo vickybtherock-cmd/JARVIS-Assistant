@@ -25,10 +25,10 @@ export function normalizeVisionLabel(raw) {
   };
   const clean = value => {
     if (typeof value !== "string") return null;
-    let valueText = value.replace(/\\s+/g, " ").trim();
-    if (!valueText || /^(null|unknown|not available|not visible|not clearly readable|n\\/?a)$/i.test(valueText)) return null;
+    let valueText = value.replace(/\s+/g, " ").trim();
+    if (!valueText || /^(null|unknown|not available|not visible|not clearly readable|n\/?a)$/i.test(valueText)) return null;
     if (valueText.includes(",")) {
-      const parts = valueText.split(/,\\s*/).map(x => x.trim()).filter(Boolean);
+      const parts = valueText.split(/,\s*/).map(x => x.trim()).filter(Boolean);
       valueText = parts.filter((x, i) => i === 0 || x.toLowerCase() !== parts[i - 1].toLowerCase()).join(", ");
     }
     return valueText.slice(0, 500);
@@ -42,10 +42,10 @@ export function normalizeVisionLabel(raw) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     return { fields, status:"needs_review", rawText:String(raw || "").slice(0, 4000) };
   for (const key of Object.keys(fields)) fields[key] = clean(parsed[key]);
-  const datePattern = /(\\d{1,2}[\\/-]\\d{1,2}[\\/-]\\d{2,4}|\\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\b|\\b20\\d{2}\\b)/i;
+  const datePattern = /(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b20\d{2}\b)/i;
   if (fields.manufacturing_date && !datePattern.test(fields.manufacturing_date)) fields.manufacturing_date = null;
   if (fields.expiry_date && !datePattern.test(fields.expiry_date)) fields.expiry_date = null;
-  if (fields.net_quantity && !/\\b(ml|m\\.l\\.|l|litre|liter|g|gm|gram|kg|kilogram|mg|pcs|pieces)\\b/i.test(fields.net_quantity)) fields.net_quantity = null;
+  if (fields.net_quantity && !/\b(ml|m\.l\.|l|litre|liter|g|gm|gram|kg|kilogram|mg|pcs|pieces)\b/i.test(fields.net_quantity)) fields.net_quantity = null;
   return { fields, status:Object.values(fields).some(Boolean) ? "model_read_needs_verification" : "needs_review", rawText:String(raw || "").slice(0, 4000) };
 }
 
