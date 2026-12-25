@@ -415,12 +415,13 @@ function renderConversation() {
 }
 
 async function createNewChat() {
- threadLoadRequestId++;
+ const requestId = ++threadLoadRequestId;
  try {
   const data = await api("/api/threads", {
    method:"POST",
    body:JSON.stringify({title:"New Chat"})
   });
+  if (requestId !== threadLoadRequestId) return;
   currentThreadId = data.thread_id || data.id;
   localStorage.setItem("jarvis_current_thread", currentThreadId);
   conversationMessages = [];
@@ -429,6 +430,7 @@ async function createNewChat() {
   showTab("chat");
   $("status").textContent = "NEW CHAT READY";
  } catch(e) {
+  if (requestId !== threadLoadRequestId) return;
   alert("New chat failed: " + e.message);
  }
 }
@@ -446,6 +448,7 @@ async function openThread(id) {
   showTab("chat");
   $("status").textContent = "CHAT RESTORED";
  } catch(e) {
+  if (requestId !== threadLoadRequestId) return;
   alert("Chat restore failed: " + e.message);
  }
 }
@@ -1071,6 +1074,7 @@ async function loadArchive() {
    list.appendChild(item);
   });
  } catch(e) {
+  if (requestId !== archiveRequestId) return;
   $("archiveList").textContent = "Archive error: " + e.message;
  }
 }
