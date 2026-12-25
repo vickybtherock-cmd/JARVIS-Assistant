@@ -22,6 +22,7 @@ import java.util.Locale
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var status: TextView
     private lateinit var senderAllowlist: EditText
+    private lateinit var autoReplyText: EditText
     private var tts: TextToSpeech? = null
     private val prefs by lazy { getSharedPreferences("jarvis_device", MODE_PRIVATE) }
 
@@ -72,12 +73,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFF8AAABD.toInt())
             setText(prefs.getStringSet("auto_reply_contacts", emptySet())?.joinToString(",") ?: "")
         }
+        autoReplyText = EditText(this).apply {
+            hint = "Auto-reply text"
+            setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFF8AAABD.toInt())
+            setText(prefs.getString("auto_reply_text", "Hi! I saw your message. I'll get back to you soon."))
+        }
         val saveAllowlist = Button(this).apply {
             text = "SAVE AUTO-REPLY CONTACTS"
             setOnClickListener {
                 val names = senderAllowlist.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-                prefs.edit().putStringSet("auto_reply_contacts", names).apply()
-                say("Saved ${names.size} allowed contacts.")
+                prefs.edit()
+                    .putStringSet("auto_reply_contacts", names)
+                    .putString("auto_reply_text", autoReplyText.text.toString().trim())
+                    .apply()
+                say("Saved ${names.size} allowed contacts and reply text.")
             }
         }
         val web = Button(this).apply {
@@ -86,7 +95,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         root.addView(title); root.addView(status); root.addView(listen)
         root.addView(notifications); root.addView(announce); root.addView(autoReply)
-        root.addView(senderAllowlist); root.addView(saveAllowlist); root.addView(web)
+        root.addView(senderAllowlist); root.addView(autoReplyText); root.addView(saveAllowlist); root.addView(web)
         setContentView(root)
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 41)
