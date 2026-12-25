@@ -59,10 +59,10 @@ test("all inline click handlers point to existing functions and element IDs are 
 test("chat UI preserves server-generated titles and ignores stale chat responses", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const start = html.indexOf("async function sendMessage()");
-  const end = html.indexOf("\\nasync function saveMemory()", start);
+  const end = html.indexOf("\nasync function saveMemory()", start);
   assert.ok(start >= 0 && end > start, "sendMessage function must exist");
   const source = html.slice(start, end);
-  assert.doesNotMatch(source, /title\\s*:\\s*message\\.slice\\(0,\\s*60\\)/, "UI must not overwrite the server-normalized first-message title");
-  assert.match(source, /chatRequestId\\s*!==\\s*threadLoadRequestId/, "chat responses must be ignored after switching threads");
-  assert.match(source, /catch\\(e\\)\\s*\\{[\\s\\S]*chatRequestId\\s*!==\\s*threadLoadRequestId/, "stale chat errors must not appear in the active thread");
+  assert.doesNotMatch(source, /title\s*:\s*message\.slice\(0,\s*60\)/, "UI must not overwrite the server-normalized first-message title");
+  assert.match(source, /chatRequestId\s*!==\s*threadLoadRequestId/, "chat responses must be ignored after switching threads");
+  assert.match(source, /catch\(e\)\s*\{[\s\S]*chatRequestId\s*!==\s*threadLoadRequestId/, "stale chat errors must not appear in the active thread");
 });
