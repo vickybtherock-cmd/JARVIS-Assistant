@@ -329,6 +329,7 @@ async function handleChat(request, env) {
   const message = String(body.message || body.text || "").trim();
 
   if (!message) return json({ error: "Message is required" }, 400, request);
+  if (message.length > 8000) return json({ error: "Message is too long (maximum 8000 characters)." }, 413, request);
 
   let threadId = await ensureThread(
     env,
@@ -573,7 +574,8 @@ async function searchGoogleNews(query, windowDays = 7) {
       "Accept": "application/rss+xml, application/xml, text/xml",
       "User-Agent": "Mozilla/5.0 (compatible; JARVIS/1.0; +https://jarvis-assistant)"
     },
-    redirect: "follow"
+    redirect: "follow",
+    signal: AbortSignal.timeout(9000)
   });
   const raw = await response.text();
   if (!response.ok) {
@@ -614,7 +616,8 @@ async function searchBingNews(query) {
       "Accept": "application/rss+xml, application/xml, text/xml",
       "User-Agent": "Mozilla/5.0 (compatible; JARVIS/1.0)"
     },
-    redirect: "follow"
+    redirect: "follow",
+    signal: AbortSignal.timeout(9000)
   });
   const raw = await response.text();
   if (!response.ok) return { results: [], status: response.status, error: "HTTP " + response.status };
@@ -740,7 +743,8 @@ async function searchGdelt(query) {
 
   const response = await fetch(endpoint.toString(), {
     headers: { "Accept": "application/json" },
-    redirect: "follow"
+    redirect: "follow",
+    signal: AbortSignal.timeout(9000)
   });
   const raw = await response.text();
   if (!response.ok) {
@@ -1117,16 +1121,9 @@ const rpID = new URL(expectedOrigin).hostname;
           "SELECT COUNT(*) AS total FROM passkeys"
         ).first();
 
-        let aiStatus = "Issue";
-        try {
-          const test = await env.AI.run(AI_MODEL, {
-            messages: [{ role: "user", content: "Reply with one word: OK" }],
-            max_tokens: 10
-          });
-          if (test) aiStatus = "Connected";
-        } catch (e) {
-          console.error("AI health:", e);
-        }
+        const aiStatus = env.AI && typeof env.AI.run === "function"
+          ? "Configured (live response checked on chat)"
+          : "Unavailable";
 
         return json({
           status: "OK",
@@ -1253,6 +1250,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         const content = String(body.content || body.memory || "").trim();
 
         if (!content) return json({ error: "Memory content required" }, 400, request);
+        if (content.length > 4000) return json({ error: "Memory is too long (maximum 4000 characters)." }, 413, request);
 
         await env.DB.prepare(
           "INSERT INTO memories (content, category) VALUES (?, ?)"
