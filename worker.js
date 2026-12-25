@@ -1593,7 +1593,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         const answer = summary || "JARVIS ko " + results.length + " web results mile hain. Original source links neeche diye gaye hain.";
         return json({
           answer, results,
-          provider: localIntent ? "Bing Web RSS + Google Web RSS" : "Bing Web RSS + Google News RSS + GDELT + Bing News RSS",
+          provider: webResearchIntent ? "Bing Web RSS + Google Web RSS" : "Bing Web RSS + Google News RSS + GDELT + Bing News RSS",
           live: true, partial: results.length < 5, result_count: results.length,
           query, search_query: searchQuery, location_used: Boolean(location), locality: locality || null, diagnostics
         }, 200, request);
