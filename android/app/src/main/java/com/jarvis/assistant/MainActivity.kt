@@ -2,6 +2,9 @@ package com.jarvis.assistant
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.media.AudioManager
+import android.hardware.camera2.CameraManager
 import android.graphics.Bitmap
 import android.provider.MediaStore
 import android.util.Base64
@@ -29,8 +32,6 @@ import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var status: TextView
-    private lateinit var senderAllowlist: EditText
-    private lateinit var autoReplyText: EditText
     private var tts: TextToSpeech? = null
     private val network = Executors.newSingleThreadExecutor()
     private val apiBase = "https://jarvis-assistant-test.vickybtherock.workers.dev"
@@ -72,36 +73,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             isChecked = prefs.getBoolean("announce_notifications", true)
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("announce_notifications", checked).apply() }
         }
-        val autoReply = Switch(this).apply {
-            text = "WhatsApp auto-reply (OFF by default)"
-            setTextColor(0xFFFFFFFF.toInt())
-            isChecked = prefs.getBoolean("whatsapp_auto_reply", false)
-            setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean("whatsapp_auto_reply", checked).apply()
-                if (checked) say("WhatsApp auto reply enabled for allowlisted senders only.")
-            }
-        }
-        senderAllowlist = EditText(this).apply {
-            hint = "Allowed WhatsApp sender names, comma separated"
-            setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFF8AAABD.toInt())
-            setText(prefs.getStringSet("auto_reply_contacts", emptySet())?.joinToString(",") ?: "")
-        }
-        autoReplyText = EditText(this).apply {
-            hint = "Auto-reply text"
-            setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFF8AAABD.toInt())
-            setText(prefs.getString("auto_reply_text", "Hi! I saw your message. I'll get back to you soon."))
-        }
-        val saveAllowlist = Button(this).apply {
-            text = "SAVE AUTO-REPLY CONTACTS"
-            setOnClickListener {
-                val names = senderAllowlist.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-                prefs.edit()
-                    .putStringSet("auto_reply_contacts", names)
-                    .putString("auto_reply_text", autoReplyText.text.toString().trim())
-                    .apply()
-                say("Saved ${names.size} allowed contacts and reply text.")
-            }
-        }
         val aiPassword = EditText(this).apply {
             hint = "JARVIS account password (not saved)"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -135,8 +106,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(title); root.addView(status); root.addView(listen)
         root.addView(aiPassword); root.addView(connectAi); root.addView(aiPrompt); root.addView(sendAi)
         root.addView(cameraScan)
-        root.addView(notifications); root.addView(announce); root.addView(autoReply)
-        root.addView(senderAllowlist); root.addView(autoReplyText); root.addView(saveAllowlist); root.addView(web)
+        val phoneControls = Button(this).apply {
+            text = "PHONE QUICK CONTROLS"
+            setOnClickListener { showPhoneControls() }
+        }
+        root.addView(notifications); root.addView(announce); root.addView(phoneControls); root.addView(web)
         setContentView(root)
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 41)
@@ -217,7 +191,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say open WhatsApp, call Rahul, or message Rahul saying hello")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Try: open WhatsApp, Wi-Fi settings kholo, torch on, or volume badhao")
         }
         @Suppress("DEPRECATION")
         startActivityForResult(intent, 43)
@@ -271,6 +245,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             ?: Regex("^(.+?)\\s+(?:khol(?:o|\\s+do)?|kholo|chalao|चलाओ|खोलो|खोल)$", RegexOption.IGNORE_CASE).find(command)
         when {
             openMatch != null -> openApp(openMatch.groupValues[1].trim())
+            Regex("\\b(torch|flashlight)\\s+(on|off)\\b", RegexOption.IGNORE_CASE).containsMatchIn(command) -> setTorch(Regex("\\bon\\b", RegexOption.IGNORE_CASE).containsMatchIn(command))
+            lower.contains("wifi") || lower.contains("wi-fi") || lower.contains("internet settings") -> openSettingsPanel("internet")
+            lower.contains("bluetooth") -> openSettingsPanel("bluetooth")
+            lower.contains("location settings") || lower.contains("gps settings") -> openSettingsPanel("location")
+            lower.contains("sound settings") || lower.contains("ringer settings") -> openSettingsPanel("sound")
+            lower.contains("display settings") || lower.contains("brightness settings") -> openSettingsPanel("display")
+            lower.contains("volume up") || lower.contains("volume badhao") || lower.contains("awaz badhao") -> adjustVolume(AudioManager.ADJUST_RAISE)
+            lower.contains("volume down") || lower.contains("volume kam") || lower.contains("awaz kam") -> adjustVolume(AudioManager.ADJUST_LOWER)
+            lower.contains("mute") || lower.contains("awaz band") -> adjustVolume(AudioManager.ADJUST_MUTE)
             lower.startsWith("call ") || lower.startsWith("call karo ") -> dialContact(command.substringAfter(' ').removePrefix("karo ").trim())
             lower.startsWith("message ") || lower.startsWith("text ") -> {
                 val bodyMarker = Regex("\\s+(?:saying|that)\\s+", RegexOption.IGNORE_CASE)
@@ -279,8 +262,65 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val body = if (match == null) "" else command.substringAfter(match.value).trim()
                 composeMessage(name, body)
             }
-            else -> say("Try: open WhatsApp, YouTube kholo, call Rahul, or message Rahul saying I am on my way.")
+            else -> say("Try: open WhatsApp, Wi-Fi settings kholo, torch on, volume badhao, call Rahul, or message Rahul saying hello.")
         }
+    }
+
+    private fun showPhoneControls() {
+        val actions = arrayOf("Wi-Fi / Internet", "Bluetooth", "Location", "Sound", "Display", "Torch ON", "Torch OFF", "Volume UP", "Volume DOWN", "Mute media")
+        AlertDialog.Builder(this).setTitle("JARVIS PHONE CONTROLS").setItems(actions) { _, which ->
+            when (which) {
+                0 -> openSettingsPanel("internet")
+                1 -> openSettingsPanel("bluetooth")
+                2 -> openSettingsPanel("location")
+                3 -> openSettingsPanel("sound")
+                4 -> openSettingsPanel("display")
+                5 -> setTorch(true)
+                6 -> setTorch(false)
+                7 -> adjustVolume(AudioManager.ADJUST_RAISE)
+                8 -> adjustVolume(AudioManager.ADJUST_LOWER)
+                9 -> adjustVolume(AudioManager.ADJUST_MUTE)
+            }
+        }.show()
+    }
+
+    private fun openSettingsPanel(kind: String) {
+        val action = when (kind) {
+            "internet" -> if (android.os.Build.VERSION.SDK_INT >= 29) "android.settings.panel.action.INTERNET_CONNECTIVITY" else Settings.ACTION_WIFI_SETTINGS
+            "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
+            "location" -> Settings.ACTION_LOCATION_SOURCE_SETTINGS
+            "sound" -> Settings.ACTION_SOUND_SETTINGS
+            else -> Settings.ACTION_DISPLAY_SETTINGS
+        }
+        try {
+            startActivity(Intent(action))
+            say("Opening $kind controls. Android keeps system settings under your control.")
+        } catch (_: Exception) { say("This settings page is not available on this phone.") }
+    }
+
+    private fun adjustVolume(direction: Int) {
+        try {
+            val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+            say("Media volume adjusted.")
+        } catch (_: Exception) { say("I could not adjust the media volume.") }
+    }
+
+    private fun setTorch(enabled: Boolean) {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), 45)
+            say("Camera permission is needed for flashlight control. Allow it and repeat the command.")
+            return
+        }
+        try {
+            val camera = getSystemService(CAMERA_SERVICE) as CameraManager
+            val flashCamera = camera.cameraIdList.firstOrNull { id ->
+                camera.getCameraCharacteristics(id).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
+            if (flashCamera == null) { say("This phone has no controllable flashlight."); return }
+            camera.setTorchMode(flashCamera, enabled)
+            say(if (enabled) "Flashlight on." else "Flashlight off.")
+        } catch (_: Exception) { say("Android could not change the flashlight state.") }
     }
 
     private fun openApp(label: String) {

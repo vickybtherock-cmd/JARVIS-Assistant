@@ -32,33 +32,7 @@ class JarvisNotificationListener : NotificationListenerService(), TextToSpeech.O
                 TextToSpeech.QUEUE_ADD, null, "notification-${sbn.key}")
         }
 
-        // Auto-reply is OFF by default. It only uses an explicit reply action exposed by
-        // the notification; it does not bypass WhatsApp or Android security controls.
-        if (sbn.packageName == "com.whatsapp" &&
-            prefs.getBoolean("whatsapp_auto_reply", false)) {
-            val allowed = prefs.getStringSet("auto_reply_contacts", emptySet()).orEmpty()
-            val sender = title.trim()
-            if (allowed.contains(sender)) {
-                val signature = "${sbn.key}:${text.hashCode()}"
-                if (prefs.getString("last_auto_reply_signature", "") == signature) return
-                val action = sbn.notification.actions?.firstOrNull { a ->
-                    a.remoteInputs?.isNotEmpty() == true &&
-                        (a.title?.toString()?.contains("reply", true) == true)
-                } ?: return
-                val remoteInputs = action.remoteInputs ?: return
-                val fillIn = android.content.Intent()
-                val results = android.os.Bundle()
-                val replyText = prefs.getString("auto_reply_text", "Hi! I saw your message. I'll get back to you soon.")
-                    ?.take(500).orEmpty()
-                if (replyText.isBlank()) return
-                remoteInputs.forEach { input -> results.putCharSequence(input.resultKey, replyText) }
-                RemoteInput.addResultsToIntent(remoteInputs, fillIn, results)
-                try {
-                    action.actionIntent.send(this, 0, fillIn)
-                    prefs.edit().putString("last_auto_reply_signature", signature).apply()
-                } catch (_: Exception) { }
-            }
-        }
+
     }
 
     private fun appName(pkg: String): String = try {
