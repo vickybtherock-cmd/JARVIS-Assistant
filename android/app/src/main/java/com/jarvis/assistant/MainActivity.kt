@@ -267,7 +267,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun handleCommand(raw: String) {
         val command = raw.trim()
         val lower = command.lowercase(Locale.ROOT)
-        val openMatch = Regex("^(?:hey\\s+)?(?:jarvis\\s+)?(?:open|launch|start| kholo| khol|chalao|चलाओ|खोलो|खोल)\\s+(.+)$", RegexOption.IGNORE_CASE).find(command)
+        val openMatch = Regex("^(?:hey\\s+)?(?:jarvis\\s+)?(?:open|launch|start)\\s+(.+)$", RegexOption.IGNORE_CASE).find(command)
+            ?: Regex("^(.+?)\\s+(?:khol(?:o|\\s+do)?|kholo|chalao|चलाओ|खोलो|खोल)$", RegexOption.IGNORE_CASE).find(command)
         when {
             openMatch != null -> openApp(openMatch.groupValues[1].trim())
             lower.startsWith("call ") || lower.startsWith("call karo ") -> dialContact(command.substringAfter(' ').removePrefix("karo ").trim())
