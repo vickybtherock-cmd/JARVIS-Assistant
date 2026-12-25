@@ -137,6 +137,8 @@ header #clock{font-size:12px;margin:4px 0}
   <div class="meter"><span id="voiceMeter"></span></div>
   <input id="command" maxlength="4000" placeholder="Ask JARVIS anything..." autocomplete="off">
   <div class="row"><button class="primary" onclick="sendMessage()">SEND</button><button onclick="startListening()">🎤 SPEAK</button></div>
+  <div class="row"><button class="primary" id="handsFreeBtn" onclick="startHandsFree()">🎙️ START HANDS-FREE</button><button onclick="stopVoice()">STOP VOICE</button></div>
+  <div class="small">Hands-free wake word works only while this page stays open and the browser allows microphone access. Screen-off/background listening is not guaranteed.</div>
   <div id="reply">Hello! I am JARVIS. How may I help you?</div>
   <div class="row" style="margin-top:12px"><button onclick="getDashboardLocation()">USE MY LOCATION</button><button class="primary" onclick="openAdvancedDashboard()">ADVANCED TOOLS</button></div>
   <div id="locationStatus" class="small">Location is used only when you ask for nearby places.</div>
@@ -603,9 +605,22 @@ function getIndiaTimeReply(message) {
  return "India mein abhi " + time + " baj rahe hain. Aaj " + date + " hai (IST).";
 }
 
+function handleDeviceVoiceCommand(message) {
+ const match = String(message || "").trim().match(/^(?:(?:hey\\s+)?jarvis[,\\s]*)?(?:please\\s+)?(?:open|launch|start)\\s+(youtube|chrome|google maps|maps|whatsapp|gmail|messages|phone|play store)\\s*$/i);
+ if (!match) return false;
+ const app = match[1].toLowerCase();
+ const packages = {"youtube":"com.google.android.youtube","chrome":"com.android.chrome","google maps":"com.google.android.apps.maps","maps":"com.google.android.apps.maps","whatsapp":"com.whatsapp","gmail":"com.google.android.gm","messages":"com.google.android.apps.messaging","play store":"com.android.vending"};
+ $("reply").textContent = "Opening " + app + ". Android may ask you to confirm.";
+ lastSpoken = "Opening " + app; speak(lastSpoken);
+ if (app === "phone") { location.href = "tel:"; return true; }
+ window.location.href = "intent://#Intent;scheme=https;package=" + packages[app] + ";end";
+ return true;
+}
+
 async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
+ if (handleDeviceVoiceCommand(message)) { $("command").value = ""; return; }
  if (!message) return;
  $("command").value = "";
  busy = true;
