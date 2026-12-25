@@ -48,7 +48,7 @@ test("new archive titles are derived from the first user message and bounded", (
 });
 
 
-import { normalizeNewThreadTitle } from "../worker.js";
+import { normalizeNewThreadTitle, normalizeMemoryCategory, normalizeThreadId, normalizeMemoryId } from "../worker.js";
 
 test("new chat titles safely handle missing, non-string, and oversized input", () => {
   assert.equal(normalizeNewThreadTitle(undefined), "New Chat");
@@ -57,4 +57,27 @@ test("new chat titles safely handle missing, non-string, and oversized input", (
   assert.equal(normalizeNewThreadTitle("   "), "New Chat");
   assert.equal(normalizeNewThreadTitle("Hey JARVIS, plan my day"), "plan my day");
   assert.ok(normalizeNewThreadTitle("word ".repeat(40)).length <= 80);
+});
+
+
+test("memory categories are bounded, normalized strings with a safe default", () => {
+  assert.equal(normalizeMemoryCategory(undefined), "general");
+  assert.equal(normalizeMemoryCategory({ category: "private" }), "general");
+  assert.equal(normalizeMemoryCategory("  work\\n\\t notes  "), "work notes");
+  assert.equal(normalizeMemoryCategory("x".repeat(80)).length, 50);
+});
+
+test("archive IDs reject malformed and oversized values", () => {
+  assert.equal(normalizeThreadId("  thread-123  "), "thread-123");
+  assert.equal(normalizeThreadId(""), null);
+  assert.equal(normalizeThreadId({ id: "thread-123" }), null);
+  assert.equal(normalizeThreadId("x".repeat(129)), null);
+  assert.equal(normalizeThreadId("bad\\u0000id"), null);
+});
+
+test("memory IDs accept only positive bounded integer identifiers", () => {
+  assert.equal(normalizeMemoryId("42"), "42");
+  for (const id of ["0", "-1", "1.5", "abc", "1/2", "9".repeat(17)]) {
+    assert.equal(normalizeMemoryId(id), null);
+  }
 });
