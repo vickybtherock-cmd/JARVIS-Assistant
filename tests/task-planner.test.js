@@ -16,7 +16,7 @@ test("accepts only supported, bounded safe steps",()=>{
 test("rejects side-effect commands and limits plans to five steps",()=>{
  const steps=Array.from({length:8},(_,i)=>({action:"chat",title:"Step",command:i===0?"Send a message to Rahul":"Explain step "+i}));
  const plan=normalizeTaskPlan(JSON.stringify({steps}));
- assert.equal(plan.steps.length,4);
+ assert.equal(plan.steps.length,5);
 });
 
 test("malformed or unsupported plans require clarification",()=>{
