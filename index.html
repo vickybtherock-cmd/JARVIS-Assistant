@@ -613,13 +613,13 @@ function getIndiaTimeReply(message) {
 }
 
 function handleDeviceVoiceCommand(message) {
- const match = String(message || "").trim().match(/^(?:(?:hey\s+)?jarvis[,\s]*)?(?:please\s+)?(?:open|launch|start)\s+(youtube|chrome|google maps|maps|whatsapp|gmail|messages|phone|dialer|play store)\s*$/i);
+ const match = String(message || "").trim().match(/^(?:(?:hey\s+)?jarvis[,\s]*)?(?:please\s+)?(?:open|launch|start)\s+(youtube|chrome|google maps|maps|whatsapp|instagram|gmail|messages|phone|dialer|play store)\s*$/i);
  if (!match) return false;
  const app = match[1].toLowerCase();
- const packages = {"youtube":"com.google.android.youtube","chrome":"com.android.chrome","google maps":"com.google.android.apps.maps","maps":"com.google.android.apps.maps","whatsapp":"com.whatsapp","gmail":"com.google.android.gm","messages":"com.google.android.apps.messaging","phone":"com.google.android.dialer","dialer":"com.google.android.dialer","play store":"com.android.vending"};
- const fallbacks = {"youtube":"https://www.youtube.com/","chrome":"https://www.google.com/chrome/","google maps":"https://maps.google.com/","maps":"https://maps.google.com/","whatsapp":"https://www.whatsapp.com/","gmail":"https://mail.google.com/","messages":"https://messages.google.com/","phone":"tel:","dialer":"tel:","play store":"https://play.google.com/store"};
+ const packages = {"youtube":"com.google.android.youtube","chrome":"com.android.chrome","google maps":"com.google.android.apps.maps","maps":"com.google.android.apps.maps","whatsapp":"com.whatsapp","instagram":"com.instagram.android","gmail":"com.google.android.gm","messages":"com.google.android.apps.messaging","phone":"com.google.android.dialer","dialer":"com.google.android.dialer","play store":"com.android.vending"};
+ const fallbacks = {"youtube":"https://www.youtube.com/","chrome":"https://www.google.com/chrome/","google maps":"https://maps.google.com/","maps":"https://maps.google.com/","whatsapp":"https://www.whatsapp.com/","instagram":"https://www.instagram.com/","gmail":"https://mail.google.com/","messages":"https://messages.google.com/","phone":"tel:","dialer":"tel:","play store":"https://play.google.com/store"};
  const packageName = packages[app];
- $("reply").textContent = "Trying to open " + app + ". If Android blocks app launching, the matching web page will open.";
+ $("reply").textContent = "Opening " + app + "...";
  lastSpoken = "Opening " + app; speak(lastSpoken);
  const fallback = encodeURIComponent(fallbacks[app] || "https://www.google.com/");
  window.location.assign("intent://launch/#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + packageName + ";S.browser_fallback_url=" + fallback + ";end");
@@ -643,7 +643,7 @@ async function sendMessage() {
    lastSpoken = timeReply;
    speak(timeReply);
   } else if (shouldUseWebSearch(message)) {
-   const needsLocation = /\bnear\s+me\b|\bnearby\b/i.test(message);
+   const needsLocation = /\bnear\s+me\b|\bnearby\b|\bhotels?\b|\bresorts?\b/i.test(message);
    const location = needsLocation ? await getDashboardLocation() : null;
    const data = await api("/api/search", {
     method:"POST",
@@ -700,7 +700,7 @@ async function sendMessage() {
    statusLine.textContent = data.live
     ? (data.partial ? "PARTIAL RESULTS • More sources may be available." : "LIVE SEARCH COMPLETE • Original sources linked above.")
     : "LIVE SEARCH FAILED • No article links were fabricated.";
-   if (/\\bnear\\s+me\\b|\\bnearby\\b/i.test(message) && data.locality) {
+   if (data.locality && needsLocation) {
     statusLine.textContent += " • LOCATION USED: " + data.locality;
    }
    reply.appendChild(statusLine);
