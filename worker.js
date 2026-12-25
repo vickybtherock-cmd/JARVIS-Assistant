@@ -1562,7 +1562,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         let results = dedupeSearchResults([...webResults, ...newsResults]);
         results.sort((a, b) => Date.parse(b.published || 0) - Date.parse(a.published || 0));
 
-        if (!localIntent && results.length < 5) {
+        if (!webResearchIntent && results.length < 5) {
           try {
             const broader = await searchGoogleNews(searchQuery, 30);
             diagnostics.google_news_30d = { status: broader.status, feed_items: broader.itemCount || 0,
@@ -1570,7 +1570,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             results = dedupeSearchResults([...results, ...broader.results]);
           } catch (error) { diagnostics.google_news_30d = { error: String(error?.message || error) }; }
         }
-        if (!results.length && !localIntent) {
+        if (!results.length && !webResearchIntent) {
           try {
             const fallback = await searchGoogleWeb(providerQuery, locality);
             diagnostics.google_web_fallback = { status: fallback.status, feed_items: fallback.itemCount || 0,
