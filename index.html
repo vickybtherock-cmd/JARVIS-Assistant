@@ -699,6 +699,7 @@ function showTab(id) {
  const target = $(id);
  if (!target) return;
  target.classList.add("active");
+ if (id === "navigation") window.JarvisNavigation?.refreshMap();
  if (id === "memory") loadMemories();
  if (id === "archive") loadArchive();
  if (id === "voice") loadVoices();
