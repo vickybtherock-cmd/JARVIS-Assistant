@@ -266,7 +266,7 @@ async function saveMessage(env, threadId, role, content) {
 }
 
 export function normalizeArchiveSearchQuery(value) {
-  return String(value || "").replace(/\\s+/g, " ").trim().slice(0, 120);
+  return String(value || "").replace(/\s+/g, " ").trim().slice(0, 120);
 }
 
 export function restoreChronologicalOrder(rows) {
