@@ -5,8 +5,10 @@ A browser-based personal AI assistant running on Cloudflare Workers, D1, and Wor
 ## Current capabilities
 
 - Password and WebAuthn passkey authentication.
-- AI chat with persistent D1-backed conversations and saved memories.
-- News search using Google News RSS, GDELT, and Bing News RSS.
+- AI chat with persistent D1-backed conversations, chronological latest-context retrieval, searchable chat archives, and deduplicated saved memories.
+- Live web research for current-information queries using Bing and Google web RSS, plus news aggregation using Google News RSS, GDELT, and Bing News RSS. Search results retain original source links and expose provider diagnostics when sources fail.
+- GPS-aware local-business searches for hotels, restaurants, hospitals, pharmacies, fuel stations, and other nearby services. Nearby searches require a fresh location fix; JARVIS does not silently substitute a guessed city.
+- Natural-language map and directions commands in chat or voice (for example, “directions to Bengaluru airport”, “directions from Bengaluru to Mysuru”, and “show map of Cubbon Park”). These create Google Maps links; Google Maps supplies the live route, traffic, and navigation.
 - Browser speech recognition, adaptive installed-voice selection, speech synthesis, and an experimental wake-word loop. Voice selection prefers Indian English for romanized Hinglish and Hindi voices for Devanagari text, with device-voice fallback.
 - Phone and SMS hand-off links (the user confirms actions in the phone app).
 - Camera capture / image upload with AI visual question answering using Cloudflare Workers AI Moondream 3.1.
@@ -50,4 +52,4 @@ Production deployment is separate. Do not deploy this branch to production until
 
 ## Browser limitations
 
-The browser can request camera/microphone permission and open phone/SMS apps, but it cannot silently control arbitrary Android apps or guarantee a wake word while the screen is off. Those capabilities require a native Android companion app and device-level permissions/testing.
+Google Maps handles route calculation, live traffic, and turn-by-turn navigation after the user opens a directions link; JARVIS does not calculate or guarantee live ETAs itself. The browser can request camera/microphone/location permission and open phone/SMS apps, but it cannot silently control arbitrary Android apps or guarantee a wake word while the screen is off. Those capabilities require a native Android companion app and device-level permissions/testing.
