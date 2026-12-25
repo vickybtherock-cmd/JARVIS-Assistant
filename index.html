@@ -111,6 +111,75 @@ body[class*="jarvis-theme-"] h1,body[class*="jarvis-theme-"] h2,body[class*="jar
 body.jarvis-compact .panel{padding:9px;margin:8px 0}
 body.jarvis-compact button{min-height:36px;padding:9px}
 body.jarvis-compact .simple-chat #mainOrb{width:98px;height:98px}
+
+/* Full command-centre redesign */
+:root{--ui-bg:#050b16;--ui-panel:#0b1728;--ui-panel2:#101f33;--ui-line:#243c57;--ui-muted:#91a6bd;--ui-glow:#35d9ff}
+body{padding:18px;background:radial-gradient(ellipse at 70% -15%,#17486a 0,transparent 42%),linear-gradient(145deg,#050b16,#071426 55%,#030812);color:#e8f4ff;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+body:before{opacity:.10;background-size:42px 42px}
+main{max-width:1320px}
+header{max-width:100%;display:flex;align-items:center;justify-content:space-between;gap:18px;text-align:left;padding:16px 22px;border:1px solid #28435e;border-radius:20px;background:linear-gradient(110deg,#0d2035f2,#081322f2);box-shadow:0 18px 50px #0006}
+header .sub:first-child{display:none}
+header h1{font-size:23px;letter-spacing:5px;margin:0;text-shadow:0 0 18px #35d9ff66}
+header .sub{font-size:9px;letter-spacing:1.5px}
+header #status{margin:0;white-space:nowrap}
+header #clock{color:#a9c0d8;font-size:12px}
+#advancedDashboard{display:grid;grid-template-columns:238px minmax(0,1fr);gap:16px;align-items:start}
+#advancedDashboard>.dashboard-sidebar{grid-column:1;grid-row:1 / span 20;position:sticky;top:12px;padding:16px;height:max-content;min-height:440px;border-radius:20px;background:linear-gradient(180deg,#0d1d31,#081322);border:1px solid #29445f;box-shadow:0 18px 44px #0005}
+.dashboard-brand{display:flex;align-items:center;gap:11px;padding:5px 4px 20px;border-bottom:1px solid #243b54;margin-bottom:18px}
+.brand-mark{width:38px;height:38px;display:grid;place-items:center;border:1px solid #49dfff;border-radius:12px;color:#72e8ff;font-weight:900;font-size:22px;box-shadow:0 0 20px #35d9ff33}
+.dashboard-brand b{display:block;letter-spacing:2px;font-size:12px;color:#e9f7ff}
+.dashboard-brand small{display:block;color:#7f9bb6;font-size:8px;letter-spacing:1.5px;margin-top:4px}
+#advancedDashboard .nav{display:flex;flex-direction:column;gap:7px}
+#advancedDashboard .nav button{width:100%;min-width:0;text-align:left;margin:0;padding:13px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:#9db2c9;font-size:11px;letter-spacing:1px}
+#advancedDashboard .nav button:first-child{margin-bottom:9px;color:#71e5ff;border-color:#23465f;background:#0d2940}
+#advancedDashboard .nav button:hover{background:#102b43;border-color:#315b78;color:#fff;box-shadow:none}
+#advancedDashboard>.mission-control{grid-column:2;grid-row:1;margin:0;padding:24px;border-radius:20px;background:linear-gradient(145deg,#0e2035,#091525);border:1px solid #29445f;box-shadow:0 18px 44px #0005}
+#advancedDashboard>.section{grid-column:2}
+#advancedDashboard>.section.active{display:block}
+.mission-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}
+.eyebrow{font-size:9px;letter-spacing:2px;color:#65dff8;font-weight:800}
+.mission-control h2{font-size:27px;letter-spacing:.2px;margin:7px 0;color:#f0f8ff}
+.mission-control .small{color:#93a9c0}
+.system-pill{white-space:nowrap;padding:9px 12px;border:1px solid #245b55;border-radius:30px;background:#0c2c2b;color:#82f4c3;font-size:9px;letter-spacing:1px}
+.system-pill i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ce0a0;box-shadow:0 0 10px #4ce0a0;margin-right:7px}
+.dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:18px 0 20px}
+.stat-card{position:relative;min-height:125px;padding:16px;border:1px solid #263f5a;border-radius:15px;background:linear-gradient(145deg,#12253a,#0a1727);display:flex;flex-direction:column;gap:7px}
+.stat-icon{font-size:19px;color:#64def8}.stat-card small{font-size:9px;letter-spacing:1.3px;color:#8ea7c1}.stat-card b{font-size:16px;letter-spacing:1px;color:#eaf7ff}.stat-card em{font-style:normal;font-size:10px;color:#8198b0}
+.dashboard-workspace{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:20px;border:1px solid #25445f;border-radius:16px;background:linear-gradient(110deg,#0b3044,#102239)}
+.workspace-copy h3{margin:7px 0;font-size:18px;color:#f1f8ff}.workspace-copy p{margin:0;color:#9ab1c7;font-size:12px;line-height:1.6}
+.quick-actions{display:grid;grid-template-columns:repeat(3,minmax(110px,1fr));gap:8px}
+.quick-actions button{margin:0;min-width:0;padding:12px 10px;font-size:10px;border-radius:10px}
+.dashboard-search{margin-top:15px;padding:18px;border:1px solid #263f5a;border-radius:15px;background:#081525}
+.dashboard-search>b,.dashboard-search b{display:block;color:#eaf7ff;font-size:13px;margin-top:5px}
+.search-control{display:flex;gap:8px;margin:12px 0 6px}.search-control input{margin:0;min-width:0}.search-control button{margin:0;white-space:nowrap}
+#advancedDashboard>.section>.panel{padding:22px;border-radius:18px;background:linear-gradient(145deg,#0d1d30,#081321);border:1px solid #29445f}
+#advancedDashboard .section h2{font-size:18px;letter-spacing:1px;color:#edf8ff;margin-top:0}
+#advancedDashboard input,#advancedDashboard textarea,#advancedDashboard select{background:#06111f;border:1px solid #2a4561;color:#eaf7ff;border-radius:10px}
+#advancedDashboard button{border-radius:10px;border-color:#315a77;background:#102940;color:#cdefff}
+#advancedDashboard button.primary{background:linear-gradient(110deg,#087da1,#145a84);border-color:#39c9ed;color:white}
+#advancedDashboard .item{border-radius:13px;background:#0b1b2c;border-color:#29445f}
+#advancedDashboard .setting{padding:10px 0;border-bottom:1px solid #1d334a}
+#advancedDashboard footer{color:#7892aa}
+body.jarvis-compact #advancedDashboard>.mission-control,body.jarvis-compact #advancedDashboard>.section>.panel{padding:15px}
+@media(max-width:760px){
+ body{padding:9px}header{padding:13px 14px;flex-wrap:wrap}header h1{font-size:19px}
+ #advancedDashboard{display:flex;flex-direction:column;gap:10px}
+ #advancedDashboard>.dashboard-sidebar{position:relative;top:auto;width:100%;min-height:0;padding:10px;order:0}
+ .dashboard-brand{padding:3px 4px 10px;margin-bottom:10px}
+ #advancedDashboard .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #advancedDashboard .nav button{font-size:9px;text-align:center;padding:10px 3px;letter-spacing:.2px}
+ #advancedDashboard .nav button:first-child{margin:0}
+ #advancedDashboard>.mission-control{width:100%;padding:17px;order:1}
+ #advancedDashboard>.section{width:100%;order:2}
+ .mission-top{flex-direction:column}.system-pill{align-self:flex-start}
+ .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .stat-card{min-height:108px;padding:12px}
+ .dashboard-workspace{grid-template-columns:1fr;padding:15px}
+ .quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .search-control{flex-direction:column}.search-control button{width:100%}
+}
+@media(max-width:390px){#advancedDashboard .nav{grid-template-columns:repeat(3,minmax(0,1fr))}.mission-control h2{font-size:23px}}
+
 </style>
 </head>
 
@@ -156,7 +225,8 @@ body.jarvis-compact .simple-chat #mainOrb{width:98px;height:98px}
  </div>
 </section>
 <div id="advancedDashboard" class="hidden">
-<div class="panel">
+<div class="panel dashboard-sidebar">
+ <div class="dashboard-brand"><span class="brand-mark">J</span><div><b>J.A.R.V.I.S.</b><small>PERSONAL COMMAND</small></div></div>
  <div class="row nav">
   <button onclick="showTab('chat')">BACK TO JARVIS</button>
   <button onclick="showTab('memory')">MEMORY</button>
@@ -168,21 +238,28 @@ body.jarvis-compact .simple-chat #mainOrb{width:98px;height:98px}
  </div>
 </div>
 
-<div class="panel mission-control">
- <div class="sub">JARVIS 1.0 • MISSION CONTROL</div>
- <h2>COMMAND DASHBOARD</h2>
- <p class="small">Web search, voice, memory aur vision ko ek hi command center se access karo.</p>
- <div class="row quick-actions">
-  <button class="primary" onclick="quickCommand('Search the web for latest technology news')">LIVE WEB SEARCH</button>
-  <button onclick="showTab('memory')">MEMORY VAULT</button>
-  <button onclick="showTab('media')">AI VISION</button>
+<section class="panel mission-control">
+ <div class="mission-top"><div><div class="eyebrow">STARK INDUSTRIES / PERSONAL AI</div><h2>Mission Control</h2><p class="small">Your assistant, devices and intelligence systems at a glance.</p></div><div class="system-pill"><i></i> ALL SYSTEMS READY</div></div>
+ <div class="dashboard-stats">
+  <article class="stat-card"><span class="stat-icon">◉</span><small>AI CORE</small><b>ONLINE</b><em>Live response enabled</em></article>
+  <article class="stat-card"><span class="stat-icon">▤</span><small>MEMORY VAULT</small><b>ACTIVE</b><em>Persistent memory</em></article>
+  <article class="stat-card"><span class="stat-icon">⌁</span><small>CHAT ARCHIVE</small><b>SEARCHABLE</b><em>Conversation history</em></article>
+  <article class="stat-card"><span class="stat-icon">⌖</span><small>PHONE LINK</small><b>CONNECTED</b><em>Permission-based controls</em></article>
  </div>
- <div class="row" style="margin-top:10px;align-items:center">
-  <input id="dashboardSearch" maxlength="300" placeholder="Search anything on the internet..." aria-label="Search the web" style="flex:1;min-width:180px;margin:3px">
-  <button class="primary" onclick="runDashboardSearch()">SEARCH WEB</button>
+ <div class="dashboard-workspace">
+  <div class="workspace-copy"><div class="eyebrow">COMMAND INTERFACE</div><h3>What should we do next?</h3><p>Run a web search, inspect an image, or open your personal memory vault.</p></div>
+  <div class="row quick-actions">
+   <button class="primary" onclick="quickCommand('Search the web for latest technology news')">⌕ &nbsp; LIVE WEB SEARCH</button>
+   <button onclick="showTab('memory')">▣ &nbsp; MEMORY VAULT</button>
+   <button onclick="showTab('media')">◎ &nbsp; AI VISION</button>
+  </div>
  </div>
- <div class="small" id="dashboardHint">Website search mein apni query likho — hotels, restaurants aur nearby places bhi wahin search honge.</div>
-</div>
+ <div class="dashboard-search">
+  <div><div class="eyebrow">GLOBAL SEARCH</div><b>Search the world with JARVIS</b></div>
+  <div class="search-control"><input id="dashboardSearch" maxlength="300" placeholder="Try: latest AI news, nearby hospitals, weather..." aria-label="Search the web"><button class="primary" onclick="runDashboardSearch()">SEARCH ↗</button></div>
+  <div class="small" id="dashboardHint">Search the web, news and nearby places using one command.</div>
+ </div>
+</section>
 
 
 
