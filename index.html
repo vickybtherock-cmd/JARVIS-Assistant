@@ -128,7 +128,11 @@ footer{letter-spacing:2px}
   <button onclick="showTab('memory')">MEMORY VAULT</button>
   <button onclick="showTab('media')">AI VISION</button>
  </div>
- <div class="small" id="dashboardHint">Natural command try karo: “Hey JARVIS, search resort hotel near me”.</div>
+ <div class="row" style="margin-top:10px;align-items:center">
+  <input id="dashboardSearch" maxlength="300" placeholder="Search anything on the internet..." aria-label="Search the web" style="flex:1;min-width:180px;margin:3px">
+  <button class="primary" onclick="runDashboardSearch()">SEARCH WEB</button>
+ </div>
+ <div class="small" id="dashboardHint">Natural command try karo: “Hey JARVIS, search resort hotel near me”. Enter dabakar bhi search kar sakte ho.</div>
 </div>
 
 <section id="chat" class="section active">
@@ -526,6 +530,23 @@ function quickCommand(command) {
  showTab("chat");
  sendMessage();
 }
+
+function runDashboardSearch() {
+ const query = $("dashboardSearch").value.trim();
+ if (!query) return;
+ $("dashboardSearch").value = "";
+ quickCommand("Search web for " + query);
+}
+
+$("dashboardSearch").addEventListener("keydown", event => {
+ if (event.key === "Enter") runDashboardSearch();
+});
+$("command").addEventListener("keydown", event => {
+ if (event.key === "Enter" && !event.shiftKey) {
+  event.preventDefault();
+  sendMessage();
+ }
+});
 
 async function sendMessage() {
  if (busy) return;
