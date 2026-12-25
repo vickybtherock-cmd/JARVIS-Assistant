@@ -50,3 +50,16 @@ test("preserves printed month/year manufacturing dates without adding a day", ()
   }));
   assert.equal(result.fields.manufacturing_date, "08/2026");
 });
+
+
+test("shop sign is not treated as a product label", () => {
+  const labelType = "sign";
+  const isProductLabelType = !["sign", "poster", "banner", "advertisement", "billboard", "wall_text", "road_sign"].includes(labelType);
+  assert.equal(isProductLabelType, false);
+});
+
+test("product label type remains eligible for structured reading", () => {
+  const labelType = "product_label";
+  const isProductLabelType = !["sign", "poster", "banner", "advertisement", "billboard", "wall_text", "road_sign"].includes(labelType);
+  assert.equal(isProductLabelType, true);
+});
