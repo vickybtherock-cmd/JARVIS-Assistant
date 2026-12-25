@@ -72,7 +72,7 @@ test("archive IDs reject malformed and oversized values", () => {
   assert.equal(normalizeThreadId(""), null);
   assert.equal(normalizeThreadId({ id: "thread-123" }), null);
   assert.equal(normalizeThreadId("x".repeat(129)), null);
-  assert.equal(normalizeThreadId("bad\\u0000id"), null);
+  assert.equal(normalizeThreadId("bad" + String.fromCharCode(0) + "id"), null);
 });
 
 test("memory IDs accept only positive bounded integer identifiers", () => {
