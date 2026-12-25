@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const state = { map:null, marker:null, accuracy:null, route:null, watchId:null, destination:null, destinationName:"", lastFix:null, heading:null, lastReroute:0, lastSpokenStep:-1, routeSteps:[], active:false, follow:true };
+  const state = { map:null, marker:null, accuracy:null, route:null, watchId:null, destination:null, destinationName:"", lastFix:null, heading:null, lastReroute:0, lastSpokenStep:-1, routeSteps:[], routePending:false, active:false, follow:true };
   const status = message => { const node=$("navStatus"); if(node) node.textContent=message; };
   const fmtDistance = metres => metres >= 1000 ? (metres/1000).toFixed(1)+" km" : Math.round(metres)+" m";
   const speak = message => { if(!("speechSynthesis" in window)) return; window.speechSynthesis.cancel(); const utterance=new SpeechSynthesisUtterance(message); utterance.lang="en-IN"; window.speechSynthesis.speak(utterance); };
@@ -24,6 +24,9 @@
   }
   async function routeTo(destination) {
     if(!state.lastFix) throw new Error("Waiting for your GPS location. Allow location permission first.");
+    if(state.routePending) return;
+    state.routePending=true;
+    try {
     const start=state.lastFix, end=destination;
     const url="https://router.project-osrm.org/route/v1/driving/"+start.longitude+","+start.latitude+";"+end.longitude+","+end.latitude+"?overview=full&geometries=geojson&steps=true";
     const response=await fetch(url);
@@ -42,6 +45,7 @@
     state.lastSpokenStep=-1;
     status("Route ready • "+(state.destinationName||"Destination")+" • GPS follow is active");
     updateGoogleMapsLink();
+    } finally { state.routePending=false; }
   }
   function updateGoogleMapsLink() {
     const link=$("navGoogleMaps");
