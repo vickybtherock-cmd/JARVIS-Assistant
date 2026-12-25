@@ -535,8 +535,8 @@ function toggleLiveSearch() {
 
 function shouldUseWebSearch(message) {
  return liveSearchEnabled ||
-  /^(?:(?:hey\s+)?jarvis[,\s]*)?(?:search|find|look up|google|web search)\b/i.test(message) ||
-  /\bnear\s+me\b/i.test(message);
+  /^(?:(?:hey\\s+)?jarvis[ ,]*)?(?:search|find|look up|google|web search)\\b/i.test(message) ||
+  /\\bnear\\s+me\\b|\\bnearby\\b|\\bhotels?\\b|\\bresorts?\\b/i.test(message);
 }
 
 function getBrowserSearchLocation() {
