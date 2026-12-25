@@ -100,6 +100,17 @@ header #clock{font-size:12px;margin:4px 0}
 .quick-actions button{min-width:0;width:100%;margin:0}
 @media(max-width:360px){.nav button{font-size:9px;padding:9px 2px}.simple-chat #command{font-size:15px}}
 
+/* User-customizable dashboard themes */
+body.jarvis-theme-blue{--blue:#79bfff}
+body.jarvis-theme-green{--blue:#54ffae}
+body.jarvis-theme-amber{--blue:#ffc56b}
+body.jarvis-theme-violet{--blue:#c6a0ff}
+body[class*="jarvis-theme-"] button{border-color:color-mix(in srgb,var(--blue) 55%,#174a66)}
+body[class*="jarvis-theme-"] button.primary{background:color-mix(in srgb,var(--blue) 24%,#061b2b)}
+body[class*="jarvis-theme-"] h1,body[class*="jarvis-theme-"] h2,body[class*="jarvis-theme-"] .voice-status{color:var(--blue)}
+body.jarvis-compact .panel{padding:9px;margin:8px 0}
+body.jarvis-compact button{min-height:36px;padding:9px}
+body.jarvis-compact .simple-chat #mainOrb{width:98px;height:98px}
 </style>
 </head>
 
@@ -153,6 +164,7 @@ header #clock{font-size:12px;margin:4px 0}
   <button onclick="showTab('voice')">VOICE</button>
   <button onclick="showTab('device')">DEVICE</button>
   <button onclick="showTab('media')">VISION</button>
+  <button onclick="showTab('settings')">SETTINGS</button>
  </div>
 </div>
 
@@ -173,6 +185,31 @@ header #clock{font-size:12px;margin:4px 0}
 </div>
 
 
+
+<section id="settings" class="section">
+ <div class="panel">
+  <h2>PERSONAL DASHBOARD SETTINGS</h2>
+  <p class="small">Yahan se JARVIS ka look aur voice apni marzi se kabhi bhi badal sakte ho. Changes isi device/browser mein save honge.</p>
+  <label class="small" for="jarvisTheme">INTERFACE THEME</label>
+  <select id="jarvisTheme" style="width:100%" onchange="saveDashboardSettings()">
+   <option value="cyan">STARK CYAN</option>
+   <option value="blue">ICE BLUE</option>
+   <option value="green">NEON GREEN</option>
+   <option value="amber">AMBER</option>
+   <option value="violet">VIOLET</option>
+  </select>
+  <label class="small" for="dashboardDensity">DASHBOARD LAYOUT</label>
+  <select id="dashboardDensity" style="width:100%" onchange="saveDashboardSettings()">
+   <option value="comfortable">COMFORTABLE</option>
+   <option value="compact">COMPACT</option>
+  </select>
+  <div class="setting"><label for="speechRate">VOICE SPEED</label><input id="speechRate" type="range" min=".7" max="1.4" step=".1" value="1" oninput="saveDashboardSettings()"></div>
+  <div class="setting"><label for="speechPitch">VOICE PITCH</label><input id="speechPitch" type="range" min=".7" max="1.4" step=".1" value="1" oninput="saveDashboardSettings()"></div>
+  <div class="setting"><label for="speechVolume">VOICE VOLUME</label><input id="speechVolume" type="range" min="0" max="1" step=".1" value="1" oninput="saveDashboardSettings()"></div>
+  <button class="primary" style="width:100%" onclick="resetDashboardSettings()">RESET DASHBOARD SETTINGS</button>
+  <div id="dashboardSettingsStatus" class="small" aria-live="polite">Settings save automatically on this device.</div>
+ </div>
+</section>
 
 <section id="memory" class="section">
  <div class="panel">
@@ -531,6 +568,41 @@ function showTab(id) {
  if (id === "voice") loadVoices();
 }
 
+function applyDashboardSettings() {
+ const settings = (() => { try { return JSON.parse(localStorage.getItem("jarvis_dashboard_settings") || "{}"); } catch { return {}; } })();
+ const theme = ["cyan","blue","green","amber","violet"].includes(settings.theme) ? settings.theme : "cyan";
+ const density = settings.density === "compact" ? "compact" : "comfortable";
+ document.body.classList.remove("jarvis-theme-blue","jarvis-theme-green","jarvis-theme-amber","jarvis-theme-violet","jarvis-compact");
+ if (theme !== "cyan") document.body.classList.add("jarvis-theme-" + theme);
+ if (density === "compact") document.body.classList.add("jarvis-compact");
+ if ($("jarvisTheme")) $("jarvisTheme").value = theme;
+ if ($("dashboardDensity")) $("dashboardDensity").value = density;
+ for (const [id,key,fallback] of [["speechRate","rate","1"],["speechPitch","pitch","1"],["speechVolume","volume","1"]]) {
+  if ($(id)) $(id).value = String(settings[key] ?? localStorage.getItem("jarvis_"+key) ?? fallback);
+ }
+}
+function saveDashboardSettings() {
+ const settings = {
+  theme: $("jarvisTheme")?.value || "cyan",
+  density: $("dashboardDensity")?.value || "comfortable",
+  rate: $("speechRate")?.value || "1",
+  pitch: $("speechPitch")?.value || "1",
+  volume: $("speechVolume")?.value || "1"
+ };
+ localStorage.setItem("jarvis_dashboard_settings", JSON.stringify(settings));
+ applyDashboardSettings();
+ const status = $("dashboardSettingsStatus");
+ if (status) status.textContent = "Saved automatically on this device.";
+}
+function resetDashboardSettings() {
+ localStorage.removeItem("jarvis_dashboard_settings");
+ localStorage.removeItem("jarvis_rate");
+ localStorage.removeItem("jarvis_pitch");
+ localStorage.removeItem("jarvis_volume");
+ applyDashboardSettings();
+ const status = $("dashboardSettingsStatus");
+ if (status) status.textContent = "Default dashboard settings restored.";
+}
 function toggleLiveSearch() {
  liveSearchEnabled = !liveSearchEnabled;
  $("liveSearchBtn").textContent = liveSearchEnabled ? "LIVE SEARCH: ON" : "LIVE SEARCH: OFF";
@@ -1538,6 +1610,13 @@ async function checkSystem() {
   } catch (error) {
     output.textContent = "Health check failed: " + error.message;
   }
+}
+
+// Restore personal dashboard preferences before the interface is shown.
+applyDashboardSettings();
+for (const id of ["speechRate","speechPitch","speechVolume"]) {
+ const control = $(id);
+ if (control) control.addEventListener("change", saveDashboardSettings);
 }
 
 // Restore an existing authenticated session if available.
