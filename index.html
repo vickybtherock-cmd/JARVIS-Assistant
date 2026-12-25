@@ -255,6 +255,7 @@ footer{letter-spacing:2px}
 <div class="panel">
  <h2>SYSTEM DIAGNOSTICS</h2>
  <button onclick="checkSystem()" style="width:100%">RUN SYSTEM CHECK</button>
+ <button onclick="analyzeSystemErrors()" style="width:100%;margin:8px 0">AI DIAGNOSE ERRORS</button>
  <div id="diagnostics" class="small">Not run yet.</div>
  <button onclick="logout()">LOG OUT</button>
 </div>
@@ -1207,6 +1208,18 @@ function composeSMS() {
 
   location.href =
     "sms:" + number + "?body=" + encodeURIComponent(message);
+}
+
+async function analyzeSystemErrors() {
+ const output = $("diagnostics");
+ if (!output) return;
+ output.textContent = "JARVIS AI is analyzing recorded errors...";
+ try {
+  const result = await api("/api/diagnostics/analyze", { method: "POST", body: "{}" });
+  if (!result.analyzed) { output.textContent = result.message || "No errors to analyze."; return; }
+  const d = result.diagnosis || {};
+  output.textContent = ["AI DIAGNOSIS (HUMAN APPROVAL REQUIRED)", "Summary: " + (d.summary || "Unavailable"), "Likely cause: " + (d.likely_cause || "Unknown"), "Risk: " + (d.risk || "high").toUpperCase(), ...(d.recommended_steps || []).map((step, index) => (index + 1) + ". " + step), "Automatic code changes: DISABLED"].join("\\n");
+ } catch (error) { output.textContent = "AI diagnosis failed: " + error.message; }
 }
 
 async function checkSystem() {
