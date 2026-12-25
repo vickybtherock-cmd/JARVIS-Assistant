@@ -546,8 +546,8 @@ export function hasExplicitPlaceQualifier(query) {
 
 export function isCurrentInfoSearchIntent(query) {
   const text = String(query || "");
-  if (/\\b(?:news|headlines?|breaking|updates?)\\b/i.test(text)) return false;
-  return /\\b(?:latest|current|today|right now|this week|this month|price|cost|exchange rate|stock|gold rate|petrol price|weather|forecast|traffic|version|release date|who is the current|what happened)\\b/i.test(text);
+  if (/\b(?:news|headlines?|breaking|updates?)\b/i.test(text)) return false;
+  return /\b(?:latest|current|today|right now|this week|this month|price|cost|exchange rate|stock|gold rate|petrol price|weather|forecast|traffic|version|release date|who is the current|what happened)\b/i.test(text);
 }
 
 export function requiresNearbyLocation(query) {
