@@ -40,3 +40,30 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Smoke test deployed Worker and database
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://jarvis-assistant-test.vickybtherock.workers.dev/api/health"
+          response=""
+          for attempt in {1..8}; do
+            if response="$(curl --silent --show-error --fail "$url")"; then
+              if printf '%s' "$response" | node --input-type=module -e '
+                let raw = "";
+                for await (const chunk of process.stdin) raw += chunk;
+                const data = JSON.parse(raw);
+                if (data.status !== "OK" || data.database !== "OK" || data.memory !== "OK" || data.history !== "OK") {
+                  console.error("Health check returned an unhealthy service:", data);
+                  process.exit(1);
+                }
+                console.log("Worker, D1 database, memory, and conversation history are healthy.");
+              '; then
+                exit 0
+              fi
+            fi
+            echo "Health check attempt $attempt/8 failed; retrying in 5 seconds."
+            sleep 5
+          done
+          echo "Deployed Worker health check failed after 8 attempts."
+          exit 1
