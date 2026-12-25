@@ -673,9 +673,11 @@ async function resolveSearchLocality(location) {
 
 async function searchBingWeb(query, location = null, locality = "") {
   let effectiveQuery = String(query || "").trim();
-  if (locality) effectiveQuery = /\bnear\s+me\b/i.test(effectiveQuery)
-    ? effectiveQuery.replace(/\bnear\s+me\b/i, "near " + locality)
-    : effectiveQuery + " near " + locality;
+  if (locality && !effectiveQuery.toLowerCase().includes(locality.toLowerCase())) {
+    effectiveQuery = /\\bnear\\s+me\\b/i.test(effectiveQuery)
+      ? effectiveQuery.replace(/\\bnear\\s+me\\b/i, "near " + locality)
+      : effectiveQuery + " near " + locality;
+  }
   const endpoint = new URL("https://www.bing.com/search");
   endpoint.searchParams.set("q", effectiveQuery);
   endpoint.searchParams.set("format", "rss");
@@ -695,7 +697,8 @@ async function searchBingWeb(query, location = null, locality = "") {
 
 async function searchGoogleWeb(query, locality = "") {
   const endpoint = new URL("https://www.google.com/search");
-  endpoint.searchParams.set("q", String(query || "") + (locality ? " near " + locality : ""));
+  const effectiveQuery = String(query || "");
+  endpoint.searchParams.set("q", effectiveQuery + (locality && !effectiveQuery.toLowerCase().includes(locality.toLowerCase()) ? " near " + locality : ""));
   endpoint.searchParams.set("output", "rss");
   endpoint.searchParams.set("hl", "en-IN");
   const response = await fetch(endpoint.toString(), {
@@ -1444,8 +1447,9 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
 
         const searchQuery = normalizeSearchQuery(query);
         const webQuery = query
-          .replace(/^(?:hey\s+)?jarvis[,.\s]+/i, "")
-          .replace(/^(?:please\s+)?(?:search|find|look up|google|web search)\s+/i, "")
+          .replace(/^(?:hey\\s+)?jarvis[,\\.\\s]+/i, "")
+          .replace(/^(?:please\\s+)?(?:(?:web\\s+)?search|find|look up|google)(?:\\s+web)?(?:\\s+for)?\\s+/i, "")
+          .replace(/^(?:please\\s+)?search\\s+/i, "")
           .trim() || query;
         const suppliedLocation = body.location && typeof body.location === "object" ? body.location : null;
         const location = validateNearbyLocation(suppliedLocation);
@@ -1466,8 +1470,21 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
 
         const locality = location ? await resolveSearchLocality(location) : "";
         diagnostics.location = { supplied: Boolean(location), resolved: Boolean(locality), ...(locality ? { locality } : {}) };
-        const hotelOnlyQuery = /^(?:(?:best|top|cheap|budget|luxury)\s+)?hotels?$/i.test(webQuery);
-        const providerQuery = hotelOnlyQuery && locality ? "hotels in " + locality : webQuery;
+        if ((nearbyIntent || hotelIntent) && !locality) {
+          return json({
+            answer: "GPS mil gaya, lekin JARVIS tumhari city/area identify nahi kar paya. Thodi der baad dobara search karo. Galat jagah ke results nahi dikhaye jayenge.",
+            error: "LOCALITY_UNRESOLVED", results: [], live: false,
+            query, search_query: searchQuery, location_used: false, locality: null,
+            diagnostics: { location: { supplied: true, resolved: false, reason: "Reverse geocoding did not return a usable locality." } }
+          }, 200, request);
+        }
+        const hotelOnlyQuery = /^(?:(?:best|top|cheap|budget|luxury)\\s+)?(?:hotels?|resorts?)$/i.test(webQuery);
+        const hotelQuery = hotelIntent
+          ? (hotelOnlyQuery ? "hotels" : webQuery.replace(/\\b(?:near\\s+me|nearby|in\\s+my\\s+area)\\b/ig, "").trim())
+          : webQuery;
+        const providerQuery = hotelIntent
+          ? (hotelQuery.toLowerCase().includes(locality.toLowerCase()) ? hotelQuery : hotelQuery + " in " + locality)
+          : webQuery;
         const providerSpecs = localIntent
           ? [["bing_web", () => searchBingWeb(providerQuery, location, locality)], ["google_web", () => searchGoogleWeb(providerQuery, locality)]]
           : [["bing_web", () => searchBingWeb(providerQuery, location, locality)],
