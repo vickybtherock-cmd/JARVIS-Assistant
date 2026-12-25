@@ -961,12 +961,7 @@ async function scanCameraFrame() {
   canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
   if (!blob) throw new Error("Could not capture camera frame.");
-  const image = await new Promise((resolve, reject) => {
-   const reader = new FileReader();
-   reader.onload = () => resolve(reader.result);
-   reader.onerror = () => reject(new Error("Could not read captured frame."));
-   reader.readAsDataURL(blob);
-  });
+  const image = await prepareVisionImage(blob);
   $("visionImagePreview").src = image;
   $("visionImagePreview").classList.remove("hidden");
   await analyzeVisionImage(image);
