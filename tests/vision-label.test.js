@@ -43,3 +43,10 @@ test("marks malformed model output for manual review instead of guessing", () =>
   assert.equal(result.fields.net_quantity, null);
   assert.equal(result.rawText, "The label seems to say 300 ml.");
 });
+
+test("preserves printed month/year manufacturing dates without adding a day", () => {
+  const result = normalizeVisionLabel(JSON.stringify({
+    manufacturing_date: "08/2026"
+  }));
+  assert.equal(result.fields.manufacturing_date, "08/2026");
+});
