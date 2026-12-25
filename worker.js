@@ -1256,11 +1256,16 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
         if (!content) return json({ error: "Memory content required" }, 400, request);
         if (content.length > 4000) return json({ error: "Memory is too long (maximum 4000 characters)." }, 413, request);
 
+        const existing = await env.DB.prepare(
+          "SELECT id FROM memories WHERE lower(trim(content)) = lower(trim(?)) LIMIT 1"
+        ).bind(content).first();
+        if (existing) return json({ success: true, saved: false, duplicate: true }, 200, request);
+
         await env.DB.prepare(
           "INSERT INTO memories (content, category) VALUES (?, ?)"
-        ).bind(content, body.category || "general").run();
+        ).bind(content, String(body.category || "general").slice(0, 50)).run();
 
-        return json({ success: true, saved: true }, 200, request);
+        return json({ success: true, saved: true, duplicate: false }, 200, request);
       }
 
       if (path.startsWith("/api/memories/") && method === "DELETE") {
