@@ -975,32 +975,77 @@ async function scanCameraFrame() {
  }
 }
 
+async function fileToDataUrl(file) {
+ return await new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = () => reject(new Error("Could not read selected image."));
+  reader.readAsDataURL(file);
+ });
+}
+
+async function prepareVisionImage(file) {
+ if (typeof createImageBitmap !== "function") {
+  if (file.size > 3.5 * 1024 * 1024) {
+   throw new Error("This browser cannot compress this large image. Open JARVIS in Chrome or choose a smaller photo.");
+  }
+  return await fileToDataUrl(file);
+ }
+
+ const bitmap = await createImageBitmap(file);
+ try {
+  const maxEdge = 1600;
+  let scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Image compression is unavailable in this browser.");
+
+  for (let attempt = 0; attempt < 8; attempt++) {
+   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+   context.fillStyle = "#ffffff";
+   context.fillRect(0, 0, canvas.width, canvas.height);
+   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+   for (const quality of [0.88, 0.80, 0.72, 0.64, 0.56]) {
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (!blob) continue;
+    if (blob.size <= 3.5 * 1024 * 1024) {
+     return await fileToDataUrl(blob);
+    }
+   }
+   scale *= 0.78;
+  }
+  throw new Error("Image could not be reduced below 3.5 MB. Please choose a smaller image.");
+ } finally {
+  bitmap.close?.();
+ }
+}
+
 async function analyzeVisionFile(input) {
  const file = input.files && input.files[0];
- if (!file) return;
+ if (!file) {
+  $("visionStatus").textContent = "NO IMAGE SELECTED";
+  return;
+ }
  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
   $("visionStatus").textContent = "PLEASE SELECT A JPG, PNG, OR WEBP IMAGE.";
   input.value = "";
   return;
  }
- if (file.size > 4 * 1024 * 1024) {
-  $("visionStatus").textContent = "IMAGE TOO LARGE • MAXIMUM 4 MB.";
-  input.value = "";
-  return;
- }
  try {
-  const image = await new Promise((resolve, reject) => {
-   const reader = new FileReader();
-   reader.onload = () => resolve(reader.result);
-   reader.onerror = () => reject(new Error("Could not read selected image."));
-   reader.readAsDataURL(file);
-  });
+  $("visionStatus").textContent = file.size > 3.5 * 1024 * 1024
+   ? "OPTIMIZING LARGE IMAGE FOR AI ANALYSIS..."
+   : "PREPARING IMAGE...";
+  $("visionResult").textContent = "Preparing image...";
+  const image = await prepareVisionImage(file);
   $("visionImagePreview").src = image;
   $("visionImagePreview").classList.remove("hidden");
   stopVisionCamera();
   await analyzeVisionImage(image);
  } catch (error) {
-  $("visionStatus").textContent = "IMAGE ERROR: " + error.message;
+  $("visionResult").textContent = "IMAGE ERROR: " + error.message;
+  $("visionStatus").textContent = "IMAGE PREPARATION FAILED";
  }
 }
 
