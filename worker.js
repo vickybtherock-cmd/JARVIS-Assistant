@@ -524,7 +524,7 @@ function normalizeSearchQuery(query) {
     .trim() || String(query || "").trim();
 }
 
-const LOCAL_SEARCH_PATTERN = /\b(?:hotels?|resorts?|restaurants?|cafes?|coffee shops?|hospitals?|clinics?|pharmacies?|chemist shops?|petrol pumps?|gas stations?|ATMs?|banks?|grocery stores?|supermarkets?|malls?|shopping malls?|mechanics?|car repair|bike repair|dentists?|doctors?|veterinarians?|vet clinics?)\b/i;
+const LOCAL_SEARCH_PATTERN = /\b(?:hotels?|resorts?|restaurants?|cafes?|coffee shops?|hospitals?|clinics?|pharmacy|pharmacies|chemist shops?|petrol pumps?|gas stations?|ATMs?|banks?|grocery stores?|supermarkets?|malls?|shopping malls?|mechanics?|car repair|bike repair|dentists?|doctors?|veterinarians?|vet clinics?)\b/i;
 
 export function isLocalSearchIntent(query) {
   return LOCAL_SEARCH_PATTERN.test(String(query || ""));
