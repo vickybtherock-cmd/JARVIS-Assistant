@@ -52,6 +52,14 @@ test("long speech is split into readable, ordered chunks under the configured li
   assert.equal(chunks.join(" ").replace(/\s+/g, " ").trim(), source.replace(/\s+/g, " ").trim());
 });
 
+test("a single oversized sentence is split at word boundaries without losing text", () => {
+  const source = "JARVIS should preserve every word while splitting a long uninterrupted sentence into readable chunks for mobile speech playback ".repeat(3).trim();
+  const chunks = engine.splitSpeechText(source, 80);
+  assert.ok(chunks.length > 1);
+  assert.ok(chunks.every(chunk => chunk.length <= 80));
+  assert.equal(chunks.join(" "), source);
+});
+
 test("speech chunking handles empty text and a single short sentence", () => {
   assert.deepEqual(Array.from(engine.splitSpeechText("   ")), []);
   assert.deepEqual(Array.from(engine.splitSpeechText("Hello JARVIS.")), ["Hello JARVIS."]);

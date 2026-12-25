@@ -1183,6 +1183,7 @@ function resumeSpeech() {
 }
 
 function stopSpeech() {
+  speechRunId++;
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   if (!busy) setVoiceState("idle", "VOICE STOPPED");
 }
