@@ -1160,6 +1160,18 @@ const rpID = new URL(expectedOrigin).hostname;
         }, session ? 200 : 401, request);
       }
 
+      // Minimal unauthenticated readiness probe for deployment automation.
+      // Keep detailed health metrics behind the authenticated /api/health route.
+      if (path === "/api/ready" && method === "GET") {
+        try {
+          const db = await env.DB.prepare("SELECT 1 AS ok").first();
+          if (!db?.ok) return json({ status: "NOT_READY" }, 503, request);
+          return json({ status: "READY", database: "OK" }, 200, request);
+        } catch {
+          return json({ status: "NOT_READY" }, 503, request);
+        }
+      }
+
       const session = await authenticate(request, env);
 
       if (!session) {
