@@ -70,9 +70,9 @@ export function isLikelyProductPackageSubject(answer) {
 
 export function normalizeDiagnosticEvent(input = {}) {
   const redact = value => String(value ?? "")
-    .replace(/bearer\\s+[a-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]")
-    .replace(/(password|token|secret|authorization)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[REDACTED]")
-    .replace(/https?:\\/\\/[^\\s]+/gi, "[URL]")
+    .replace(/bearer\s+[a-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]")
+    .replace(/(password|token|secret|authorization)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]")
+    .replace(/https?:\/\/[^\s]+/gi, "[URL]")
     .slice(0, 500);
   const allowedTypes = new Set(["error", "unhandledrejection", "resource"]);
   const type = allowedTypes.has(String(input.type)) ? String(input.type) : "error";
