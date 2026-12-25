@@ -980,13 +980,13 @@ async function saveMemory() {
  const category = $("memoryCategory").value.trim() || "general";
  if (!content) return alert("Enter a memory first.");
  try {
-  await api("/api/memories", {
+  const result = await api("/api/memories", {
    method:"POST",
    body:JSON.stringify({content,category})
   });
   $("memoryContent").value = "";
   await loadMemories();
-  alert("Memory saved.");
+  alert(result.duplicate ? "This memory is already saved." : "Memory saved.");
  } catch(e) {
   alert("Memory save failed: " + e.message);
  }
