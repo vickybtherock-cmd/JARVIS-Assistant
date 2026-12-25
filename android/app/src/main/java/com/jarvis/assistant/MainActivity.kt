@@ -247,7 +247,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             openMatch != null -> openApp(openMatch.groupValues[1].trim())
             Regex("\\b(torch|flashlight)\\s+(on|off)\\b", RegexOption.IGNORE_CASE).containsMatchIn(command) -> setTorch(Regex("\\bon\\b", RegexOption.IGNORE_CASE).containsMatchIn(command))
             Regex("\\b(torch|flashlight)\\s+(chalu|band)\\b", RegexOption.IGNORE_CASE).containsMatchIn(command) -> setTorch(Regex("\\bchalu\\b", RegexOption.IGNORE_CASE).containsMatchIn(command))
-            Regex("\\b(volume|awaz|awaaz)\\s*(?:ko\\s*)?(\\d{1,3})\\s*%?\\b", RegexOption.IGNORE_CASE).find(command)?.let { match ->
+            Regex("\\b(volume|awaz|awaaz)\\s*(?:ko\\s*)?(\\d{1,3})\\s*%?(?!\\d)", RegexOption.IGNORE_CASE).find(command)?.let { match ->
                 setMediaVolumePercent(match.groupValues[2].toInt())
             } != null -> Unit
             lower.contains("wifi") || lower.contains("wi-fi") || lower.contains("internet settings") -> openSettingsPanel("internet")
