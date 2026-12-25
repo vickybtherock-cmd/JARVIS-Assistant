@@ -2,6 +2,9 @@ name: Deploy JARVIS Test
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - v07-stability
 
 permissions:
   contents: read
