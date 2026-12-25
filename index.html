@@ -606,14 +606,15 @@ function getIndiaTimeReply(message) {
 }
 
 function handleDeviceVoiceCommand(message) {
- const match = String(message || "").trim().match(/^(?:(?:hey\\s+)?jarvis[,\\s]*)?(?:please\\s+)?(?:open|launch|start)\\s+(youtube|chrome|google maps|maps|whatsapp|gmail|messages|phone|play store)\\s*$/i);
+ const match = String(message || "").trim().match(/^(?:(?:hey\\s+)?jarvis[,\\s]*)?(?:please\\s+)?(?:open|launch|start)\\s+(youtube|chrome|google maps|maps|whatsapp|gmail|messages|phone|dialer|play store)\\s*$/i);
  if (!match) return false;
  const app = match[1].toLowerCase();
- const packages = {"youtube":"com.google.android.youtube","chrome":"com.android.chrome","google maps":"com.google.android.apps.maps","maps":"com.google.android.apps.maps","whatsapp":"com.whatsapp","gmail":"com.google.android.gm","messages":"com.google.android.apps.messaging","play store":"com.android.vending"};
+ const packages = {"youtube":"com.google.android.youtube","chrome":"com.android.chrome","google maps":"com.google.android.apps.maps","maps":"com.google.android.apps.maps","whatsapp":"com.whatsapp","gmail":"com.google.android.gm","messages":"com.google.android.apps.messaging","phone":"com.google.android.dialer","dialer":"com.google.android.dialer","play store":"com.android.vending"};
+ const packageName = packages[app];
  $("reply").textContent = "Opening " + app + ". Android may ask you to confirm.";
  lastSpoken = "Opening " + app; speak(lastSpoken);
- if (app === "phone") { location.href = "tel:"; return true; }
- window.location.href = "intent://#Intent;scheme=https;package=" + packages[app] + ";end";
+ // MAIN + LAUNCHER targets the installed app instead of relying on an HTTPS deep link.
+ window.location.href = "intent://launch/#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + packageName + ";end";
  return true;
 }
 
