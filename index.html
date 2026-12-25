@@ -333,7 +333,7 @@ const $ = id => document.getElementById(id);
 
 let busy = false;
 let liveSearchEnabled = false;
-let lastSpoken = "";
+let lastSpoken = "";\nlet speechRunId = 0;
 let currentThreadId = localStorage.getItem("jarvis_current_thread") || "";
 let conversationMessages = [];
 let currentThreadHasMessages = false;
@@ -1121,29 +1121,46 @@ function setJarvisVoiceMode(mode) {
 function speak(value) {
   if (!("speechSynthesis" in window) || !value) return;
   const text = cleanSpeech(value);
+  if (!text) return;
+  const runId = ++speechRunId;
   speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
+  const chunks = window.JarvisVoiceEngine
+    ? window.JarvisVoiceEngine.splitSpeechText(text, 180)
+    : [text];
   const voices = speechSynthesis.getVoices();
   const mode = getJarvisVoiceMode();
   const selectedVoice = window.JarvisVoiceEngine
     ? window.JarvisVoiceEngine.chooseVoice(voices, mode, text)
     : (voices.find(v => /^en-IN$/i.test(v.lang)) || voices.find(v => /^en(?:-|$)/i.test(v.lang)) || voices[0] || null);
-  if (selectedVoice) {
-    utterance.voice = selectedVoice;
-    utterance.lang = selectedVoice.lang || "en-IN";
-  } else {
-    utterance.lang = mode === "hinglish" && /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
-  }
-  utterance.rate = Number($("speechRate")?.value || 1);
-  utterance.pitch = Number($("speechPitch")?.value || 1);
-  utterance.volume = Number($("speechVolume")?.value || 1);
-  utterance.onstart = () => setVoiceState("speaking");
-  utterance.onend = () => { if (!busy) setVoiceState("idle", "SYSTEM READY"); };
-  utterance.onerror = event => {
-    if (!busy) setVoiceState("idle", "VOICE PLAYBACK ISSUE • TRY REFRESH VOICES");
-    console.warn("JARVIS speech synthesis:", event?.error || "unknown");
-  };
-  speechSynthesis.speak(utterance);
+
+  chunks.forEach((chunk, index) => {
+    const utterance = new SpeechSynthesisUtterance(chunk);
+    if (selectedVoice) {
+      utterance.voice = selectedVoice;
+      utterance.lang = selectedVoice.lang || "en-IN";
+    } else {
+      utterance.lang = mode === "hinglish" && /[\u0900-\u097F]/.test(chunk) ? "hi-IN" : "en-IN";
+    }
+    utterance.rate = Number($("speechRate")?.value || 1);
+    utterance.pitch = Number($("speechPitch")?.value || 1);
+    utterance.volume = Number($("speechVolume")?.value || 1);
+    utterance.onstart = () => {
+      if (runId === speechRunId) setVoiceState("speaking");
+    };
+    utterance.onend = () => {
+      if (runId === speechRunId && index === chunks.length - 1 && !busy) {
+        setVoiceState("idle", "SYSTEM READY");
+      }
+    };
+    utterance.onerror = event => {
+      if (runId !== speechRunId || ["canceled", "interrupted"].includes(event?.error)) return;
+      if (index === chunks.length - 1 && !busy) {
+        setVoiceState("idle", "VOICE PLAYBACK ISSUE • TRY REFRESH VOICES");
+      }
+      console.warn("JARVIS speech synthesis:", event?.error || "unknown");
+    };
+    speechSynthesis.speak(utterance);
+  });
 }
 
 function say(value) {
