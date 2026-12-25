@@ -7,7 +7,7 @@ A browser-based personal AI assistant running on Cloudflare Workers, D1, and Wor
 - Password and WebAuthn passkey authentication.
 - AI chat with persistent D1-backed conversations and saved memories.
 - News search using Google News RSS, GDELT, and Bing News RSS.
-- Browser speech recognition, speech synthesis, and an experimental wake-word loop.
+- Browser speech recognition, adaptive installed-voice selection, speech synthesis, and an experimental wake-word loop. Voice selection prefers Indian English for romanized Hinglish and Hindi voices for Devanagari text, with device-voice fallback.
 - Phone and SMS hand-off links (the user confirms actions in the phone app).
 - Camera capture / image upload with AI visual question answering using Cloudflare Workers AI Moondream 3.1.
 - Text-to-image generation using Cloudflare Workers AI FLUX.1 schnell.
