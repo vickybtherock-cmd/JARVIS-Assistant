@@ -282,6 +282,7 @@ header #clock{font-size:12px;margin:4px 0}
 <footer>J.A.R.V.I.S. PERSONAL AI • VERSION 1.0</footer>
 </main>
 
+<script src="./app-launcher.js"></script>
 <script src="./voice-engine.js"></script>
 <script src="./map-utils.js"></script>
 <script>
@@ -622,27 +623,16 @@ function getIndiaTimeReply(message) {
 }
 
 function handleDeviceVoiceCommand(message) {
- const match = String(message || "").trim().match(/^(?:(?:hey\s+)?jarvis[,\s]*)?(?:please\s+)?(?:open|launch|start)\s+(youtube|chrome|google maps|maps|whatsapp|instagram|gmail|messages|phone|dialer|play store)\s*$/i);
- if (!match) return false;
- const app = match[1].toLowerCase();
- const packages = {"youtube":"com.google.android.youtube","chrome":"com.android.chrome","google maps":"com.google.android.apps.maps","maps":"com.google.android.apps.maps","whatsapp":"com.whatsapp","instagram":"com.instagram.android","gmail":"com.google.android.gm","messages":"com.google.android.apps.messaging","phone":"com.google.android.dialer","dialer":"com.google.android.dialer","play store":"com.android.vending"};
- const fallbacks = {"youtube":"https://www.youtube.com/","chrome":"https://www.google.com/chrome/","google maps":"https://maps.google.com/","maps":"https://maps.google.com/","whatsapp":"https://www.whatsapp.com/","instagram":"https://www.instagram.com/","gmail":"https://mail.google.com/","messages":"https://messages.google.com/","phone":"tel:","dialer":"tel:","play store":"https://play.google.com/store"};
- const packageName = packages[app];
- $("reply").textContent = "Opening " + app + "...";
- lastSpoken = "Opening " + app; speak(lastSpoken);
- const fallback = encodeURIComponent(fallbacks[app] || "https://www.google.com/");
- const appUrl = app === "youtube" ? "https://www.youtube.com/"
-  : app === "instagram" ? "https://www.instagram.com/"
-  : app === "whatsapp" ? "https://www.whatsapp.com/"
-  : app === "google maps" || app === "maps" ? "https://maps.google.com/"
-  : app === "gmail" ? "https://mail.google.com/"
-  : app === "play store" ? "https://play.google.com/store"
-  : app === "chrome" ? "https://www.google.com/chrome/"
-  : fallbacks[app] || "https://www.google.com/";
- const intentUrl = "intent://" + appUrl.replace(/^https?:\/\//i, "") +
-  "#Intent;scheme=https;package=" + packageName +
-  ";S.browser_fallback_url=" + fallback + ";end";
- window.location.href = intentUrl;
+ const app = window.JarvisAppLauncher?.parseAppLaunchCommand(message);
+ if (!app) return false;
+ $("reply").textContent = "Trying to open " + app.alias + "...";
+ lastSpoken = "Opening " + app.alias;
+ speak(lastSpoken);
+ try {
+  window.location.href = window.JarvisAppLauncher.buildAndroidIntentUrl(app);
+ } catch (error) {
+  $("reply").textContent = "Could not open " + app.alias + ". " + error.message;
+ }
  return true;
 }
 
