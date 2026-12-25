@@ -1158,12 +1158,17 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
               textOutput?.caption || textOutput?.text || (typeof textOutput === "string" ? textOutput : "")).trim();
             structuredLabel = normalizeVisionLabel(printedText);
             let labelSignal = false;
+            let parsedLabel = null;
             try {
               const jsonStart = printedText.indexOf("{"), jsonEnd = printedText.lastIndexOf("}");
-              const parsedLabel = JSON.parse(printedText.slice(jsonStart, jsonEnd + 1));
+              parsedLabel = JSON.parse(printedText.slice(jsonStart, jsonEnd + 1));
               labelSignal = parsedLabel?.label_present === true;
             } catch {}
-            structuredLabel.labelPresent = labelSignal && parsedLabel?.label_attached_to_main_subject === true;\n            if (!structuredLabel.labelPresent) {\n              structuredLabel.fields = Object.fromEntries(Object.keys(structuredLabel.fields).map(key => [key, null]));\n              printedText = "No clearly confirmed label physically attached to the main subject. Background signs and nearby text are excluded.";\n            }
+            structuredLabel.labelPresent = labelSignal && parsedLabel?.label_attached_to_main_subject === true;
+            if (!structuredLabel.labelPresent) {
+              structuredLabel.fields = Object.fromEntries(Object.keys(structuredLabel.fields).map(key => [key, null]));
+              printedText = "No clearly confirmed label physically attached to the main subject. Background signs and nearby text are excluded.";
+            }
             textReadStatus = structuredLabel.status;
           } catch (textError) {
             console.warn("Structured label pass failed:", String(textError?.message || textError).slice(0, 180));
