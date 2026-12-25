@@ -269,6 +269,15 @@ export function normalizeArchiveSearchQuery(value) {
   return String(value || "").replace(/\s+/g, " ").trim().slice(0, 120);
 }
 
+export function isLoginRateLimited(record, nowSeconds, maxAttempts = 5, windowSeconds = 900) {
+  if (!record) return false;
+  const attempts = Number(record.attempts);
+  const started = Number(record.window_started);
+  return Number.isFinite(attempts) && Number.isFinite(started) &&
+    attempts >= maxAttempts && nowSeconds - started >= 0 &&
+    nowSeconds - started < windowSeconds;
+}
+
 export function restoreChronologicalOrder(rows) {
   return Array.isArray(rows) ? rows.slice().reverse() : [];
 }
@@ -976,7 +985,7 @@ const rpID = new URL(expectedOrigin).hostname;
           "SELECT attempts, window_started FROM login_attempts WHERE ip_hash = ?"
         ).bind(ipHash).first();
 
-        if (previous && now - Number(previous.window_started) < windowSeconds && Number(previous.attempts) >= 5) {
+        if (isLoginRateLimited(previous, now, 5, windowSeconds)) {
           return json({ error: "Too many login attempts. Please wait 15 minutes and try again." }, 429, request);
         }
 
