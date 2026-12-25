@@ -238,7 +238,8 @@ async function getThreads(env) {
   return await env.DB.prepare(
     `SELECT id, title, created_at, updated_at
      FROM jarvis_threads
-     ORDER BY updated_at DESC`
+     ORDER BY updated_at DESC
+     LIMIT 500`
   ).all();
 }
 
@@ -1465,9 +1466,11 @@ const rpID = new URL(expectedOrigin).hostname;
 
       // CHAT HISTORY
       if ((path === "/api/history" || path === "/api/history/messages") && method === "GET") {
-        const id = url.searchParams.get("thread_id") ||
+        const requestedId = url.searchParams.get("thread_id") ||
           url.searchParams.get("session_id") ||
           "legacy-owner";
+        const id = normalizeThreadId(requestedId);
+        if (!id) return json({ error: "A valid thread_id is required." }, 400, request);
 
         const messages = await getThreadMessages(env, id, 500);
 
