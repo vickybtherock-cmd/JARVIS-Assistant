@@ -38,7 +38,7 @@
     state.map.fitBounds(state.route.getBounds(),{padding:[35,35]});
     $("navDistance").textContent=fmtDistance(route.distance);
     $("navEta").textContent=Math.max(1,Math.round(route.duration/60))+" min";
-    $("navNextTurn").textContent=state.routeSteps[0]?.maneuver?.instruction || "Continue on the highlighted route";
+    $("navNextTurn").textContent=instructionFor(state.routeSteps[0]) || "Continue on the highlighted route";
     state.lastSpokenStep=-1;
     status("Route ready • "+(state.destinationName||"Destination")+" • GPS follow is active");
     updateGoogleMapsLink();
@@ -53,13 +53,24 @@
     if(state.lastFix) url.searchParams.set("origin",state.lastFix.latitude+","+state.lastFix.longitude);
     link.href=url.toString();
   }
+  function instructionFor(step) {
+    const maneuver=step?.maneuver||{};
+    const modifier=String(maneuver.modifier||"").replace(/_/g," ");
+    const street=step?.name ? " onto "+step.name : "";
+    if(maneuver.type==="arrive") return "You have arrived at your destination.";
+    if(maneuver.type==="depart") return "Start driving"+street+".";
+    if(maneuver.type==="roundabout" || maneuver.type==="rotary") return "At the roundabout, take the "+(modifier||"next")+" exit"+street+".";
+    if(maneuver.type==="turn" || maneuver.type==="continue" || maneuver.type==="new name" || maneuver.type==="fork" || maneuver.type==="merge" || maneuver.type==="on ramp" || maneuver.type==="off ramp") return (modifier ? "Turn "+modifier : "Continue")+street+".";
+    if(maneuver.type==="end of road") return "At the end of the road, turn "+(modifier||"ahead")+street+".";
+    return "Continue"+street+".";
+  }
   function updateManeuver(position) {
     if(!state.routeSteps.length) return;
     let nearest=-1, best=Infinity;
     state.routeSteps.forEach((step,index)=>{ const loc=step.maneuver?.location; if(!loc) return; const d=haversine([position.latitude,position.longitude],[loc[1],loc[0]]); if(d<best){best=d;nearest=index;} });
     if(nearest<0) return;
     const step=state.routeSteps[nearest], remaining=Math.max(0,step.distance||0);
-    $("navNextTurn").textContent=(step.maneuver?.instruction || "Continue")+(best<100?" • approaching":"");
+    $("navNextTurn").textContent=instructionFor(step)+(best<100?" • approaching":"");
     if(best<75 && nearest!==state.lastSpokenStep) { state.lastSpokenStep=nearest; const instruction=step.maneuver?.instruction; if(instruction) speak(instruction); }
   }
   async function onPosition(position) {
