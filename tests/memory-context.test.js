@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizePreviousConversationMessages, escapeArchiveLikePattern, normalizeThreadTitle } from "../worker.js";
+import { normalizePreviousConversationMessages, escapeArchiveLikePattern, normalizeThreadTitle, normalizeRequestedThreadId } from "../worker.js";
 
 test("keeps previous chat messages in their original conversation roles", () => {
   const result = normalizePreviousConversationMessages([
@@ -80,4 +80,15 @@ test("memory IDs accept only positive bounded integer identifiers", () => {
   for (const id of ["0", "-1", "1.5", "abc", "1/2", "9".repeat(17)]) {
     assert.equal(normalizeMemoryId(id), null);
   }
+});
+
+
+test("chat routing distinguishes absent, valid, aliased, and invalid thread IDs", () => {
+  assert.deepEqual(normalizeRequestedThreadId({}), { provided: false, id: null });
+  assert.deepEqual(normalizeRequestedThreadId({ thread_id: null, session_id: "legacy-owner" }), { provided: true, id: "legacy-owner" });
+  assert.deepEqual(normalizeRequestedThreadId({ thread_id: "thread-123" }), { provided: true, id: "thread-123" });
+  assert.deepEqual(normalizeRequestedThreadId({ session_id: "legacy-owner" }), { provided: true, id: "legacy-owner" });
+  assert.deepEqual(normalizeRequestedThreadId({ thread_id: "" }), { provided: true, id: null });
+  assert.deepEqual(normalizeRequestedThreadId({ thread_id: "bad" + String.fromCharCode(0) + "id" }), { provided: true, id: null });
+  assert.deepEqual(normalizeRequestedThreadId({ thread_id: "x".repeat(129) }), { provided: true, id: null });
 });

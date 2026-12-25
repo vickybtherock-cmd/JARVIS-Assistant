@@ -455,9 +455,14 @@ async function openThread(id) {
 }
 
 async function initializeChat() {
+ const requestId = threadLoadRequestId;
+ const requestedThreadId = currentThreadId;
  const data = await api("/api/threads");
+ // A user action may create or open a chat while startup is loading.
+ // Never let this older startup response override that newer choice.
+ if (requestId !== threadLoadRequestId) return;
  const threads = data.threads || data.results || [];
- const saved = threads.find(t => t.id === currentThreadId);
+ const saved = threads.find(t => t.id === requestedThreadId);
  if (saved) await openThread(saved.id);
  else await createNewChat();
 }

@@ -300,6 +300,12 @@ export function normalizeThreadId(value) {
   return id && id.length <= 128 && !/[\u0000-\u001f\u007f]/.test(id) ? id : null;
 }
 
+export function normalizeRequestedThreadId(body = {}) {
+  const value = body.thread_id ?? body.session_id;
+  if (value === undefined || value === null) return { provided: false, id: null };
+  return { provided: true, id: normalizeThreadId(value) };
+}
+
 export function normalizeMemoryId(value) {
   const id = String(value ?? "").trim();
   return /^[1-9]\d{0,15}$/.test(id) ? id : null;
@@ -426,10 +432,22 @@ async function handleChat(request, env) {
   if (!message) return json({ error: "Message is required" }, 400, request);
   if (message.length > 8000) return json({ error: "Message is too long (maximum 8000 characters)." }, 413, request);
 
-  let threadId = await ensureThread(
-    env,
-    body.thread_id || body.session_id
-  );
+  const requestedThread = normalizeRequestedThreadId(body);
+  let threadId;
+  if (requestedThread.provided) {
+    if (!requestedThread.id) {
+      return json({ error: "A valid thread_id is required." }, 400, request);
+    }
+    const existingThread = await env.DB.prepare(
+      "SELECT id FROM jarvis_threads WHERE id = ?"
+    ).bind(requestedThread.id).first();
+    if (!existingThread) {
+      return json({ error: "Chat thread not found. Create or select a valid chat first." }, 404, request);
+    }
+    threadId = existingThread.id;
+  } else {
+    threadId = await ensureThread(env, null);
+  }
 
   await updateThreadTitleFromFirstMessage(env, threadId, message);
 
