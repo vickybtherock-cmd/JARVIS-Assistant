@@ -1108,7 +1108,7 @@ async function analyzeVisionImage(image) {
   const structured = formatStructuredLabel(data.structuredLabel);
   const codes = await decodeProductCodes(image);
   const codeReport = codes.status === "decoded"
-   ? codes.values.map((code, index) => (index + 1) + ". " + code.format + ": " + code.value).join("\\n")
+   ? codes.values.map((code, index) => (index + 1) + ". " + code.format + ": " + code.value).join("\n")
    : codes.status === "unsupported"
     ? "This browser does not support QR/barcode decoding."
     : codes.status === "failed"
@@ -1128,7 +1128,7 @@ async function analyzeVisionImage(image) {
    codeReport,
    "",
    "NOTE: AI fields are not verified OCR. Confirm important details on the physical pack."
-  ].join("\\n");
+  ].join("\n");
   $("visionResult").textContent = report;
   $("visionStatus").textContent = "VISION ANALYSIS COMPLETE • STRUCTURED LABEL MODE";
   lastSpoken = cleanSpeech("Approximate analysis. " + approximation + ". Product label. " + structured + ". QR and barcode. " + codeReport);
