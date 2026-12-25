@@ -106,7 +106,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val connectAi = Button(this).apply {
             text = "CONNECT TO JARVIS AI"
-            setOnClickListener { connectToAi(aiPassword.text.toString()) }
+            setOnClickListener { val entered = aiPassword.text.toString(); aiPassword.text.clear(); connectToAi(entered) }
         }
         val aiPrompt = EditText(this).apply {
             hint = "Ask JARVIS anything..."
