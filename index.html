@@ -1094,6 +1094,40 @@ function formatStructuredLabel(label) {
  ).join("\n");
 }
 
+function formatVisionAnswer(value) {
+ const raw = String(value || '').trim();
+ if (!raw) return 'No visual description returned.';
+ const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
+ if (start >= 0 && end > start) {
+  try {
+   const data = JSON.parse(raw.slice(start, end + 1));
+   if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const unique = items => [...new Map((Array.isArray(items) ? items : []).map(item => String(item || '').trim()).filter(Boolean).map(item => [item.toLowerCase(), item])).values()].slice(0, 5);
+    const lines = [];
+    const subject = String(data.subject || data.object || '').trim();
+    const appearance = String(data.appearance || data.description || '').trim();
+    const parts = unique(data.parts);
+    const details = unique(data.notable_details || data.notableDetails);
+    const surroundings = unique(data.surroundings);
+    if (subject) lines.push('Object: ' + subject);
+    if (appearance) lines.push(appearance);
+    if (parts.length) lines.push('Visible: ' + parts.join(', '));
+    if (details.length) lines.push('Details: ' + details.join(', '));
+    else if (surroundings.length) lines.push('Surroundings: ' + surroundings.join(', '));
+    return lines.slice(0, 4).join('\n') || raw;
+   }
+  } catch {}
+ }
+ const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+ const seen = new Set(), clean = [];
+ for (const line of lines) {
+  const key = line.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!key || seen.has(key)) continue;
+  seen.add(key); clean.push(line);
+  if (clean.length >= 5) break;
+ }
+ return clean.join('\n') || raw;
+}
 async function analyzeVisionImage(image) {
  const question = $("visionQuestion").value.trim() || "Describe what is visible in this image.";
  $("visionStatus").textContent = "JARVIS IS ANALYZING THE IMAGE...";
@@ -1103,7 +1137,7 @@ async function analyzeVisionImage(image) {
    method: "POST",
    body: JSON.stringify({ image, question })
   });
-  const approximation = data.approximation || data.answer || "No visual description returned.";
+  const approximation = formatVisionAnswer(data.approximation || data.answer || "No visual description returned.");
   const printedText = data.printedText || "No readable label text returned.";
   const structured = formatStructuredLabel(data.structuredLabel);
   const hasLabel = data.hasLabel === true;
@@ -1119,7 +1153,6 @@ async function analyzeVisionImage(image) {
   if (hasLabel) sections.push("", "VISIBLE LABEL / STICKER / NAMEPLATE", structured, "", "PRINTED LABEL TEXT (AI READ — VERIFY IMPORTANT DETAILS)", printedText);
   if (codes.status === "decoded") sections.push("", "QR / BARCODE", codeReport);
   if (hasLabel) sections.push("", "NOTE: Label text is AI-read, not verified OCR. Unclear fields may be wrong.");
-  sections.push("", "MEASUREMENT NOTE: Exact real-world height, width, weight, or distance cannot be reliably measured from one ordinary photo without a known scale or depth data.");
   const report = sections.join("\n");
   $("visionResult").textContent = report;
   $("visionStatus").textContent = hasLabel ? "VISION ANALYSIS COMPLETE • LABEL DETECTED" : "VISION ANALYSIS COMPLETE • GENERAL SCENE";
