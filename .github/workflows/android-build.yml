@@ -54,6 +54,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: jarvis-android-debug-v4
+          name: jarvis-android-debug-v4-recovery
           path: android/app/build/outputs/apk/debug/jarvis-debug-final.apk
           if-no-files-found: error
+          retention-days: 30
