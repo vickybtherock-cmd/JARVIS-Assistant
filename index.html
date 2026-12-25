@@ -1044,6 +1044,56 @@ async function analyzeVisionFile(input) {
  }
 }
 
+async function decodeProductCodes(image) {
+ if (typeof BarcodeDetector === "undefined") {
+  return { status: "unsupported", values: [] };
+ }
+ try {
+  const supported = await BarcodeDetector.getSupportedFormats();
+  const wanted = ["qr_code", "ean_13", "ean_8", "upc_a", "upc_e", "code_128", "data_matrix"];
+  const formats = wanted.filter(format => supported.includes(format));
+  if (!formats.length) return { status: "unsupported", values: [] };
+  const response = await fetch(image);
+  const bitmap = await createImageBitmap(await response.blob());
+  try {
+   const detector = new BarcodeDetector({ formats });
+   const codes = await detector.detect(bitmap);
+   const values = codes.map(code => ({
+    format: String(code.format || "unknown"),
+    value: String(code.rawValue || "").trim()
+   })).filter(code => code.value).slice(0, 10);
+   return { status: values.length ? "decoded" : "none_found", values };
+  } finally {
+   bitmap.close?.();
+  }
+ } catch (error) {
+  return { status: "failed", values: [], error: String(error?.message || error).slice(0, 120) };
+ }
+}
+
+function formatStructuredLabel(label) {
+ const fields = label?.fields || {};
+ const names = {
+  brand: "Brand",
+  product_name: "Product name",
+  product_type: "Product type",
+  variant: "Variant",
+  net_quantity: "Net quantity",
+  mrp: "MRP",
+  batch_number: "Batch number",
+  manufacturing_date: "Manufacturing date",
+  expiry_date: "Expiry / best-before date",
+  shelf_life: "Shelf life",
+  manufacturer: "Manufacturer",
+  manufacturer_address: "Manufacturer address",
+  ingredients: "Ingredients",
+  other_visible_text: "Other visible text"
+ };
+ return Object.entries(names).map(([key, title]) =>
+  title + ": " + (fields[key] || "Not clearly readable / not detected")
+ ).join("\\n");
+}
+
 async function analyzeVisionImage(image) {
  const question = $("visionQuestion").value.trim() || "Describe what is visible in this image.";
  $("visionStatus").textContent = "JARVIS IS ANALYZING THE IMAGE...";
@@ -1055,18 +1105,33 @@ async function analyzeVisionImage(image) {
   });
   const approximation = data.approximation || data.answer || "No visual description returned.";
   const printedText = data.printedText || "No readable label text returned.";
+  const structured = formatStructuredLabel(data.structuredLabel);
+  const codes = await decodeProductCodes(image);
+  const codeReport = codes.status === "decoded"
+   ? codes.values.map((code, index) => (index + 1) + ". " + code.format + ": " + code.value).join("\\n")
+   : codes.status === "unsupported"
+    ? "This browser does not support QR/barcode decoding."
+    : codes.status === "failed"
+     ? "Could not decode codes: " + (codes.error || "unknown error")
+     : "No QR code or supported barcode detected in this image.";
   const report = [
    "APPROXIMATE VISUAL ANALYSIS",
    approximation,
    "",
+   "STRUCTURED PRODUCT LABEL",
+   structured,
+   "",
    "PRINTED LABEL TEXT (FOCUSED READ)",
    printedText,
    "",
-   "NOTE: AI label reading can still be wrong. Confirm exact quantity on the physical pack."
-  ].join("\n");
+   "QR / BARCODE",
+   codeReport,
+   "",
+   "NOTE: AI fields are not verified OCR. Confirm important details on the physical pack."
+  ].join("\\n");
   $("visionResult").textContent = report;
-  $("visionStatus").textContent = "VISION ANALYSIS COMPLETE • DUAL-PASS MODE";
-  lastSpoken = cleanSpeech("Approximate analysis. " + approximation + ". Label text read. " + printedText);
+  $("visionStatus").textContent = "VISION ANALYSIS COMPLETE • STRUCTURED LABEL MODE";
+  lastSpoken = cleanSpeech("Approximate analysis. " + approximation + ". Product label. " + structured + ". QR and barcode. " + codeReport);
   if (lastSpoken) speak(lastSpoken);
  } catch (error) {
   $("visionResult").textContent = "VISION ERROR: " + error.message;
