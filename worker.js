@@ -1084,7 +1084,7 @@ body.thread_id) return json({ error: "thread_id required" }, 400, request);
             const describeVisionPayload = (value) => {
               if (value === null) return { type: "null" };
               if (Array.isArray(value)) return { type: "array", length: value.length };
-              if (typeof value === "string") return { type: "string", length: value.length, preview: value.slice(0, 160) };
+              if (typeof value === "string") return { type: "string", length: value.length };
               if (typeof value !== "object") return { type: typeof value, value: String(value).slice(0, 80) };
               return {
                 type: "object",
