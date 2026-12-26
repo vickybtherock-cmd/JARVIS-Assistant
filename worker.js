@@ -1094,6 +1094,12 @@ export default {
           used_at INTEGER,
           created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )`),
+        env.DB.prepare(`CREATE TABLE IF NOT EXISTS device_pair_attempts (
+          ip_hash TEXT PRIMARY KEY,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          window_started INTEGER NOT NULL,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`),
         env.DB.prepare(`CREATE TABLE IF NOT EXISTS paired_devices (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           token_hash TEXT NOT NULL UNIQUE,
@@ -1347,8 +1353,21 @@ const rpID = new URL(expectedOrigin).hostname;
         const deviceName = String(body.device_name || "JARVIS device").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 40) || "JARVIS device";
         if (!/^\d{8}$/.test(code)) return json({error:"Enter the 8-digit pairing code."},400,request);
         if (!env.JARVIS_SESSION_SECRET) return json({error:"Pairing is not configured."},503,request);
-        const codeHash = await hashToken(code, env.JARVIS_SESSION_SECRET);
         const now = Math.floor(Date.now()/1000);
+        const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+        const ipHash = await hashToken(ip,env.JARVIS_SESSION_SECRET);
+        const attempt = await env.DB.prepare("SELECT attempts,window_started FROM device_pair_attempts WHERE ip_hash = ?").bind(ipHash).first();
+        if (attempt && Number(attempt.window_started) > now-600 && Number(attempt.attempts) >= 10) {
+          return json({error:"Too many pairing attempts. Wait 10 minutes before trying again."},429,request);
+        }
+        await env.DB.prepare(
+          `INSERT INTO device_pair_attempts (ip_hash,attempts,window_started) VALUES (?,1,?)
+           ON CONFLICT(ip_hash) DO UPDATE SET
+           attempts=CASE WHEN device_pair_attempts.window_started <= ? THEN 1 ELSE device_pair_attempts.attempts+1 END,
+           window_started=CASE WHEN device_pair_attempts.window_started <= ? THEN excluded.window_started ELSE device_pair_attempts.window_started END,
+           updated_at=CURRENT_TIMESTAMP`
+        ).bind(ipHash,now,now-600,now-600).run();
+        const codeHash = await hashToken(code, env.JARVIS_SESSION_SECRET);
         const pairing = await env.DB.prepare(
           "SELECT owner_token_hash FROM device_pairings WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?"
         ).bind(codeHash,now).first();
