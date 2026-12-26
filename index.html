@@ -1161,9 +1161,9 @@ async function executeTaskPlan() {
 async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
- if (/\\b(?:house party protocol|deploy (?:the )?agents|activate (?:the )?specialist team)\\b/i.test(message)) {
+ if (/\b(?:house party protocol|deploy (?:the )?agents|activate (?:the )?specialist team)\b/i.test(message)) {
   $("command").value = "";
-  $("housePartyGoal").value = message.replace(/\\b(?:jarvis[, ]*)?(?:run |start |activate )?(?:the )?house party protocol\\b|\\bdeploy (?:the )?agents\\b|\\bactivate (?:the )?specialist team\\b/ig,"").trim() || message;
+  $("housePartyGoal").value = message.replace(/\b(?:jarvis[, ]*)?(?:run |start |activate )?(?:the )?house party protocol\b|\bdeploy (?:the )?agents\b|\bactivate (?:the )?specialist team\b/ig,"").trim() || message;
   openAdvancedDashboard();
   runHousePartyProtocol();
   return {ok:true,kind:"house_party"};
