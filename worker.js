@@ -1107,7 +1107,7 @@ export default {
           device_name TEXT NOT NULL,
           last_seen_at INTEGER,
           created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        `),
+        )`),
         env.DB.prepare(`CREATE TABLE IF NOT EXISTS device_remote_commands (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           source_token_hash TEXT NOT NULL,
@@ -1118,7 +1118,7 @@ export default {
           expires_at INTEGER NOT NULL,
           created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
           responded_at INTEGER
-        `),
+        )`),
         env.DB.prepare(`CREATE TABLE IF NOT EXISTS sessions (
           id TEXT PRIMARY KEY,
           token_hash TEXT NOT NULL UNIQUE,
