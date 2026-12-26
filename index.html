@@ -265,7 +265,19 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
 #holoStatus{margin-top:9px;color:#75e4fa}
 @media(max-width:520px){.holo-heading{display:block}.holo-live{display:inline-block;margin-top:8px}.holo-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.holo-actions button{font-size:9px;padding:10px 3px}.holo-command-row{grid-template-columns:1fr}.holo-command-row button{width:100%}}
 
-</style>
+
+.house-party-panel{margin:16px 0;padding:16px;border:1px solid #2385a5;border-radius:15px;background:linear-gradient(130deg,#08283be8,#06121ff5);box-shadow:inset 0 0 22px #00cfff0b}
+.house-party-panel h3{margin:8px 0;font-size:17px;color:#c8f8ff}
+.house-party-panel .search-control{display:flex;gap:8px;align-items:center}
+.house-party-panel .search-control input{flex:1;min-width:0}
+.house-party-panel .search-control button{white-space:nowrap}
+.house-party-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.house-party-agent{padding:12px;border:1px solid #1d617d;border-radius:10px;background:#061827;color:#d8f7ff;min-width:0}
+.house-party-agent b{display:block;font-size:11px;letter-spacing:1px;color:#70e8ff;margin-bottom:8px}
+.house-party-agent p{font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.house-party-agent[data-status="unavailable"]{opacity:.65}
+@media(max-width:650px){.house-party-results{grid-template-columns:1fr}.house-party-panel .search-control{display:block}.house-party-panel .search-control button{width:100%}}
+\n</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 
@@ -367,6 +379,14 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
    <button onclick="showTab('media')">◎ &nbsp; AI VISION</button>
   </div>
  </div>
+ <section class="house-party-panel">
+  <div class="eyebrow">STARK INDUSTRIES • HOUSE PARTY PROTOCOL</div>
+  <h3>Deploy the JARVIS specialist team</h3>
+  <p class="small">Three independent AI specialists work in parallel: Strategy, Research and Safety. They analyze the mission; they do not silently control devices or perform external actions.</p>
+  <div class="search-control"><input id="housePartyGoal" maxlength="1000" placeholder="Describe a mission: plan my day, research a topic, organize a project..."><button class="primary" id="housePartyRun" onclick="runHousePartyProtocol()">DEPLOY AGENTS</button></div>
+  <div id="housePartyStatus" class="small" role="status">3 SPECIALISTS • STANDBY</div>
+  <div id="housePartyResults" class="house-party-results" aria-live="polite"></div>
+ </section>
  <div class="dashboard-search">
   <div><div class="eyebrow">GLOBAL SEARCH</div><b>Search the world with JARVIS</b></div>
   <div class="search-control"><input id="dashboardSearch" maxlength="300" placeholder="Try: latest AI news, nearby hospitals, weather..." aria-label="Search the web"><button class="primary" onclick="runDashboardSearch()">SEARCH ↗</button></div>
@@ -1009,6 +1029,37 @@ function handleDeviceVoiceCommand(message) {
  return true;
 }
 
+
+async function runHousePartyProtocol() {
+ const input = $("housePartyGoal");
+ const goal = input?.value.trim() || "";
+ const status = $("housePartyStatus");
+ const results = $("housePartyResults");
+ const button = $("housePartyRun");
+ if (!goal) { status.textContent = "DESCRIBE A MISSION FIRST."; input?.focus(); return; }
+ button.disabled = true;
+ status.textContent = "HOUSE PARTY PROTOCOL • 3 SPECIALISTS ANALYZING IN PARALLEL...";
+ results.replaceChildren();
+ try {
+  const data = await api("/api/agents/mission", {method:"POST",body:JSON.stringify({goal})});
+  for (const agent of (data.agents || [])) {
+   const card = document.createElement("article");
+   card.className = "house-party-agent";
+   card.dataset.status = agent.status || "unavailable";
+   const heading = document.createElement("b");
+   heading.textContent = agent.name || agent.id || "SPECIALIST";
+   const report = document.createElement("p");
+   report.textContent = agent.report || "No report available.";
+   card.append(heading,report);
+   results.appendChild(card);
+  }
+  status.textContent = "HOUSE PARTY COMPLETE • " + data.completed_agents + "/" + data.total_agents + " AGENTS RESPONDED. ANALYSIS ONLY; NO DEVICE ACTIONS EXECUTED.";
+  lastSpoken = "House Party Protocol complete. " + data.completed_agents + " of " + data.total_agents + " specialists responded.";
+  speak(lastSpoken);
+ } catch(error) {
+  status.textContent = "HOUSE PARTY FAILED • " + error.message;
+ } finally { button.disabled = false; }
+}
 
 let activeTaskPlan = null;
 let taskExecutionCancelled = false;
