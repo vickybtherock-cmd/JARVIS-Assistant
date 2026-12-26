@@ -639,9 +639,10 @@ function normalizeAgentReport(value) {
 
 async function handleAgentMission(request, env) {
   const body = await readBody(request);
-  const goal = normalizeAgentMissionGoal(body.goal);
+  const rawGoal = typeof body.goal === "string" ? body.goal : "";
+  if (rawGoal.length > 1000) return json({error:"Mission goal is too long."},413,request);
+  const goal = normalizeAgentMissionGoal(rawGoal);
   if (!goal) return json({error:"Mission goal is required."},400,request);
-  if (goal.length > 1000) return json({error:"Mission goal is too long."},413,request);
 
   const agents = [
     {id:"strategist",name:"STRATEGY AGENT",role:"Break the mission into a clear, practical approach. Identify the most important priorities and dependencies."},
