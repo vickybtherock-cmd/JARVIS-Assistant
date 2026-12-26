@@ -876,7 +876,8 @@ function applyDashboardSettings() {
  if ($("dashboardProfileStatus")) $("dashboardProfileStatus").textContent = DASHBOARD_PROFILES[profile];
  if ($("jarvisTheme")) $("jarvisTheme").value = theme;
  if ($("dashboardDensity")) $("dashboardDensity").value = density;
- for (const [id,key,fallback] of [["dashboardRate","rate","1"],["dashboardPitch","pitch","1"],["dashboardVolume","volume","1"],["speechRate","rate","1"],["speechPitch","pitch","1"],["speechVolume","volume","1"]]) {
+ if (settings.pitch === "1" || settings.pitch === 1) settings.pitch = ".75"; // migrate the old default to the new deeper voice
+ for (const [id,key,fallback] of [["dashboardRate","rate","1"],["dashboardPitch","pitch",".75"],["dashboardVolume","volume","1"],["speechRate","rate","1"],["speechPitch","pitch",".75"],["speechVolume","volume","1"]]) {
   if ($(id)) $(id).value = String(settings[key] ?? localStorage.getItem("jarvis_"+key) ?? fallback);
  }
 }
@@ -886,7 +887,7 @@ function saveDashboardSettings() {
   density: $("dashboardDensity")?.value || "comfortable",
   profile: $("dashboardProfile")?.value || document.body.dataset.dashboardProfile || "stark-core",
   rate: $("dashboardRate")?.value || $("speechRate")?.value || "1",
-  pitch: $("dashboardPitch")?.value || $("speechPitch")?.value || "1",
+  pitch: $("dashboardPitch")?.value || $("speechPitch")?.value || ".75",
   volume: $("dashboardVolume")?.value || $("speechVolume")?.value || "1"
  };
  localStorage.setItem("jarvis_dashboard_settings", JSON.stringify(settings));
