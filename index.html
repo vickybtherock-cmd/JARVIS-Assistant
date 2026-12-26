@@ -316,7 +316,7 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
   <div id="listeningState" class="voice-status">SYSTEM READY • TALK OR TYPE</div>
   <div class="meter"><span id="voiceMeter"></span></div>
   <input id="command" maxlength="4000" placeholder="Ask JARVIS anything..." autocomplete="off">
-  <div class="row jarvis-input-actions"><button class="primary" onclick="sendMessage()">SEND</button><button onclick="startListening()">🎤 SPEAK</button><button onclick="$('chatImageInput').click()">📷 PHOTO</button></div>
+  <div class="row jarvis-input-actions"><button class="primary" onclick="sendMessage()">SEND</button><button onclick="startListening()">🎤 SPEAK</button><button onclick="openChatPhoto()">📷 PHOTO</button></div>
   <input id="chatImageInput" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onchange="analyzeChatImage(this)">
   <div class="row"><button class="primary" id="handsFreeBtn" onclick="startHandsFree()">🎙️ VOICE</button><button onclick="stopVoice()">STOP</button><button onclick="openAdvancedDashboard()">MORE</button></div>
   <div class="small">Bas bolo ya type karo. JARVIS khud decide karega ki search, map, vision, planning ya specialist team kab use karni hai. Mic ko activate karne ke liye tap karo; STOP se voice band hogi.</div>
@@ -1152,6 +1152,8 @@ async function executeTaskPlan() {
   $("reply").textContent += "\n\nJARVIS finished all "+completed+" planned steps.";
  }
 }
+
+function openChatPhoto() { document.getElementById("chatImageInput")?.click(); }
 
 async function analyzeChatImage(input) {
  const file=input?.files?.[0];
