@@ -218,6 +218,27 @@ body[data-dashboard-profile="minimal-hud"] .stark-core-panel{padding:12px}
 body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108px}
 @media(max-width:600px){.stark-core-panel{grid-template-columns:1fr;text-align:center;gap:14px;padding:16px}.stark-reactor{width:112px;height:112px}.stark-reactor-core{width:40px;height:40px}.profile-control{grid-template-columns:1fr;text-align:left}.profile-control select{min-height:44px}}
 
+
+/* Advanced navigation cockpit */
+.nav-destination-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:12px 0}
+.nav-destination-row input{min-width:0;margin:0}
+.nav-destination-row button{margin:0;white-space:nowrap}
+.nav-mode-panel{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:center;padding:12px;border:1px solid #28627d;border-radius:13px;background:linear-gradient(110deg,#0c263a,#0a1929);margin-bottom:10px}
+.nav-mode-panel label{font-size:10px;letter-spacing:1.2px;color:#79dff5;font-weight:800}
+.nav-mode-panel select{margin:0;min-width:0;background:#071523;border-color:#2a6b89}
+.nav-mode-note{grid-column:1/-1;color:#93b4c8;font-size:11px}
+.nav-metrics-advanced{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nav-metrics-advanced .nav-metric{min-height:67px;background:linear-gradient(145deg,#102940,#091a2a);box-shadow:inset 0 0 16px #18b9e90a}
+.nav-metrics-advanced .nav-metric b{font-size:16px}
+.nav-map-toolbar{display:flex;align-items:center;gap:7px;margin:8px 0}
+.nav-map-toolbar button{margin:0;padding:8px 13px;min-width:42px}
+.nav-map-toolbar span{margin-left:auto;font-size:9px;letter-spacing:1px;color:#75dff4}
+.nav-next-turn{margin-top:8px;border-color:#276d8c;background:linear-gradient(110deg,#0c263b,#0b1a2b)}
+.nav-trip-detail{margin-top:9px;padding:12px;border:1px solid #29445f;border-radius:12px;background:#081727;color:#a9c4d7;font-size:12px;line-height:1.7}
+.nav-trip-detail strong{color:#eafaff}
+#jarvisLiveMap{height:66vh;min-height:440px;border:1px solid #3284a3;border-radius:17px;box-shadow:0 0 25px #12bce91a;overflow:hidden}
+@media(max-width:520px){.nav-destination-row{grid-template-columns:1fr}.nav-destination-row button{width:100%}.nav-mode-panel{grid-template-columns:1fr}.nav-metrics-advanced{grid-template-columns:repeat(2,minmax(0,1fr))}#jarvisLiveMap{height:58vh;min-height:390px}.nav-map-toolbar{flex-wrap:wrap}.nav-map-toolbar span{width:100%;margin:0}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
@@ -333,18 +354,37 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
   <div class="eyebrow">J.A.R.V.I.S. LIVE NAVIGATION</div>
   <h2>LIVE MOVING MAP</h2>
   <p class="small">GPS tracking, route guidance, auto-follow and voice turn alerts. Allow location permission and keep this page open while navigating.</p>
-  <div class="search-control">
-   <input id="navDestination" maxlength="240" placeholder="Enter destination e.g. Mysuru Palace">
-   <button class="primary" id="navStart">START ROUTE</button>
+  <div class="nav-destination-row">
+   <input id="navDestination" maxlength="240" placeholder="Destination: MG Road, Bengaluru">
+   <button class="primary" id="navStart">CALCULATE ROUTE</button>
   </div>
-  <div class="nav-metrics">
-   <div class="nav-metric"><small>ROUTE DISTANCE</small><b id="navDistance">—</b></div>
-   <div class="nav-metric"><small>ROUTE ETA</small><b id="navEta">—</b></div>
+  <div class="nav-mode-panel">
+   <label for="navVehicle">TRAVEL MODE</label>
+   <select id="navVehicle">
+    <option value="car">CAR</option>
+    <option value="motorcycle">MOTORCYCLE / BIKE</option>
+    <option value="walking">WALKING</option>
+    <option value="transit">PUBLIC TRANSPORT</option>
+   </select>
+   <div class="nav-mode-note" id="navModeNote">Car route • ETA based on road-routing estimate; traffic may change it.</div>
+  </div>
+  <div class="nav-metrics nav-metrics-advanced">
+   <div class="nav-metric"><small>DISTANCE</small><b id="navDistance">—</b></div>
+   <div class="nav-metric"><small>ARRIVAL / ETA</small><b id="navEta">—</b></div>
+   <div class="nav-metric"><small>LIVE GPS SPEED</small><b id="navSpeed">—</b></div>
+   <div class="nav-metric"><small>EST. AVG SPEED</small><b id="navAvgSpeed">—</b></div>
    <div class="nav-metric"><small>GPS ACCURACY</small><b id="navGpsAccuracy">Waiting</b></div>
+   <div class="nav-metric"><small>VEHICLE</small><b id="navVehicleMetric">CAR</b></div>
   </div>
-  <div id="navStatus" role="status">Map ready • Enter a destination and start GPS navigation.</div>
+  <div id="navStatus" role="status">Map ready • Select vehicle, enter destination and calculate route.</div>
   <div id="jarvisLiveMap" aria-label="Live navigation map"></div>
-  <div class="item"><div class="eyebrow">NEXT DIRECTION</div><div id="navNextTurn">Waiting for route...</div><div class="small" id="navHeading">HEADING —</div></div>
+  <div class="nav-map-toolbar">
+   <button id="navZoomIn" aria-label="Zoom in">＋</button><button id="navZoomOut" aria-label="Zoom out">－</button>
+   <button id="navNorth" aria-label="Reset map orientation">NORTH UP</button>
+   <span id="navMapMode">ROAD MAP • GPS STANDBY</span>
+  </div>
+  <div class="item nav-next-turn"><div class="eyebrow">NEXT DIRECTION</div><div id="navNextTurn">Waiting for route...</div><div class="small" id="navHeading">HEADING —</div></div>
+  <div class="nav-trip-detail" id="navTripDetail">Route details will appear here after calculation.</div>
   <div class="nav-controls">
    <button class="primary" id="navFollow">AUTO-FOLLOW: ON</button>
    <button id="navLocate">MY LOCATION</button>
@@ -353,7 +393,7 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
    <button id="navStop">STOP GPS</button>
   </div>
   <a id="navGoogleMaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
-  <p class="small">Map tiles and routes use OpenStreetMap and the public OSRM demo service. Public routing does not provide live traffic. For traffic-aware navigation and full turn-by-turn road guidance, open Google Maps Live Traffic. GPS works only with location permission, internet and the page active.</p>
+  <p class="small">Map and route use OpenStreetMap / OSRM public routing. Live GPS speed comes from your phone sensor while moving; average speed and ETA are estimates. Public routing does not provide live traffic. Public transport and traffic-aware guidance open Google Maps. Keep this page open and allow location permission during GPS navigation.</p>
  </div>
 </section>
 
