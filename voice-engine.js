@@ -16,11 +16,16 @@
         ? [/^en-IN$/i, /^en(?:-|$)/i, /^hi-IN$/i, /^hi(?:-|$)/i]
         : [/^en-IN$/i, /^en(?:-|$)/i];
 
+    // Prefer voices whose installed names commonly identify a lower/male-style voice.
+    // Browser voice metadata does not guarantee gender, so this is only a preference.
+    const deepVoice = /\b(male|david|daniel|mark|guy|alex|aaron|fred|tom|rishi|james|george)\b/i;
     for (const language of preferences) {
-      const match = list.find(voice => languageIs(voice, language));
-      if (match) return match;
+      const matching = list.filter(voice => languageIs(voice, language));
+      const preferred = matching.find(voice => deepVoice.test(String(voice.name || "")));
+      if (preferred) return preferred;
+      if (matching.length) return matching[0];
     }
-    return list[0] || null;
+    return list.find(voice => deepVoice.test(String(voice.name || ""))) || list[0] || null;
   }
 
   function describeVoice(voices, mode, text) {
