@@ -1405,7 +1405,7 @@ const rpID = new URL(expectedOrigin).hostname;
         const code = Array.from(random,byte=>String(byte%10)).join("");
         const codeHash = await hashToken(code,env.JARVIS_SESSION_SECRET);
         const now = Math.floor(Date.now()/1000);
-        await env.DB.prepare("DELETE FROM device_pairings WHERE expires_at <= ? OR used_at IS NOT NULL").bind(now).run();
+        await env.DB.prepare("DELETE FROM device_pairings WHERE owner_token_hash = ? OR expires_at <= ? OR used_at IS NOT NULL").bind(tokenHash,now).run();
         await env.DB.prepare("INSERT INTO device_pairings (code_hash,owner_token_hash,expires_at) VALUES (?,?,?)")
           .bind(codeHash,tokenHash,now+600).run();
         return json({success:true,code,expires_in_seconds:600},200,request);
