@@ -713,6 +713,7 @@ async function openApp() {
   $("app").classList.remove("hidden");
   $("status").textContent = "SECURE SESSION • ONLINE";
   await initializeChat();
+  openAdvancedDashboard();
   await loadMemories();
   loadVoices();
   checkSystem();
@@ -801,6 +802,7 @@ function saveDashboardSettings() {
  const settings = {
   theme: $("jarvisTheme")?.value || "cyan",
   density: $("dashboardDensity")?.value || "comfortable",
+  profile: $("dashboardProfile")?.value || document.body.dataset.dashboardProfile || "stark-core",
   rate: $("dashboardRate")?.value || $("speechRate")?.value || "1",
   pitch: $("dashboardPitch")?.value || $("speechPitch")?.value || "1",
   volume: $("dashboardVolume")?.value || $("speechVolume")?.value || "1"
