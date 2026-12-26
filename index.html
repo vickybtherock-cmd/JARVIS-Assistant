@@ -708,7 +708,7 @@ async function pollRemoteCommands() {
    await api("/api/device-control/commands/"+command.id+"/respond",{method:"POST",body:JSON.stringify({decision:approved?"approved":"rejected"})});
    if(approved && command.command_type==="open_url"){
     const safe=new URL(payload.url);
-    if(["https:","http:"].includes(safe.protocol)) window.open(safe.href,"_blank","noopener");
+    if(["https:","http:"].includes(safe.protocol)) window.location.assign(safe.href);
    } else if(approved && command.command_type==="notify") alert(String(payload.message||"").slice(0,240));
   }
  } catch(error) { if(!String(error.message||"").includes("Unauthorized")) console.warn("Device control:",error.message); }
