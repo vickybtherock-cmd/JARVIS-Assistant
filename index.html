@@ -304,8 +304,8 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
   <div class="meter"><span id="voiceMeter"></span></div>
   <input id="command" maxlength="4000" placeholder="Ask JARVIS anything..." autocomplete="off">
   <div class="row"><button class="primary" onclick="sendMessage()">SEND</button><button onclick="requestTaskPlan()">PLAN TASK</button><button onclick="startListening()">🎤 SPEAK</button></div>
-  <div class="row"><button class="primary" id="handsFreeBtn" onclick="startHandsFree()">🎙️ START HANDS-FREE</button><button onclick="stopVoice()">STOP VOICE</button></div>
-  <div class="small">Hands-free wake word works only while this page stays open and the browser allows microphone access. Screen-off/background listening is not guaranteed.</div>
+  <div class="row"><button class="primary" id="handsFreeBtn" onclick="startHandsFree()">🎙️ SAY “JARVIS” TO ACTIVATE</button><button onclick="stopVoice()">STOP VOICE</button></div>
+  <div class="small">Tap once to arm the microphone. Say “Jarvis” to activate a conversation session; it stays active until STOP. The browser may process microphone audio for speech recognition. Screen-off/background listening is not guaranteed.</div>
   <div id="reply">Hello! I am JARVIS. How may I help you?</div>
   <div class="row" style="margin-top:12px"><button class="primary" onclick="showTab('navigation')">⌖ OPEN LIVE MAP</button><button onclick="getDashboardLocation()">USE MY LOCATION</button><button onclick="openAdvancedDashboard()">ADVANCED TOOLS</button></div>
   <div id="locationStatus" class="small">Location is used only when you ask for nearby places.</div>
@@ -453,7 +453,7 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
    <option value="compact">COMPACT</option>
   </select>
   <div class="setting"><label for="speechRate">VOICE SPEED</label><input id="dashboardRate" type="range" min=".7" max="1.4" step=".1" value="1" oninput="saveDashboardSettings()"></div>
-  <div class="setting"><label for="speechPitch">VOICE PITCH</label><input id="dashboardPitch" type="range" min=".7" max="1.4" step=".1" value="1" oninput="saveDashboardSettings()"></div>
+  <div class="setting"><label for="speechPitch">VOICE DEPTH</label><input id="dashboardPitch" type="range" min=".5" max="1.3" step=".05" value=".75" oninput="saveDashboardSettings()"></div>
   <div class="setting"><label for="speechVolume">VOICE VOLUME</label><input id="dashboardVolume" type="range" min="0" max="1" step=".1" value="1" oninput="saveDashboardSettings()"></div>
   <button class="primary" style="width:100%" onclick="resetDashboardSettings()">RESET DASHBOARD SETTINGS</button>
   <div id="dashboardSettingsStatus" class="small" aria-live="polite">Settings save automatically on this device.</div>
@@ -494,7 +494,7 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
    <button onclick="previewVoice('Namaste! Main JARVIS hoon.')">HINDI TEST</button>
   </div>
   <div class="setting"><label>Speed</label><input id="speechRate" type="range" min=".7" max="1.4" step=".1" value="1"></div>
-  <div class="setting"><label>Pitch</label><input id="speechPitch" type="range" min=".7" max="1.4" step=".1" value="1"></div>
+  <div class="setting"><label>Voice depth</label><input id="speechPitch" type="range" min=".5" max="1.3" step=".05" value=".75"></div>
   <div class="setting"><label>Volume</label><input id="speechVolume" type="range" min="0" max="1" step=".1" value="1"></div>
   <button onclick="loadVoices()">REFRESH VOICES</button>
   <p class="small">Background wake-word listening is not guaranteed by mobile browsers.</p>
@@ -599,6 +599,7 @@ let voiceState = "idle";
 let voiceRecognitionBusy = false;
 let voiceMode = "off"; // off, once, wake
 let wakeWordArmed = false;
+let wakeSessionActive = false;
 let voiceRestartTimer = null;
 let visionStream = null;
 
@@ -1109,6 +1110,7 @@ async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
  if (handleDeviceVoiceCommand(message)) { $("command").value = ""; return {ok:true,kind:"device_action"}; }
+ if (window.JarvisHoloLab?.command(message)) { $("command").value = ""; showTab("holographicLab"); $("reply").textContent = "Holographic Lab command executed: " + message; lastSpoken = cleanSpeech("Holographic Lab command executed."); speak(lastSpoken); return {ok:true,kind:"hologram"}; }
  if (!message) return {ok:false,error:"No command was provided."};
  $("command").value = "";
  busy = true;
@@ -1510,7 +1512,7 @@ if ("speechSynthesis" in window) {
 
 const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 function clearVoiceRestartTimer(){if(voiceRestartTimer){clearTimeout(voiceRestartTimer);voiceRestartTimer=null;}}
-function setVoiceMode(mode){voiceMode=mode;if(mode!=="wake")wakeWordArmed=false;clearVoiceRestartTimer();}
+function setVoiceMode(mode){voiceMode=mode;if(mode!=="wake"){wakeWordArmed=false;wakeSessionActive=false;}clearVoiceRestartTimer();}
 function scheduleWakeRestart(delay=900){
  if(voiceMode!=="wake")return;
  clearVoiceRestartTimer();
@@ -1527,7 +1529,7 @@ function createRecognition(){
  let commandSubmitted=false;
  instance.onstart=()=>{
   voiceRecognitionBusy=true;
-  setVoiceState("listening",voiceMode==="wake"?(wakeWordArmed?"JARVIS ACTIVATED • SAY YOUR COMMAND":'WAITING FOR “JARVIS”'):"ONE COMMAND • LISTENING");
+  setVoiceState("listening",voiceMode==="wake"?(wakeSessionActive?"JARVIS ACTIVE • CONTINUE SPEAKING":'WAITING FOR “JARVIS”'):"ONE COMMAND • LISTENING");
   $("status").textContent=voiceMode==="wake"?"WAKE WORD STANDBY":"VOICE LISTENING";
  };
  instance.onresult=event=>{
@@ -1542,11 +1544,10 @@ function createRecognition(){
   }
   if(voiceMode!=="wake"||!finalValue||commandSubmitted)return;
   const match=finalValue.match(/\b(?:hey\s+)?jarvis\b|जार्विस/i);
-  if(!wakeWordArmed&&!match){$("command").value="";return;}
-  let command="";
-  if(wakeWordArmed)command=finalValue;
-  else if(match)command=finalValue.slice(match.index+match[0].length).replace(/^[\s,.:;!?-]+/,"").trim();
-  if(!command){wakeWordArmed=true;setVoiceState("listening","JARVIS ACTIVATED • NOW SAY YOUR COMMAND");$("command").value="";return;}
+  if(!wakeSessionActive&&!match){$("command").value="";return;}
+  let command=finalValue;
+  if(!wakeSessionActive&&match){wakeSessionActive=true;command=finalValue.slice(match.index+match[0].length).replace(/^[\s,.:;!?-]+/,"").trim();}
+  if(!command){wakeWordArmed=true;setVoiceState("listening","JARVIS ACTIVATED • CONVERSATION MODE ON");$("command").value="";return;}
   commandSubmitted=true;wakeWordArmed=false;$("command").value=command;
   try{instance.stop();}catch(e){}sendMessage();
  };
@@ -1580,12 +1581,12 @@ function startListening(){
 function startHandsFree(){
  if(!SpeechAPI){setVoiceState("idle","USE GOOGLE CHROME FOR VOICE INPUT");return;}
  if(voiceMode==="wake")return;
- setVoiceMode("wake");wakeWordArmed=false;setVoiceState("listening",'WAKE WORD ENABLED • SAY “JARVIS”');
+ setVoiceMode("wake");wakeWordArmed=false;wakeSessionActive=false;setVoiceState("listening",'WAKE WORD STANDBY • SAY “JARVIS”');
  if(voiceRecognitionBusy){try{recognition.stop();}catch(e){voiceRecognitionBusy=false;scheduleWakeRestart(300);}return;}
  startRecognition();
 }
 function stopListening(){
- setVoiceMode("off");
+ setVoiceMode("off");wakeSessionActive=false;
  if(recognition&&voiceRecognitionBusy){try{recognition.stop();}catch(e){voiceRecognitionBusy=false;}}else voiceRecognitionBusy=false;
  if($("voiceMeter"))$("voiceMeter").style.width="0%";$("command").value="";setVoiceState("idle","MICROPHONE OFF");
 }
