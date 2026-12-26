@@ -22,12 +22,12 @@
     if(!results.length) throw new Error("Destination not found. Try a more complete place name.");
     return {latitude:Number(results[0].lat),longitude:Number(results[0].lon),label:results[0].display_name};
   }
-  async function routeTo(destination) {
+  async function routeTo(destination, explicitStart=null) {
     if(!state.lastFix) throw new Error("Waiting for your GPS location. Allow location permission first.");
     if(state.routePending) return;
     state.routePending=true;
     try {
-    const start=state.lastFix, end=destination;
+    const start=explicitStart || state.lastFix, end=destination;
     const url="https://router.project-osrm.org/route/v1/driving/"+start.longitude+","+start.latitude+";"+end.longitude+","+end.latitude+"?overview=full&geometries=geojson&steps=true";
     const response=await fetch(url);
     if(!response.ok) throw new Error("Route service is unavailable. Try again in a moment.");
@@ -113,7 +113,7 @@
     state.watchId=navigator.geolocation.watchPosition(onPosition,onPositionError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
     state.active=true;
   }
-  async function startDestination(query) {
+  async function startDestination(query, originQuery=null) {
     ensureMap();
     showNavigation();
     const input=$("navDestination");
@@ -125,11 +125,15 @@
     status("Finding destination: "+value+" ...");
     try {
       const destination=await geocode(value);
+      const explicitOrigin=originQuery ? await geocode(originQuery) : null;
       state.destinationName=value;
       const marker=L.marker(coords(destination)).addTo(state.map).bindPopup(destination.label);
       if(state.destinationMarker) state.map.removeLayer(state.destinationMarker);
       state.destinationMarker=marker;
-      if(state.lastFix) await routeTo(destination);
+      if(explicitOrigin) {
+        await routeTo(destination,explicitOrigin);
+        state.map.fitBounds(L.latLngBounds([coords(explicitOrigin),coords(destination)]),{padding:[35,35]});
+      } else if(state.lastFix) await routeTo(destination);
       else { state.destination=destination; state.map.setView(coords(destination),14); status("Destination found. Waiting for GPS to calculate route."); }
     } catch(error) { status(error.message); }
   }
