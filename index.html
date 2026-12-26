@@ -277,7 +277,8 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
 .house-party-agent p{font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .house-party-agent[data-status="unavailable"]{opacity:.65}
 @media(max-width:650px){.house-party-results{grid-template-columns:1fr}.house-party-panel .search-control{display:block}.house-party-panel .search-control button{width:100%}}
-\n</style>
+\n.jarvis-input-actions{display:flex;gap:8px}.jarvis-input-actions button{flex:1}.simple-command #command{width:100%;font-size:16px;padding:15px}
+</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 
@@ -315,12 +316,12 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
   <div id="listeningState" class="voice-status">SYSTEM READY • TALK OR TYPE</div>
   <div class="meter"><span id="voiceMeter"></span></div>
   <input id="command" maxlength="4000" placeholder="Ask JARVIS anything..." autocomplete="off">
-  <div class="row"><button class="primary" onclick="sendMessage()">SEND</button><button onclick="requestTaskPlan()">PLAN TASK</button><button onclick="startListening()">🎤 SPEAK</button></div>
-  <div class="row"><button class="primary" id="handsFreeBtn" onclick="startHandsFree()">🎙️ SAY “JARVIS” TO ACTIVATE</button><button onclick="stopVoice()">STOP VOICE</button></div>
-  <div class="small">Tap once to arm the microphone. Say “Jarvis” to activate a conversation session; it stays active until STOP. The browser may process microphone audio for speech recognition. Screen-off/background listening is not guaranteed.</div>
-  <div id="reply">Hello! I am JARVIS. How may I help you?</div>
-  <div class="row" style="margin-top:12px"><button class="primary" onclick="showTab('navigation')">⌖ OPEN LIVE MAP</button><button onclick="getDashboardLocation()">USE MY LOCATION</button><button onclick="openAdvancedDashboard()">ADVANCED TOOLS</button></div>
-  <div id="locationStatus" class="small">Location is used only when you ask for nearby places.</div>
+  <div class="row jarvis-input-actions"><button class="primary" onclick="sendMessage()">SEND</button><button onclick="startListening()">🎤 SPEAK</button><button onclick="$('chatImageInput').click()">📷 PHOTO</button></div>
+  <input id="chatImageInput" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onchange="analyzeChatImage(this)">
+  <div class="row"><button class="primary" id="handsFreeBtn" onclick="startHandsFree()">🎙️ VOICE</button><button onclick="stopVoice()">STOP</button><button onclick="openAdvancedDashboard()">MORE</button></div>
+  <div class="small">Bas bolo ya type karo. JARVIS khud decide karega ki search, map, vision, planning ya specialist team kab use karni hai. Mic ko activate karne ke liye tap karo; STOP se voice band hogi.</div>
+  <div id="reply">Hello! I am JARVIS. Bolo, kya karna hai?</div>
+  <div class="small" id="locationStatus">Location sirf nearby ya navigation request par maangi jayegi.</div>
  </div>
 </section>
 <div id="advancedDashboard" class="hidden">
@@ -379,14 +380,7 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
    <button onclick="showTab('media')">◎ &nbsp; AI VISION</button>
   </div>
  </div>
- <section class="house-party-panel">
-  <div class="eyebrow">STARK INDUSTRIES • HOUSE PARTY PROTOCOL</div>
-  <h3>Deploy the JARVIS specialist team</h3>
-  <p class="small">Three independent AI specialists work in parallel: Strategy, Research and Safety. They analyze the mission; they do not silently control devices or perform external actions.</p>
-  <div class="search-control"><input id="housePartyGoal" maxlength="1000" placeholder="Describe a mission: plan my day, research a topic, organize a project..."><button class="primary" id="housePartyRun" onclick="runHousePartyProtocol()">DEPLOY AGENTS</button></div>
-  <div id="housePartyStatus" class="small" role="status">3 SPECIALISTS • STANDBY</div>
-  <div id="housePartyResults" class="house-party-results" aria-live="polite"></div>
- </section>
+
  <div class="dashboard-search">
   <div><div class="eyebrow">GLOBAL SEARCH</div><b>Search the world with JARVIS</b></div>
   <div class="search-control"><input id="dashboardSearch" maxlength="300" placeholder="Try: latest AI news, nearby hospitals, weather..." aria-label="Search the web"><button class="primary" onclick="runDashboardSearch()">SEARCH ↗</button></div>
@@ -1158,16 +1152,28 @@ async function executeTaskPlan() {
  }
 }
 
+async function analyzeChatImage(input) {
+ const file=input?.files?.[0];
+ if(!file) return;
+ try {
+  $("reply").textContent="JARVIS is checking your photo...";
+  $("status").textContent="ANALYZING PHOTO...";
+  const image=await prepareVisionImage(file);
+  const data=await api("/api/vision",{method:"POST",body:JSON.stringify({image,question:"Answer the user's likely question about this image. Identify the main subject. Read labels only if a real product label is visible. Keep the answer concise."})});
+  const answer=formatVisionAnswer(data.approximation||data.answer||"I could not identify the image clearly.");
+  $("reply").textContent=answer;
+  lastSpoken=cleanSpeech(answer);
+  if(lastSpoken) speak(lastSpoken);
+  $("status").textContent="SYSTEM ONLINE";
+ } catch(error) {
+  $("reply").textContent="Photo analysis failed: "+error.message;
+  $("status").textContent="SYSTEM ONLINE";
+ } finally { input.value=""; }
+}
+
 async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
- if (/\b(?:house party protocol|deploy (?:the )?agents|activate (?:the )?specialist team)\b/i.test(message)) {
-  $("command").value = "";
-  $("housePartyGoal").value = message.replace(/\b(?:jarvis[, ]*)?(?:run |start |activate )?(?:the )?house party protocol\b|\bdeploy (?:the )?agents\b|\bactivate (?:the )?specialist team\b/ig,"").trim() || message;
-  openAdvancedDashboard();
-  runHousePartyProtocol();
-  return {ok:true,kind:"house_party"};
- }
  if (handleDeviceVoiceCommand(message)) { $("command").value = ""; return {ok:true,kind:"device_action"}; }
  if (window.JarvisHoloLab?.command(message)) { $("command").value = ""; showTab("holographicLab"); $("reply").textContent = "Holographic Lab command executed: " + message; lastSpoken = cleanSpeech("Holographic Lab command executed."); speak(lastSpoken); return {ok:true,kind:"hologram"}; }
  if (!message) return {ok:false,error:"No command was provided."};
@@ -1275,11 +1281,24 @@ async function sendMessage() {
 
    chatRequestId = threadLoadRequestId;
    const chatThreadId = currentThreadId;
+   let agentContext = "";
+   if (window.JarvisAgentRouter?.shouldUseAgentTeam(message)) {
+    $("status").textContent = "JARVIS TEAM • ANALYZING...";
+    try {
+     const team = await api("/api/agents/mission",{method:"POST",body:JSON.stringify({goal:message})});
+     agentContext = (team.agents || []).filter(agent=>agent.status==="complete")
+      .map(agent=>agent.name+": "+agent.report).join("\n").slice(0,3000);
+     $("status").textContent = "JARVIS TEAM READY • PREPARING ANSWER...";
+    } catch(teamError) {
+     $("status").textContent = "JARVIS ONLINE • CONTINUING WITHOUT TEAM";
+    }
+   }
    const data = await api("/api/chat", {
     method:"POST",
     body:JSON.stringify({
      message,
-     thread_id:chatThreadId
+     thread_id:chatThreadId,
+     agent_context:agentContext
     })
    });
    if (chatRequestId !== threadLoadRequestId) return {ok:true,stale:true};
