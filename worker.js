@@ -1343,9 +1343,9 @@ const rpID = new URL(expectedOrigin).hostname;
       // One-time device pairing exchange. Codes are short-lived, single-use and never stored in plain text.
       if (path === "/api/devices/pair" && method === "POST") {
         const body = await readBody(request);
-        const code = String(body.code || "").replace(/\\s/g, "");
-        const deviceName = String(body.device_name || "JARVIS device").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 40) || "JARVIS device";
-        if (!/^\\d{8}$/.test(code)) return json({error:"Enter the 8-digit pairing code."},400,request);
+        const code = String(body.code || "").replace(/\s/g, "");
+        const deviceName = String(body.device_name || "JARVIS device").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 40) || "JARVIS device";
+        if (!/^\d{8}$/.test(code)) return json({error:"Enter the 8-digit pairing code."},400,request);
         if (!env.JARVIS_SESSION_SECRET) return json({error:"Pairing is not configured."},503,request);
         const codeHash = await hashToken(code, env.JARVIS_SESSION_SECRET);
         const now = Math.floor(Date.now()/1000);
