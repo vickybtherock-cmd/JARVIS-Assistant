@@ -1161,6 +1161,13 @@ async function executeTaskPlan() {
 async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
+ if (/\\b(?:house party protocol|deploy (?:the )?agents|activate (?:the )?specialist team)\\b/i.test(message)) {
+  $("command").value = "";
+  $("housePartyGoal").value = message.replace(/\\b(?:jarvis[, ]*)?(?:run |start |activate )?(?:the )?house party protocol\\b|\\bdeploy (?:the )?agents\\b|\\bactivate (?:the )?specialist team\\b/ig,"").trim() || message;
+  openAdvancedDashboard();
+  runHousePartyProtocol();
+  return {ok:true,kind:"house_party"};
+ }
  if (handleDeviceVoiceCommand(message)) { $("command").value = ""; return {ok:true,kind:"device_action"}; }
  if (window.JarvisHoloLab?.command(message)) { $("command").value = ""; showTab("holographicLab"); $("reply").textContent = "Holographic Lab command executed: " + message; lastSpoken = cleanSpeech("Holographic Lab command executed."); speak(lastSpoken); return {ok:true,kind:"hologram"}; }
  if (!message) return {ok:false,error:"No command was provided."};
