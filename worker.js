@@ -1085,6 +1085,7 @@ export default {
 
     try {
       // Ensure the required tables exist.
+      try { await env.DB.prepare("ALTER TABLE paired_devices ADD COLUMN last_seen_at INTEGER").run(); } catch {}
       await env.DB.batch([
         env.DB.prepare(`CREATE TABLE IF NOT EXISTS device_pairings (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1104,8 +1105,20 @@ export default {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           token_hash TEXT NOT NULL UNIQUE,
           device_name TEXT NOT NULL,
+          last_seen_at INTEGER,
           created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        )`),
+        `),
+        env.DB.prepare(`CREATE TABLE IF NOT EXISTS device_remote_commands (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          source_token_hash TEXT NOT NULL,
+          target_token_hash TEXT NOT NULL,
+          command_type TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          expires_at INTEGER NOT NULL,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          responded_at INTEGER
+        `),
         env.DB.prepare(`CREATE TABLE IF NOT EXISTS sessions (
           id TEXT PRIMARY KEY,
           token_hash TEXT NOT NULL UNIQUE,
@@ -1396,6 +1409,57 @@ const rpID = new URL(expectedOrigin).hostname;
         return json({ error: "Unauthorized", authenticated: false }, 401, request);
       }
 
+      const currentToken = getCookie(request,"jarvis_session");
+      const currentTokenHash = await hashToken(currentToken,env.JARVIS_SESSION_SECRET);
+
+      if (path === "/api/devices/heartbeat" && method === "POST") {
+        const now = Math.floor(Date.now()/1000);
+        await env.DB.prepare("UPDATE paired_devices SET last_seen_at = ? WHERE token_hash = ?").bind(now,currentTokenHash).run();
+        return json({success:true,online:true,server_time:now},200,request);
+      }
+
+      if (path === "/api/device-control/inbox" && method === "GET") {
+        const now = Math.floor(Date.now()/1000);
+        const target = await env.DB.prepare("SELECT id FROM paired_devices WHERE token_hash = ?").bind(currentTokenHash).first();
+        if (!target) return json({commands:[]},200,request);
+        const rows = await env.DB.prepare("SELECT id,command_type,payload,expires_at,created_at FROM device_remote_commands WHERE target_token_hash = ? AND status = 'pending' AND expires_at > ? ORDER BY id ASC LIMIT 10").bind(currentTokenHash,now).all();
+        return json({commands:(rows.results||[]).map(row=>({...row,payload:JSON.parse(row.payload)}))},200,request);
+      }
+
+      if (path.startsWith("/api/device-control/commands/") && path.endsWith("/respond") && method === "POST") {
+        const id = Number(path.split("/")[4]);
+        const body = await readBody(request);
+        const decision = String(body.decision||"").toLowerCase();
+        if (!Number.isSafeInteger(id)||id<=0||!["approved","rejected"].includes(decision)) return json({error:"Invalid command response."},400,request);
+        const now = Math.floor(Date.now()/1000);
+        const result = await env.DB.prepare("UPDATE device_remote_commands SET status = ?, responded_at = ? WHERE id = ? AND target_token_hash = ? AND status = 'pending' AND expires_at > ?").bind(decision,now,id,currentTokenHash,now).run();
+        if (!result.meta?.changes) return json({error:"Command is expired, already answered, or belongs to another device."},409,request);
+        return json({success:true,status:decision},200,request);
+      }
+
+      if (path.startsWith("/api/devices/") && path.endsWith("/command") && method === "POST") {
+        const id = Number(path.split("/")[3]);
+        const body = await readBody(request);
+        const type = String(body.command_type||"");
+        const payload = body.payload && typeof body.payload === "object" ? body.payload : {};
+        if (!Number.isSafeInteger(id)||id<=0||!["open_url","notify"].includes(type)) return json({error:"Only open-link and message commands are supported."},400,request);
+        if (type === "open_url") {
+          let parsed;
+          try { parsed = new URL(String(payload.url||"")); } catch {}
+          if (!parsed || !["https:","http:"].includes(parsed.protocol) || parsed.username || parsed.password) return json({error:"A valid HTTP or HTTPS URL is required."},400,request);
+          payload.url = parsed.href;
+        } else {
+          payload.message = String(payload.message||"").trim().slice(0,240);
+          if (!payload.message) return json({error:"Message is required."},400,request);
+        }
+        const target = await env.DB.prepare("SELECT d.token_hash FROM paired_devices d INNER JOIN sessions s ON s.token_hash=d.token_hash WHERE d.id = ? AND s.expires_at > ?").bind(id,Math.floor(Date.now()/1000)).first();
+        if (!target) return json({error:"Target device is not paired or its session expired."},404,request);
+        if (target.token_hash === currentTokenHash) return json({error:"Choose another device, not this device."},400,request);
+        const now = Math.floor(Date.now()/1000);
+        const inserted = await env.DB.prepare("INSERT INTO device_remote_commands (source_token_hash,target_token_hash,command_type,payload,status,expires_at) VALUES (?,?,?,?,'pending',?)").bind(currentTokenHash,target.token_hash,type,JSON.stringify(payload),now+90).run();
+        return json({success:true,command_id:inserted.meta?.last_row_id||null,status:"pending_approval",expires_in_seconds:90},202,request);
+      }
+
       // Create a one-time code on an already authenticated device.
       if (path === "/api/devices/pair-code" && method === "POST") {
         const token = getCookie(request,"jarvis_session");
@@ -1414,8 +1478,8 @@ const rpID = new URL(expectedOrigin).hostname;
       if (path === "/api/devices" && method === "GET") {
         const now = Math.floor(Date.now()/1000);
         const devices = await env.DB.prepare(
-          "SELECT d.id,d.device_name,d.created_at FROM paired_devices d INNER JOIN sessions s ON s.token_hash=d.token_hash WHERE s.expires_at > ? ORDER BY d.id DESC"
-        ).bind(now).all();
+          "SELECT d.id,d.device_name,d.created_at,d.last_seen_at,CASE WHEN d.last_seen_at >= ? THEN 1 ELSE 0 END AS online FROM paired_devices d INNER JOIN sessions s ON s.token_hash=d.token_hash WHERE s.expires_at > ? ORDER BY d.id DESC"
+        ).bind(now-45,now).all();
         return json({devices:devices.results||[]},200,request);
       }
 
