@@ -239,6 +239,32 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
 #jarvisLiveMap{height:66vh;min-height:440px;border:1px solid #3284a3;border-radius:17px;box-shadow:0 0 25px #12bce91a;overflow:hidden}
 @media(max-width:520px){.nav-destination-row{grid-template-columns:1fr}.nav-destination-row button{width:100%}.nav-mode-panel{grid-template-columns:1fr}.nav-metrics-advanced{grid-template-columns:repeat(2,minmax(0,1fr))}#jarvisLiveMap{height:58vh;min-height:390px}.nav-map-toolbar{flex-wrap:wrap}.nav-map-toolbar span{width:100%;margin:0}}
 
+
+/* Stark-inspired holographic lab */
+.holo-panel{overflow:hidden;background:radial-gradient(ellipse at 50% 28%,#10344c 0%,#081a2a 48%,#06111f 100%);border:1px solid #1b607d;box-shadow:0 0 28px #00cfff16,inset 0 0 35px #0c8db014}
+.holo-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.holo-heading h2{font-size:24px;letter-spacing:2px;margin:5px 0;color:#e6fbff;text-shadow:0 0 16px #27cfff66}
+.holo-live{white-space:nowrap;font-size:9px;letter-spacing:1px;color:#73e9ff;border:1px solid #286d89;border-radius:30px;padding:8px 10px}
+.holo-live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#42f6d0;box-shadow:0 0 10px #42f6d0;margin-right:6px}
+.holo-stage-wrap{position:relative;margin:14px 0 12px;border:1px solid #1c7896;border-radius:15px;overflow:hidden;background:#061522;box-shadow:inset 0 0 40px #00bfff18,0 0 22px #00cfff18}
+#holoCanvas{display:block;width:100%;height:clamp(290px,54vh,540px);touch-action:none;cursor:grab}
+#holoCanvas:active{cursor:grabbing}
+.holo-corner{position:absolute;font:9px monospace;letter-spacing:1px;color:#70dff5;opacity:.8;pointer-events:none}
+.holo-corner-tl{top:12px;left:13px}.holo-corner-br{right:13px;bottom:10px}
+.holo-model-picker{display:grid;grid-template-columns:1fr;gap:7px;margin-top:12px}
+.holo-model-picker label{font-size:10px;letter-spacing:1.3px;color:#75dff5;font-weight:800}
+.holo-model-picker select{margin:0;background:#071727;border-color:#286b88}
+.holo-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
+.holo-actions button,.holo-command-row button,.holo-voice-button{margin:0;min-width:0;padding:11px 7px;font-size:10px}
+.holo-analysis,.holo-command-panel{margin-top:12px;padding:14px;border:1px solid #214d68;border-radius:13px;background:linear-gradient(120deg,#0b2438,#091827)}
+.holo-analysis h3{font-size:14px;color:#c9f7ff;margin:6px 0}
+.holo-analysis p,.holo-command-panel p{font-size:12px;line-height:1.6;color:#9dbbce;margin:5px 0}
+.holo-command-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:9px 0}
+.holo-command-row input{min-width:0;margin:0}
+.holo-voice-button{width:100%;border-color:#257b99;color:#9beeff}
+#holoStatus{margin-top:9px;color:#75e4fa}
+@media(max-width:520px){.holo-heading{display:block}.holo-live{display:inline-block;margin-top:8px}.holo-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.holo-actions button{font-size:9px;padding:10px 3px}.holo-command-row{grid-template-columns:1fr}.holo-command-row button{width:100%}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
@@ -295,7 +321,8 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
   <button onclick="showTab('voice')">VOICE</button>
   <button onclick="showTab('device')">DEVICE</button>
   <button onclick="showTab('media')">VISION</button>
-  <button class="primary" onclick="showTab('navigation')">⌖ MAP / NAVIGATION</button>
+  <button class="primary" onclick="showTab('holographicLab')">✧ HOLOGRAPHIC LAB</button>
+  <button onclick="showTab('navigation')">⌖ MAP / NAVIGATION</button>
   <button onclick="showTab('settings')">SETTINGS</button>
  </div>
 </div>
@@ -348,6 +375,17 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
 </section>
 
 
+
+<section id="holographicLab" class="section holo-section">
+ <div class="panel holo-panel">
+  <div class="holo-heading"><div><div class="eyebrow">STARK-INSPIRED • SPATIAL COMPUTING</div><h2>HOLOGRAPHIC LAB</h2><p class="small">Interactive 3D models • drag to rotate • pinch / scroll to zoom • voice commands</p></div><div class="holo-live"><i></i> SIMULATION ONLINE</div></div>
+  <div class="holo-stage-wrap"><canvas id="holoCanvas" aria-label="Interactive 3D holographic model. Drag to rotate and use zoom controls."></canvas><div class="holo-corner holo-corner-tl">J.A.R.V.I.S. / LAB 01</div><div class="holo-corner holo-corner-br">3D SPATIAL VIEW</div></div>
+  <div class="holo-model-picker"><label for="holoModel">SELECT HOLOGRAM MODEL</label><select id="holoModel"><option value="reactor">ARC REACTOR • ENERGY CORE</option><option value="atom">ATOMIC ORBITAL • ATOM</option><option value="molecule">MOLECULAR STRUCTURE • H₂O</option><option value="cube">3D WIREFRAME • GEOMETRY</option></select></div>
+  <div class="holo-actions"><button id="holoZoomIn">＋ ZOOM IN</button><button id="holoZoomOut">－ ZOOM OUT</button><button id="holoReset">RESET VIEW</button></div>
+  <div class="holo-analysis"><div class="eyebrow">MODEL ANALYSIS</div><h3 id="holoModelName">ARC REACTOR • HOLOGRAPHIC SCAN</h3><p id="holoAnalysis">Loading simulation...</p></div>
+  <div class="holo-command-panel"><div class="eyebrow">JARVIS VOICE / COMMAND INPUT</div><div class="holo-command-row"><input id="holoCommand" maxlength="180" placeholder="Try: show atom, load molecule, rotate, zoom in..."><button class="primary" id="holoRun">EXECUTE</button></div><button id="holoVoice" class="holo-voice-button">🎙 ACTIVATE VOICE COMMAND</button><div id="holoStatus" role="status" class="small">READY • Select a model or issue a command.</div><p class="small">Voice recognition starts only when you press the microphone button. Browser speech recognition availability may vary.</p></div>
+ </div>
+</section>
 
 <section id="navigation" class="section">
  <div class="panel">
@@ -536,6 +574,7 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
 <script src="./navigation.js"></script>
+<script src="./holographic-lab.js"></script>
 <script>
 "use strict";
 
@@ -787,6 +826,7 @@ function closeAdvancedDashboard() {
 }
 function showTab(id) {
  if (id !== "navigation") window.JarvisNavigation?.stop();
+ if (id !== "holographicLab") window.JarvisHoloLab?.deactivate();
  if (id === "chat") { closeAdvancedDashboard(); return; }
  openAdvancedDashboard();
  if (id !== "media") stopVisionCamera();
@@ -795,6 +835,7 @@ function showTab(id) {
  if (!target) return;
  target.classList.add("active");
  if (id === "navigation") window.JarvisNavigation?.refreshMap();
+ if (id === "holographicLab") window.JarvisHoloLab?.activate();
  if (id === "memory") loadMemories();
  if (id === "archive") loadArchive();
  if (id === "voice") loadVoices();
