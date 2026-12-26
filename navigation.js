@@ -23,7 +23,7 @@
     return {latitude:Number(results[0].lat),longitude:Number(results[0].lon),label:results[0].display_name};
   }
   async function routeTo(destination, explicitStart=null) {
-    if(!state.lastFix) throw new Error("Waiting for your GPS location. Allow location permission first.");
+    if(!state.lastFix && !explicitStart) throw new Error("Waiting for your GPS location. Allow location permission first.");
     if(state.routePending) return;
     state.routePending=true;
     try {
