@@ -192,6 +192,32 @@ body.jarvis-compact #advancedDashboard>.mission-control,body.jarvis-compact #adv
 #navStatus{padding:10px;border:1px solid #29445f;border-radius:10px;background:#081525;color:#9deaff;min-height:40px}
 .leaflet-container{font:12px Arial,sans-serif}
 @media(max-width:520px){#jarvisLiveMap{height:58vh;min-height:350px}.nav-metrics{gap:5px}.nav-metric{padding:8px}.nav-metric b{font-size:14px}.nav-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* STARK-inspired command bridge and switchable dashboard profiles */
+.stark-core-panel{display:grid;grid-template-columns:170px minmax(0,1fr);gap:22px;align-items:center;margin:4px 0 20px;padding:18px;border:1px solid #2c7895;border-radius:18px;background:radial-gradient(circle at 15% 50%,#0c5268 0,transparent 42%),linear-gradient(115deg,#0a263b,#071322 72%);box-shadow:inset 0 0 32px #13cfff12,0 12px 34px #0005}
+.stark-reactor{width:142px;height:142px;margin:auto;position:relative;display:grid;place-items:center;border:1px solid #58eaff;border-radius:50%;background:radial-gradient(circle,#eaffff 0 3%,#43dfff 8%,#087fa8 23%,#061b32 44%,#06111e 62%);box-shadow:0 0 18px #22dfff99,inset 0 0 24px #34dfff88,0 0 65px #008cff44;animation:starkPulse 3s ease-in-out infinite}
+.stark-reactor:before,.stark-reactor:after{content:"";position:absolute;inset:-9px;border:1px solid #56eaffaa;border-radius:50%;transform:rotateX(65deg);box-shadow:0 0 12px #18cfff55}
+.stark-reactor:after{inset:-17px;border-style:dashed;transform:rotateY(65deg);animation:jarvisOrbit 18s linear infinite}
+.stark-reactor-core{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle,#fff 0 8%,#9ff8ff 25%,#22bde9 55%,#07517f 78%);box-shadow:0 0 18px #fff,0 0 48px #16dfff}
+@keyframes starkPulse{50%{filter:brightness(1.35);box-shadow:0 0 32px #22dfffdd,inset 0 0 34px #34dfffaa,0 0 85px #008cff66}}
+.stark-core-copy .eyebrow{color:#73eaff}.stark-core-copy h3{font-size:20px;color:#f1fbff;margin:7px 0}.stark-core-copy p{color:#9db7cb;font-size:12px;line-height:1.65;margin:0 0 12px}
+.profile-control{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,230px);gap:10px;align-items:center;max-width:540px}
+.profile-control label{font-size:9px;letter-spacing:1.5px;color:#83cfe3;font-weight:800}
+.profile-control select{width:100%;margin:0;background:#071a2a;border-color:#3386a5}
+#dashboardProfileStatus{font-size:10px;color:#83a9bd;margin-top:7px}
+body[data-dashboard-profile="command-bridge"] .dashboard-workspace{grid-template-columns:1fr}
+body[data-dashboard-profile="holographic-lab"] .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-dashboard-profile="tactical-ops"] .dashboard-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+body[data-dashboard-profile="vision-lab"] .dashboard-workspace{background:linear-gradient(110deg,#102b43,#17233a);border-color:#4c8bb4}
+body[data-dashboard-profile="navigation-deck"] .dashboard-search{border-color:#2a8e9e;background:#09202b}
+body[data-dashboard-profile="device-link"] .dashboard-stats .stat-card:nth-child(4){border-color:#45bca0;box-shadow:0 0 18px #24cfa022}
+body[data-dashboard-profile="memory-vault"] .dashboard-stats .stat-card:nth-child(2){border-color:#9b7be0;box-shadow:0 0 18px #9b7be022}
+body[data-dashboard-profile="voice-studio"] .stark-reactor{animation-duration:1.5s}
+body[data-dashboard-profile="minimal-hud"] .dashboard-stats .stat-card{min-height:92px;padding:11px}
+body[data-dashboard-profile="minimal-hud"] .stark-core-panel{padding:12px}
+body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108px}
+@media(max-width:600px){.stark-core-panel{grid-template-columns:1fr;text-align:center;gap:14px;padding:16px}.stark-reactor{width:112px;height:112px}.stark-reactor-core{width:40px;height:40px}.profile-control{grid-template-columns:1fr;text-align:left}.profile-control select{min-height:44px}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
@@ -255,6 +281,30 @@ body.jarvis-compact #advancedDashboard>.mission-control,body.jarvis-compact #adv
 
 <section class="panel mission-control">
  <div class="mission-top"><div><div class="eyebrow">STARK INDUSTRIES / PERSONAL AI</div><h2>Mission Control</h2><p class="small">Your assistant, devices and intelligence systems at a glance.</p></div><div class="system-pill"><i></i> ALL SYSTEMS READY</div></div>
+ <div class="stark-core-panel">
+  <div class="stark-reactor" aria-label="Animated JARVIS core"><div class="stark-reactor-core"></div></div>
+  <div class="stark-core-copy">
+   <div class="eyebrow">STARK-INSPIRED NEURAL INTERFACE</div>
+   <h3>J.A.R.V.I.S. • Neural Core</h3>
+   <p>Voice intelligence, visual analysis, memory, live information and navigation — connected through one command centre. The reactor is a visual interface, not a power source.</p>
+   <div class="profile-control">
+    <label for="dashboardProfile">SELECT YOUR DASHBOARD</label>
+    <select id="dashboardProfile" onchange="setDashboardProfile(this.value)">
+     <option value="stark-core">01 • STARK CORE</option>
+     <option value="command-bridge">02 • COMMAND BRIDGE</option>
+     <option value="holographic-lab">03 • HOLOGRAPHIC LAB</option>
+     <option value="tactical-ops">04 • TACTICAL OPS</option>
+     <option value="vision-lab">05 • VISION LAB</option>
+     <option value="navigation-deck">06 • NAVIGATION DECK</option>
+     <option value="device-link">07 • DEVICE LINK</option>
+     <option value="memory-vault">08 • MEMORY VAULT</option>
+     <option value="voice-studio">09 • VOICE STUDIO</option>
+     <option value="minimal-hud">10 • MINIMAL HUD</option>
+    </select>
+   </div>
+   <div id="dashboardProfileStatus" aria-live="polite">STARK CORE • Central AI command view</div>
+  </div>
+ </div>
  <div class="dashboard-stats">
   <article class="stat-card"><span class="stat-icon">◉</span><small>AI CORE</small><b>ONLINE</b><em>Live response enabled</em></article>
   <article class="stat-card"><span class="stat-icon">▤</span><small>MEMORY VAULT</small><b>ACTIVE</b><em>Persistent memory</em></article>
@@ -709,13 +759,38 @@ function showTab(id) {
  if (id === "voice") loadVoices();
 }
 
+const DASHBOARD_PROFILES = {
+ "stark-core":"STARK CORE • Central AI command view",
+ "command-bridge":"COMMAND BRIDGE • Fast actions and global search",
+ "holographic-lab":"HOLOGRAPHIC LAB • Expanded intelligence workspace",
+ "tactical-ops":"TACTICAL OPS • Dense system overview",
+ "vision-lab":"VISION LAB • Visual intelligence focus",
+ "navigation-deck":"NAVIGATION DECK • Maps and route operations",
+ "device-link":"DEVICE LINK • Phone and device controls",
+ "memory-vault":"MEMORY VAULT • Personal context and archive",
+ "voice-studio":"VOICE STUDIO • Speech and wake-word controls",
+ "minimal-hud":"MINIMAL HUD • Clean, compact interface"
+};
+function setDashboardProfile(profile) {
+ const selected = Object.prototype.hasOwnProperty.call(DASHBOARD_PROFILES, profile) ? profile : "stark-core";
+ document.body.dataset.dashboardProfile = selected;
+ const settings = (() => { try { return JSON.parse(localStorage.getItem("jarvis_dashboard_settings") || "{}"); } catch { return {}; } })();
+ settings.profile = selected;
+ localStorage.setItem("jarvis_dashboard_settings", JSON.stringify(settings));
+ if ($("dashboardProfile")) $("dashboardProfile").value = selected;
+ if ($("dashboardProfileStatus")) $("dashboardProfileStatus").textContent = DASHBOARD_PROFILES[selected];
+}
 function applyDashboardSettings() {
  const settings = (() => { try { return JSON.parse(localStorage.getItem("jarvis_dashboard_settings") || "{}"); } catch { return {}; } })();
  const theme = ["cyan","blue","green","amber","violet"].includes(settings.theme) ? settings.theme : "cyan";
  const density = settings.density === "compact" ? "compact" : "comfortable";
+ const profile = Object.prototype.hasOwnProperty.call(DASHBOARD_PROFILES, settings.profile) ? settings.profile : "stark-core";
  document.body.classList.remove("jarvis-theme-blue","jarvis-theme-green","jarvis-theme-amber","jarvis-theme-violet","jarvis-compact");
  if (theme !== "cyan") document.body.classList.add("jarvis-theme-" + theme);
  if (density === "compact") document.body.classList.add("jarvis-compact");
+ document.body.dataset.dashboardProfile = profile;
+ if ($("dashboardProfile")) $("dashboardProfile").value = profile;
+ if ($("dashboardProfileStatus")) $("dashboardProfileStatus").textContent = DASHBOARD_PROFILES[profile];
  if ($("jarvisTheme")) $("jarvisTheme").value = theme;
  if ($("dashboardDensity")) $("dashboardDensity").value = density;
  for (const [id,key,fallback] of [["dashboardRate","rate","1"],["dashboardPitch","pitch","1"],["dashboardVolume","volume","1"],["speechRate","rate","1"],["speechPitch","pitch","1"],["speechVolume","volume","1"]]) {
