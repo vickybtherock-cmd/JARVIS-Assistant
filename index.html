@@ -1456,6 +1456,8 @@ function speak(value) {
   });
 }
 
+window.JarvisSpeak = speak;
+
 function say(value) {
   $("reply").textContent = String(value);
   lastSpoken = cleanSpeech(value);
