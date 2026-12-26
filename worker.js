@@ -1086,6 +1086,20 @@ export default {
     try {
       // Ensure the required tables exist.
       await env.DB.batch([
+        env.DB.prepare(`CREATE TABLE IF NOT EXISTS device_pairings (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          code_hash TEXT NOT NULL UNIQUE,
+          owner_token_hash TEXT NOT NULL,
+          expires_at INTEGER NOT NULL,
+          used_at INTEGER,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`),
+        env.DB.prepare(`CREATE TABLE IF NOT EXISTS paired_devices (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          token_hash TEXT NOT NULL UNIQUE,
+          device_name TEXT NOT NULL,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`),
         env.DB.prepare(`CREATE TABLE IF NOT EXISTS sessions (
           id TEXT PRIMARY KEY,
           token_hash TEXT NOT NULL UNIQUE,
@@ -1326,10 +1340,74 @@ const rpID = new URL(expectedOrigin).hostname;
         }
       }
 
+      // One-time device pairing exchange. Codes are short-lived, single-use and never stored in plain text.
+      if (path === "/api/devices/pair" && method === "POST") {
+        const body = await readBody(request);
+        const code = String(body.code || "").replace(/\\s/g, "");
+        const deviceName = String(body.device_name || "JARVIS device").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 40) || "JARVIS device";
+        if (!/^\\d{8}$/.test(code)) return json({error:"Enter the 8-digit pairing code."},400,request);
+        if (!env.JARVIS_SESSION_SECRET) return json({error:"Pairing is not configured."},503,request);
+        const codeHash = await hashToken(code, env.JARVIS_SESSION_SECRET);
+        const now = Math.floor(Date.now()/1000);
+        const pairing = await env.DB.prepare(
+          "SELECT owner_token_hash FROM device_pairings WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?"
+        ).bind(codeHash,now).first();
+        if (!pairing) return json({error:"Pairing code is invalid, expired or already used."},400,request);
+        const owner = await env.DB.prepare(
+          "SELECT token_hash FROM sessions WHERE token_hash = ? AND expires_at > ?"
+        ).bind(pairing.owner_token_hash,now).first();
+        if (!owner) return json({error:"The device that created this code is no longer signed in. Generate a new code."},400,request);
+        const consumed = await env.DB.prepare(
+          "UPDATE device_pairings SET used_at = ? WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?"
+        ).bind(now,codeHash,now).run();
+        if (!consumed.meta?.changes) return json({error:"This pairing code has already been used."},409,request);
+        const token = crypto.randomUUID()+crypto.randomUUID();
+        const tokenHash = await hashToken(token,env.JARVIS_SESSION_SECRET);
+        const expires = now + SESSION_SECONDS;
+        await env.DB.prepare("INSERT INTO sessions (token_hash, expires_at) VALUES (?, ?)").bind(tokenHash,expires).run();
+        await env.DB.prepare("INSERT INTO paired_devices (token_hash, device_name) VALUES (?, ?)").bind(tokenHash,deviceName).run();
+        return json({success:true,authenticated:true,device_name:deviceName},200,request,{
+          "Set-Cookie":`jarvis_session=${token}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=${SESSION_SECONDS}`
+        });
+      }
+
       const session = await authenticate(request, env);
 
       if (!session) {
         return json({ error: "Unauthorized", authenticated: false }, 401, request);
+      }
+
+      // Create a one-time code on an already authenticated device.
+      if (path === "/api/devices/pair-code" && method === "POST") {
+        const token = getCookie(request,"jarvis_session");
+        const tokenHash = await hashToken(token,env.JARVIS_SESSION_SECRET);
+        const random = new Uint8Array(8);
+        crypto.getRandomValues(random);
+        const code = Array.from(random,byte=>String(byte%10)).join("");
+        const codeHash = await hashToken(code,env.JARVIS_SESSION_SECRET);
+        const now = Math.floor(Date.now()/1000);
+        await env.DB.prepare("DELETE FROM device_pairings WHERE expires_at <= ? OR used_at IS NOT NULL").bind(now).run();
+        await env.DB.prepare("INSERT INTO device_pairings (code_hash,owner_token_hash,expires_at) VALUES (?,?,?)")
+          .bind(codeHash,tokenHash,now+600).run();
+        return json({success:true,code,expires_in_seconds:600},200,request);
+      }
+
+      if (path === "/api/devices" && method === "GET") {
+        const now = Math.floor(Date.now()/1000);
+        const devices = await env.DB.prepare(
+          "SELECT d.id,d.device_name,d.created_at FROM paired_devices d INNER JOIN sessions s ON s.token_hash=d.token_hash WHERE s.expires_at > ? ORDER BY d.id DESC"
+        ).bind(now).all();
+        return json({devices:devices.results||[]},200,request);
+      }
+
+      if (path.startsWith("/api/devices/") && method === "DELETE") {
+        const id = Number(path.slice("/api/devices/".length));
+        if (!Number.isSafeInteger(id) || id <= 0) return json({error:"Invalid device ID."},400,request);
+        const device = await env.DB.prepare("SELECT token_hash FROM paired_devices WHERE id = ?").bind(id).first();
+        if (!device) return json({error:"Device not found."},404,request);
+        await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(device.token_hash).run();
+        await env.DB.prepare("DELETE FROM paired_devices WHERE id = ?").bind(id).run();
+        return json({success:true,revoked:true},200,request);
       }
 
       // LOGOUT
