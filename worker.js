@@ -703,7 +703,7 @@ function decodeXml(value) {
 function rssTag(item, tag) {
   const safeTag = String(tag).replace(/[^A-Za-z0-9_.-]/g, "");
   const pattern = new RegExp(
-    "<(?:[\\w.-]+:)?" + safeTag + "(?:\s[^>]*)?>([\s\\S]*?)<\\/(?:[\\w.-]+:)?" + safeTag + "\s*>",
+    "<(?:[\w.-]+:)?" + safeTag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + safeTag + "\\s*>",
     "i"
   );
   const match = String(item || "").match(pattern);
