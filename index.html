@@ -688,9 +688,42 @@ async function showConnectedDevices() {
   const data=await api("/api/devices");
   const devices=data.devices||[];
   $("reply").textContent=devices.length
-   ? "CONNECTED DEVICES\n"+devices.map((device,index)=>(index+1)+". "+device.device_name+" • connected "+device.created_at+" • ID "+device.id).join("\n")+"\nTo remove a device, say: remove paired device followed by its ID."
+   ? "CONNECTED DEVICES\n"+devices.map((device,index)=>(index+1)+". "+device.device_name+" • "+(device.online?"ONLINE":"OFFLINE")+" • ID "+device.id).join("\n")+"\nTo remove a device, say: remove paired device followed by its ID."
    : "No additional devices are paired yet. Say: connect another device.";
  } catch(error) { $("reply").textContent="Could not load connected devices: "+error.message; }
+}
+
+let deviceControlTimer = null;
+let deviceControlBusy = false;
+async function pollRemoteCommands() {
+ if(deviceControlBusy || document.hidden) return;
+ deviceControlBusy = true;
+ try {
+  await api("/api/devices/heartbeat",{method:"POST",body:"{}"});
+  const data=await api("/api/device-control/inbox");
+  for (const command of data.commands||[]) {
+   const payload=command.payload||{};
+   const description=command.command_type==="open_url"?"Open this link on this phone?\n"+payload.url:"Show this message on this phone?\n"+payload.message;
+   const approved=confirm("JARVIS REMOTE REQUEST\n\n"+description+"\n\nAllow this one action?");
+   await api("/api/device-control/commands/"+command.id+"/respond",{method:"POST",body:JSON.stringify({decision:approved?"approved":"rejected"})});
+   if(approved && command.command_type==="open_url"){
+    const safe=new URL(payload.url);
+    if(["https:","http:"].includes(safe.protocol)) window.open(safe.href,"_blank","noopener");
+   } else if(approved && command.command_type==="notify") alert(String(payload.message||"").slice(0,240));
+  }
+ } catch(error) { if(!String(error.message||"").includes("Unauthorized")) console.warn("Device control:",error.message); }
+ finally { deviceControlBusy=false; }
+}
+function startDeviceControlLoop() {
+ if(deviceControlTimer) clearInterval(deviceControlTimer);
+ pollRemoteCommands();
+ deviceControlTimer=setInterval(pollRemoteCommands,12000);
+}
+async function sendRemoteDeviceCommand(deviceId,commandType,payload) {
+ await api("/api/devices/"+Number(deviceId)+"/command",{method:"POST",body:JSON.stringify({command_type:commandType,payload})});
+ $("reply").textContent="Request sent to device "+deviceId+". It will run only after approval on that phone.";
+ lastSpoken="Request sent. The other phone must approve it.";
+ speak(lastSpoken);
 }
 
 async function revokePairedDevice(id) {
@@ -857,6 +890,7 @@ async function openApp() {
   $("app").classList.remove("hidden");
   $("status").textContent = "SECURE SESSION • ONLINE";
   await initializeChat();
+  startDeviceControlLoop();
   openAdvancedDashboard();
   await loadMemories();
   loadVoices();
@@ -869,6 +903,7 @@ async function openApp() {
 }
 
 async function logout() {
+ if(deviceControlTimer){clearInterval(deviceControlTimer);deviceControlTimer=null;}
  stopVisionCamera();
  stopListening();
  stopSpeech();
@@ -1236,6 +1271,10 @@ async function sendMessage() {
   await showConnectedDevices();
   return {ok:true,kind:"device_list"};
  }
+ const remoteOpenMatch=message.match(/\b(?:on|to) (?:my )?(?:other )?(?:phone|device)\s+(\d+)\s+(?:open|visit)\s+(https?:\/\/\S+)/i);
+ const remoteNotifyMatch=message.match(/\b(?:send|show) (?:a )?(?:message|notification) to (?:my )?(?:other )?(?:phone|device)\s+(\d+)\s*[:,-]?\s*(.+)$/i);
+ if(remoteOpenMatch){$("command").value="";try{await sendRemoteDeviceCommand(remoteOpenMatch[1],"open_url",{url:remoteOpenMatch[2]});}catch(error){$("reply").textContent="Remote request failed: "+error.message;}return {ok:true,kind:"remote_command"};}
+ if(remoteNotifyMatch){$("command").value="";try{await sendRemoteDeviceCommand(remoteNotifyMatch[1],"notify",{message:remoteNotifyMatch[2]});}catch(error){$("reply").textContent="Remote request failed: "+error.message;}return {ok:true,kind:"remote_command"};}
  const removeDeviceMatch=message.match(/\bremove (?:the )?(?:paired )?device\s+(\d+)\b/i);
  if(removeDeviceMatch){$("command").value="";await revokePairedDevice(removeDeviceMatch[1]);return {ok:true,kind:"device_revoke"};}
  if (handleDeviceVoiceCommand(message)) { $("command").value = ""; return {ok:true,kind:"device_action"}; }
