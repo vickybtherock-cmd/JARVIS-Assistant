@@ -674,7 +674,7 @@ async function pairThisDevice() {
  const code=$("pairCodeInput")?.value.trim()||"";
  const deviceName=$("pairDeviceName")?.value.trim()||"JARVIS device";
  const status=$("pairStatus");
- if(!/^\\d{8}$/.test(code)){status.textContent="Enter the 8-digit code.";return;}
+ if(!/^\d{8}$/.test(code)){status.textContent="Enter the 8-digit code.";return;}
  status.textContent="Connecting this device securely...";
  try {
   await api("/api/devices/pair",{method:"POST",body:JSON.stringify({code,device_name:deviceName})});
@@ -1226,17 +1226,17 @@ async function analyzeChatImage(input) {
 async function sendMessage() {
  if (busy) return;
  const message = $("command").value.trim();
- if (/\\b(?:connect|pair) (?:another |a |new )?(?:phone|device|laptop|tablet)|(?:phone|device|laptop|tablet) (?:connect|pair)\\b/i.test(message)) {
+ if (/\b(?:connect|pair) (?:another |a |new )?(?:phone|device|laptop|tablet)|(?:phone|device|laptop|tablet) (?:connect|pair)\b/i.test(message)) {
   $("command").value = "";
   await createDevicePairCode();
   return {ok:true,kind:"device_pair_code"};
  }
- if (/\\b(?:show|list|check) (?:my )?(?:connected|paired) devices\\b/i.test(message)) {
+ if (/\b(?:show|list|check) (?:my )?(?:connected|paired) devices\b/i.test(message)) {
   $("command").value = "";
   await showConnectedDevices();
   return {ok:true,kind:"device_list"};
  }
- const removeDeviceMatch=message.match(/\\bremove (?:the )?(?:paired )?device\\s+(\\d+)\\b/i);
+ const removeDeviceMatch=message.match(/\bremove (?:the )?(?:paired )?device\s+(\d+)\b/i);
  if(removeDeviceMatch){$("command").value="";await revokePairedDevice(removeDeviceMatch[1]);return {ok:true,kind:"device_revoke"};}
  if (handleDeviceVoiceCommand(message)) { $("command").value = ""; return {ok:true,kind:"device_action"}; }
  if (window.JarvisHoloLab?.command(message)) { $("command").value = ""; showTab("holographicLab"); $("reply").textContent = "Holographic Lab command executed: " + message; lastSpoken = cleanSpeech("Holographic Lab command executed."); speak(lastSpoken); return {ok:true,kind:"hologram"}; }
