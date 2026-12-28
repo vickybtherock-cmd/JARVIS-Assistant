@@ -14,9 +14,14 @@ function ensureMap(){
  if(state.map){setTimeout(()=>state.map.invalidateSize(),150);return;}
  if(!window.L){status("Map library could not load. Check internet and reload.");return;}
  state.map=L.map("jarvisLiveMap",{zoomControl:true,rotate:true,rotateControl:true,touchRotate:true,bearing:0,pitch:0}).setView([12.9716,77.5946],12);
- const voyager=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:20,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'});
- voyager.on("tileerror",()=>{if(state.tileFallback)return;state.tileFallback=true;state.map.removeLayer(voyager);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(state.map);status("Using alternate street map tiles.");});
- voyager.addTo(state.map);
+ // Key-free public street tiles: no Google/MapTiler token or billing key is required.
+ const street=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap contributors',crossOrigin:true});
+ const voyager=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:20,attribution:'&copy; OpenStreetMap contributors &copy; CARTO',crossOrigin:true});
+ let tileFallbackTimer=setTimeout(()=>{if(!state.tileFallback&&state.map&&!state.map.hasLayer(street)){return;}},9000);
+ street.on("tileload",()=>{clearTimeout(tileFallbackTimer);});
+ street.on("tileerror",()=>{if(state.tileFallback)return;state.tileFallback=true;clearTimeout(tileFallbackTimer);if(state.map.hasLayer(street))state.map.removeLayer(street);voyager.addTo(state.map);status("Street tiles unavailable; switched to alternate key-free map.");});
+ voyager.on("tileerror",()=>status("Map tiles are temporarily unavailable. Check internet and reload; no API key is needed."));
+ street.addTo(state.map);
  state.marker=L.marker([12.9716,77.5946],{icon:L.divIcon({className:"jarvis-position-icon",html:'<div class="nav-arrow">▲</div>',iconSize:[38,38],iconAnchor:[19,19]})}).addTo(state.map);
  state.accuracy=L.circle([12.9716,77.5946],{radius:35,color:"#36d9ff",weight:1,fillOpacity:.08}).addTo(state.map);
  $("jarvisLiveMap").addEventListener("click",()=>{if(!state.fullscreen)openFullscreen();});
