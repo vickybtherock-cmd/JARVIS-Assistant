@@ -190,7 +190,7 @@ body.jarvis-compact #advancedDashboard>.mission-control,body.jarvis-compact #adv
 .map-header-button{margin:0;white-space:nowrap;padding:10px 16px;font-weight:800;letter-spacing:1px}
 @media(max-width:520px){.map-header-button{width:100%;order:5}}
 #navStatus{padding:10px;border:1px solid #29445f;border-radius:10px;background:#081525;color:#9deaff;min-height:40px}
-.leaflet-container{font:12px Arial,sans-serif}
+.maplibregl-ctrl button{min-height:28px}.jarvis-map-user{width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;background:#087eb8;border:3px solid #fff;color:#fff;font-size:17px;box-shadow:0 2px 12px #001b2d}.jarvis-map-user::first-letter{transform:rotate(45deg)}
 @media(max-width:520px){#jarvisLiveMap{height:58vh;min-height:350px}.nav-metrics{gap:5px}.nav-metric{padding:8px}.nav-metric b{font-size:14px}.nav-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* STARK-inspired command bridge and switchable dashboard profiles */
@@ -289,7 +289,7 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
 body.jarvis-map-fullscreen{overflow:hidden}body.jarvis-map-fullscreen>main{z-index:auto}
 @media(max-width:520px){#jarvisLiveMap{height:58vh;min-height:350px}.nav-metrics{gap:5px}.nav-metric{padding:8px}.nav-metric b{font-size:14px}.nav-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 </head>
 
 <body>
@@ -448,8 +448,8 @@ body.jarvis-map-fullscreen{overflow:hidden}body.jarvis-map-fullscreen>main{z-ind
   <div class="nav-map-shell"><div id="jarvisLiveMap" aria-label="Live navigation map" title="Tap to open full-screen map"></div><button id="navFullscreenOpen" class="nav-fullscreen-open" type="button">⛶ FULL-SCREEN MAP</button></div>
   <div class="nav-map-toolbar">
    <button id="navZoomIn" aria-label="Zoom in">＋</button><button id="navZoomOut" aria-label="Zoom out">－</button>
-   <button id="navNorth" aria-label="Reset map orientation">NORTH UP</button>
-   <span id="navMapMode">ROAD MAP • GPS STANDBY</span>
+   <button id="navNorth" aria-label="Reset map orientation">NORTH UP</button><button id="navSatellite" type="button">SATELLITE VIEW</button><button id="navBuildings" type="button">3D BUILDINGS: ON</button>
+   <span id="navMapMode">3D VECTOR MAP • GPS STANDBY</span>
   </div>
   <div class="item nav-next-turn"><div class="eyebrow">NEXT DIRECTION</div><div id="navNextTurn">Waiting for route...</div><div class="small" id="navHeading">HEADING —</div></div>
   <div class="nav-trip-detail" id="navTripDetail">Route details will appear here after calculation.</div>
@@ -607,8 +607,7 @@ body.jarvis-map-fullscreen{overflow:hidden}body.jarvis-map-fullscreen>main{z-ind
 <script src="./agent-router.js"></script>
 <script src="./voice-engine.js"></script>
 <script src="./map-utils.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
 <script src="./navigation.js"></script>
 <script src="./holographic-lab.js"></script>
 <script>
