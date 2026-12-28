@@ -516,39 +516,6 @@ body.jarvis-map-fullscreen{overflow:hidden}body.jarvis-map-fullscreen>main{z-ind
  <div class="friday-tools"><article><b>ERROR ANALYSIS</b><p>Ask the AI to explain reported system errors.</p><button onclick="showTab('settings');analyzeSystemErrors()">ANALYZE ERRORS</button></article><article><b>MEMORY & HISTORY</b><p>Review stored memory and conversation records.</p><button onclick="showTab('memory')">OPEN MEMORY VAULT</button></article><article><b>VOICE STATUS</b><p>Review speech language and wake controls.</p><button onclick="showTab('voice')">OPEN VOICE STUDIO</button></article></div>
 </section>
 
-<section id="agentJarvis" class="section specialist specialist-jarvis active">
- <div class="specialist-top"><div><div class="agent-kicker">CENTRAL INTELLIGENCE / COMMAND</div><h2>J.A.R.V.I.S.</h2><p>Personal assistant • Natural conversation • Task coordination</p></div><div class="agent-emblem jarvis-emblem"><div class="reactor-ring"><span>J</span></div></div></div>
- <div class="jarvis-command-deck">
-  <div class="jarvis-deck-title"><span>COMMAND CONSOLE</span><i>CORE ONLINE</i></div>
-  <input id="agentJarvisCommand" maxlength="4000" placeholder="Boss, what should I do?" autocomplete="off">
-  <div class="jarvis-command-actions"><button class="jarvis-send" onclick="sendAgentJarvisCommand()">SEND COMMAND ↗</button><button onclick="showTab('voice');startListening()">VOICE INPUT</button><button onclick="showTab('memory')">OPEN MEMORY</button></div>
-  <div class="jarvis-shortcuts"><button onclick="showTab('navigation')">NAVIGATION</button><button onclick="showTab('holographicLab')">HOLOGRAM LAB</button><button onclick="showTab('device')">PHONE CONTROL</button><button onclick="showTab('archive')">CHAT HISTORY</button></div>
-  <div class="jarvis-live-response"><small>LAST RESPONSE / MAIN CHAT</small><div id="agentJarvisResponse">JARVIS core ready. Give a command to begin.</div></div>
- </div>
- <div class="jarvis-bottom-grid"><article><small>INTELLIGENCE</small><b>Conversation + planning</b><p>Ask questions, plan tasks and coordinate specialist modules.</p></article><article><small>PERMISSIONS</small><b>Human approval</b><p>Sensitive phone and security actions require your confirmation.</p></article></div>
-</section>
-
-<section id="agentVision" class="section specialist specialist-vision">
- <div class="vision-heading"><div><div class="agent-kicker">VISUAL PERCEPTION SYSTEM / 02</div><h2>VISION</h2><p>Camera intelligence • Object recognition • Text and scene understanding</p></div><div class="vision-eye"><div class="eye-core"></div></div></div>
- <div class="vision-workbench"><div class="vision-preview"><div class="vision-frame"><div class="scan-line"></div><span>VISION SENSOR</span><b>CAMERA STANDBY</b></div><div class="vision-status" id="agentVisionStatus">CAMERA OFF • PRIVACY LOCK ENGAGED</div></div>
-  <div class="vision-controls"><h3>PERCEPTION CONTROLS</h3><p>Camera sirf tumhare button dabane par start hogi. Scan/upload ka result existing Vision engine se aayega.</p><button onclick="showTab('media');startVisionCamera()">ACTIVATE CAMERA</button><button onclick="showTab('media')">OPEN VISION SCANNER</button><button onclick="showTab('media')">IMAGE GENERATOR</button><div class="vision-privacy">● CAMERA ACCESS IS MANUAL<br>● NO BACKGROUND CAPTURE<br>● AI RESULTS NEED HUMAN REVIEW</div></div>
- </div>
- <div class="vision-capabilities"><article><b>01 / OBJECTS</b><span>Identify visible objects and scenes.</span></article><article><b>02 / OCR</b><span>Read visible product labels and text.</span></article><article><b>03 / CONTEXT</b><span>Describe surroundings without inventing details.</span></article></div>
-</section>
-
-<section id="agentUltron" class="section specialist specialist-ultron">
- <div class="ultron-header"><div><div class="agent-kicker">DEFENSIVE SECURITY / THREAT MONITOR</div><h2>ULTRON <small>DEFENSE GRID</small></h2><p>Protective monitoring only • No offensive actions • No autonomous destructive changes</p></div><div class="ultron-sigil"><span>U</span></div></div>
- <div class="ultron-status"><div class="ultron-status-light"></div><div><small>DEFENSE POSTURE</small><b>MONITORING MODE</b><span>Lockdown and recovery require owner approval.</span></div></div>
- <div class="ultron-grid"><article><small>ACCESS CONTROL</small><b>Passkey protection</b><p>Review registered device authentication.</p><button onclick="showTab('settings')">OPEN SECURITY SETTINGS</button></article><article><small>DEVICE TRUST</small><b>Paired devices</b><p>Review linked devices and revoke access from the device controls.</p><button onclick="showTab('device')">REVIEW DEVICES</button></article><article><small>THREAT DIAGNOSTICS</small><b>Browser & system checks</b><p>Run checks and inspect reported errors.</p><button onclick="runUltronDiagnostics()">RUN DEFENSE SCAN</button></article><article><small>INCIDENT RESPONSE</small><b>Human-approved actions</b><p>ULTRON may recommend containment; it will not silently lock you out.</p><button onclick="showTab('settings')">OPEN RECOVERY CONTROLS</button></article></div>
- <div id="ultronScanResult" class="ultron-log">DEFENSE GRID IDLE • NO SCAN RUN YET</div>
-</section>
-
-<section id="agentFriday" class="section specialist specialist-friday">
- <div class="friday-header"><div class="friday-orbit"><div>F</div></div><div><div class="agent-kicker">SYSTEM OPERATIONS / SUPPORT INTELLIGENCE</div><h2>F.R.I.D.A.Y.</h2><p>Diagnostics • Health monitoring • Maintenance assistant</p></div></div>
- <div class="friday-console"><div class="friday-console-head"><span>SYSTEM TELEMETRY</span><b>READY TO CHECK</b></div><div class="friday-readouts"><div><small>WORKER</small><b id="fridayWorker">NOT CHECKED</b></div><div><small>DATABASE</small><b id="fridayDatabase">NOT CHECKED</b></div><div><small>AI SERVICE</small><b id="fridayAI">NOT CHECKED</b></div><div><small>BROWSER</small><b id="fridayBrowser">READY</b></div></div><button class="friday-run" onclick="runFridayHealth()">RUN FULL SYSTEM HEALTH CHECK</button><button onclick="showTab('settings');checkSystem()">OPEN DETAILED DIAGNOSTICS</button><div id="fridayReport" class="friday-report">F.R.I.D.A.Y. standing by. Health results will appear here after a live check.</div></div>
- <div class="friday-tools"><article><b>ERROR ANALYSIS</b><p>Ask the AI to explain reported system errors.</p><button onclick="showTab('settings');analyzeSystemErrors()">ANALYZE ERRORS</button></article><article><b>MEMORY & HISTORY</b><p>Review stored memory and conversation records.</p><button onclick="showTab('memory')">OPEN MEMORY VAULT</button></article><article><b>VOICE STATUS</b><p>Review speech language and wake controls.</p><button onclick="showTab('voice')">OPEN VOICE STUDIO</button></article></div>
-</section>
-
 <section id="holographicLab" class="section holo-section">
  <div class="panel holo-panel">
   <div class="holo-heading"><div><div class="eyebrow">STARK-INSPIRED • SPATIAL COMPUTING</div><h2>HOLOGRAPHIC LAB</h2><p class="small">Interactive 3D models • touch-drag to rotate • two-finger pinch to zoom • voice commands</p></div><div class="holo-live"><i></i> SIMULATION ONLINE</div></div>
