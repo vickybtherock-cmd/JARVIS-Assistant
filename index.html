@@ -288,6 +288,79 @@ body[data-dashboard-profile="minimal-hud"] .stark-reactor{width:108px;height:108
 #jarvisMapFullscreen .nav-fullscreen-bottom button,#jarvisMapFullscreen .nav-fullscreen-bottom span{pointer-events:auto;margin:0;background:#061a2beF;box-shadow:0 2px 14px #0009}
 body.jarvis-map-fullscreen{overflow:hidden}body.jarvis-map-fullscreen>main{z-index:auto}
 @media(max-width:520px){#jarvisLiveMap{height:58vh;min-height:350px}.nav-metrics{gap:5px}.nav-metric{padding:8px}.nav-metric b{font-size:14px}.nav-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Four genuinely separate specialist workspaces */
+#advancedDashboard>.mission-control{display:none!important}
+.agent-nav-label{font-size:9px;letter-spacing:2px;color:#6f8ba5;font-weight:800;padding:4px 7px 9px}
+.agent-nav{display:flex!important;flex-direction:column!important;gap:8px!important}
+#advancedDashboard .agent-nav .agent-link{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 12px;border-radius:12px;font-size:12px;letter-spacing:1.3px;font-weight:900;background:#0a1827;border:1px solid #263c52;color:#dce9f5}
+.agent-link span{font-size:10px;opacity:.65}
+#advancedDashboard .agent-nav .jarvis-link{border-left:4px solid #49d9ff}
+#advancedDashboard .agent-nav .vision-link{border-left:4px solid #a6e7d4}
+#advancedDashboard .agent-nav .ultron-link{border-left:4px solid #ef555d}
+#advancedDashboard .agent-nav .friday-link{border-left:4px solid #c4a4ff}
+#advancedDashboard .tool-nav{display:grid!important;grid-template-columns:1fr 1fr;gap:5px}
+#advancedDashboard .tool-nav button{font-size:9px;padding:9px 5px}
+.specialist{grid-column:2;min-width:0;overflow:hidden;border-radius:22px;min-height:70vh}
+.specialist.active{display:block!important}
+.specialist h2{font-size:clamp(27px,5vw,42px);letter-spacing:3px;margin:8px 0}
+.specialist p{line-height:1.6}
+.specialist-top{display:flex;justify-content:space-between;align-items:center;padding:28px;background:radial-gradient(circle at 85% 45%,#0b5474 0,transparent 36%),linear-gradient(130deg,#071a2b,#0b2d42);color:#e9f8ff}
+.agent-kicker{font-size:9px;letter-spacing:2.2px;font-weight:900;color:#6ee5ff}
+.specialist-top p{font-size:12px;color:#9fc2d5;margin:0}
+.agent-emblem{width:130px;height:130px;display:grid;place-items:center}
+.reactor-ring{width:100px;height:100px;border:2px solid #54e5ff;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 20px #1dcfff,inset 0 0 20px #1dcfff55;position:relative}
+.reactor-ring:before,.reactor-ring:after{content:"";position:absolute;inset:-12px;border:1px dashed #50dfff88;border-radius:50%;animation:jarvisOrbit 18s linear infinite}
+.reactor-ring:after{inset:-22px;animation-direction:reverse}
+.reactor-ring span{font-size:38px;color:#fff;text-shadow:0 0 22px #48dcff}
+.jarvis-command-deck{margin:18px;padding:20px;border:1px solid #24516a;border-radius:16px;background:linear-gradient(145deg,#0c2539,#061321);color:#e7f8ff}
+.jarvis-deck-title,.friday-console-head{display:flex;justify-content:space-between;gap:12px;font-size:10px;letter-spacing:2px;font-weight:900;color:#72e4ff}
+.jarvis-deck-title i{font-style:normal;color:#65e6ae}
+#agentJarvisCommand{font-size:17px;padding:17px;background:#020d18;border-color:#28607a}
+.jarvis-command-actions,.jarvis-shortcuts{display:flex;flex-wrap:wrap;gap:8px}
+.jarvis-command-actions button,.jarvis-shortcuts button{flex:1;margin:0;min-width:110px}
+.jarvis-send{background:#087da4!important;color:#fff!important}
+.jarvis-live-response{margin-top:18px;padding:14px;background:#03101d;border-left:3px solid #48dfff;border-radius:8px}
+.jarvis-live-response small{font-size:9px;letter-spacing:1.5px;color:#6bbdd2}
+#agentJarvisResponse{margin-top:8px;color:#e6f6ff;white-space:pre-wrap;line-height:1.6}
+.jarvis-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px}
+.jarvis-bottom-grid article{padding:17px;background:#081a2b;border:1px solid #1d4057;border-radius:14px}
+.jarvis-bottom-grid small{color:#53d8f6;font-size:9px;letter-spacing:1.5px}.jarvis-bottom-grid b{display:block;margin:8px 0}.jarvis-bottom-grid p{font-size:11px;color:#91aabe}
+.specialist-vision{background:#e8f0eb;color:#1b3430;border:1px solid #b6cfc4;padding:22px}
+.vision-heading{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;background:#183e37;color:#f1fff8;border-radius:14px}
+.vision-heading .agent-kicker{color:#a3e5ca}.vision-heading p{font-size:12px;color:#c0d8ce;margin:0}
+.vision-eye{width:100px;height:70px;border:3px solid #9ee3c4;border-radius:70% 12%;transform:rotate(45deg);display:grid;place-items:center;box-shadow:0 0 25px #62c99a55}
+.eye-core{width:29px;height:29px;border-radius:50%;background:#9be7c3;box-shadow:0 0 0 12px #7dd5a744,0 0 28px #9effd1}
+.vision-workbench{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-top:16px}
+.vision-preview{background:#102a25;border-radius:16px;padding:15px;color:#d9f9e9}
+.vision-frame{height:240px;border:1px solid #75b99a;border-radius:12px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(135deg,#193b32,#071a17);gap:12px}
+.vision-frame span{font-size:9px;letter-spacing:3px;color:#a8e5c6}.vision-frame b{font-size:15px;letter-spacing:2px}
+.scan-line{position:absolute;top:0;width:100%;height:2px;background:#a3ffcf;box-shadow:0 0 15px #8dffbd;animation:visionScan 4s linear infinite}
+@keyframes visionScan{to{top:100%}}
+.vision-status{font-size:9px;letter-spacing:1.3px;margin-top:12px;color:#a6e4c7}
+.vision-controls{padding:18px;background:#f8fcf9;border:1px solid #bed4c8;border-radius:16px}
+.vision-controls h3{margin-top:0}.vision-controls p{font-size:12px;color:#557068}
+.vision-controls button{width:100%;margin:5px 0;background:#1b5544!important;color:#effff6!important;border-color:#2d765e!important}
+.vision-privacy{margin-top:14px;padding:12px;background:#e4f4eb;color:#246448;border-radius:10px;font-size:9px;line-height:2;letter-spacing:1px}
+.vision-capabilities{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.vision-capabilities article{padding:15px;background:#d5e7dc;border-radius:12px}.vision-capabilities b,.vision-capabilities span{display:block}.vision-capabilities b{font-size:10px;color:#27634d}.vision-capabilities span{font-size:11px;color:#4e6e61;margin-top:7px}
+.specialist-ultron{padding:24px;background:radial-gradient(ellipse at 90% 0,#671b24 0,transparent 38%),linear-gradient(145deg,#171014,#09090d 70%);border:1px solid #6d343b;color:#f4e9eb}
+.ultron-header{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 24px}.ultron-header .agent-kicker{color:#ff7c83}.ultron-header h2{font-size:36px;letter-spacing:5px;color:#f5e8e9}.ultron-header h2 small{font-size:10px;letter-spacing:2px;color:#f06c74}.ultron-header p{font-size:11px;color:#c39da2}
+.ultron-sigil{width:90px;height:90px;border:2px solid #d94d57;transform:rotate(45deg);display:grid;place-items:center;box-shadow:0 0 30px #d12d3d66,inset 0 0 20px #d12d3d44}.ultron-sigil span{transform:rotate(-45deg);font-size:38px;font-weight:900;color:#ff737d}
+.ultron-status{display:flex;align-items:center;gap:16px;padding:18px;background:#210f14;border:1px solid #71323b;border-radius:14px}.ultron-status-light{width:15px;height:15px;border-radius:50%;background:#ff626c;box-shadow:0 0 16px #ff3d4d;animation:pulse 2s infinite}.ultron-status small,.ultron-status b,.ultron-status span{display:block}.ultron-status small{font-size:9px;letter-spacing:2px;color:#d48d94}.ultron-status b{margin:5px 0;color:#ff7b83;letter-spacing:2px}.ultron-status span{font-size:10px;color:#c6a5a9}
+.ultron-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:15px 0}.ultron-grid article{padding:17px;border:1px solid #563038;border-radius:13px;background:linear-gradient(145deg,#24151a,#120d11)}.ultron-grid small{font-size:9px;letter-spacing:1.5px;color:#ed7b84}.ultron-grid b{display:block;margin:9px 0;font-size:15px}.ultron-grid p{font-size:11px;color:#c3a8ab;min-height:34px}.ultron-grid button{width:100%;background:#481d26!important;border-color:#93414d!important;color:#ffe6e8!important}
+.ultron-log{padding:14px;background:#05090c;border:1px solid #58323a;border-radius:10px;color:#f19aa1;font:11px/1.7 ui-monospace,monospace;white-space:pre-wrap}
+.specialist-friday{padding:24px;background:#171326;color:#f0ecff;border:1px solid #55457d;background-image:radial-gradient(circle at 10% 10%,#45326b 0,transparent 40%),linear-gradient(140deg,#171326,#0d1020)}
+.friday-header{display:flex;align-items:center;gap:22px;padding:8px 4px 22px}.friday-header .agent-kicker{color:#c3a5ff}.friday-header p{font-size:12px;color:#b9afd0;margin:0}
+.friday-orbit{width:95px;height:95px;flex:0 0 95px;border:1px solid #b69cff;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 25px #9d7aff55,inset 0 0 20px #9d7aff33;position:relative}.friday-orbit:before,.friday-orbit:after{content:"";position:absolute;inset:-9px;border:1px dashed #a88aff88;border-radius:50%;transform:rotate(55deg)}.friday-orbit:after{transform:rotate(-55deg);inset:-17px}.friday-orbit div{font-size:36px;color:#e2d5ff;text-shadow:0 0 18px #a78aff}
+.friday-console{padding:19px;background:#0a0c19;border:1px solid #514274;border-radius:15px}.friday-console-head{color:#c5aaff}.friday-console-head b{color:#83e9bd;font-size:9px}
+.friday-readouts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:17px 0}.friday-readouts div{padding:13px;background:#19152b;border:1px solid #3d315e;border-radius:10px}.friday-readouts small,.friday-readouts b{display:block}.friday-readouts small{font-size:8px;letter-spacing:1px;color:#9c8abf}.friday-readouts b{font-size:11px;margin-top:7px;color:#dcd1ff}
+.friday-console button{margin:4px;background:#2a2146!important;border-color:#66518f!important;color:#eee6ff!important}.friday-console .friday-run{background:#6045a2!important;color:#fff!important}
+.friday-report{margin-top:14px;padding:14px;background:#111025;border:1px solid #41355e;border-radius:10px;min-height:70px;white-space:pre-wrap;font:11px/1.7 ui-monospace,monospace;color:#d6caff}
+.friday-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.friday-tools article{padding:15px;background:#201a35;border:1px solid #4b3d6c;border-radius:12px}.friday-tools p{font-size:10px;color:#b7abc9;min-height:36px}.friday-tools button{width:100%;font-size:9px;background:#332653!important;border-color:#68538f!important;color:#eee6ff!important}
+@media(max-width:760px){.specialist{width:100%;min-height:0}.specialist-top,.vision-heading,.ultron-header{padding:17px}.agent-emblem{width:90px;height:90px}.reactor-ring{width:70px;height:70px}.vision-workbench{grid-template-columns:1fr}.vision-capabilities{grid-template-columns:1fr}.ultron-grid{grid-template-columns:1fr}.friday-readouts{grid-template-columns:1fr 1fr}.friday-tools{grid-template-columns:1fr}.jarvis-bottom-grid{grid-template-columns:1fr}.specialist-vision,.specialist-ultron,.specialist-friday{padding:13px}}
+@media(max-width:390px){#advancedDashboard .agent-nav .agent-link{font-size:10px;padding:12px 8px}.agent-emblem{width:70px}.ultron-header h2{font-size:28px}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 </head>
@@ -344,16 +417,19 @@ body.jarvis-map-fullscreen{overflow:hidden}body.jarvis-map-fullscreen>main{z-ind
 <div id="advancedDashboard" class="hidden">
 <div class="panel dashboard-sidebar">
  <div class="dashboard-brand"><span class="brand-mark">J</span><div><b>J.A.R.V.I.S.</b><small>PERSONAL COMMAND</small></div></div>
- <div class="row nav">
-  <button onclick="showTab('chat')">BACK TO JARVIS</button>
-  <button onclick="showTab('memory')">MEMORY</button>
-  <button onclick="showTab('archive')">ARCHIVE</button>
-  <button onclick="showTab('voice')">VOICE</button>
-  <button onclick="showTab('device')">DEVICE</button>
-  <button onclick="showTab('media')">VISION</button>
-  <button class="primary" onclick="showTab('holographicLab')">✧ HOLOGRAPHIC LAB</button>
-  <button onclick="showTab('navigation')">⌖ MAP / NAVIGATION</button>
-  <button onclick="showTab('settings')">SETTINGS</button>
+ <div class="agent-nav-label">SPECIALIST DASHBOARDS</div>
+ <div class="row nav agent-nav">
+  <button class="agent-link jarvis-link" onclick="showTab('agentJarvis')"><span>01</span> J.A.R.V.I.S.</button>
+  <button class="agent-link vision-link" onclick="showTab('agentVision')"><span>02</span> VISION</button>
+  <button class="agent-link ultron-link" onclick="showTab('agentUltron')"><span>03</span> ULTRON</button>
+  <button class="agent-link friday-link" onclick="showTab('agentFriday')"><span>04</span> F.R.I.D.A.Y.</button>
+ </div>
+ <div class="agent-nav-label secondary-nav-label">TOOLS & MEMORY</div>
+ <div class="row nav tool-nav">
+  <button onclick="showTab('memory')">MEMORY</button><button onclick="showTab('archive')">ARCHIVE</button>
+  <button onclick="showTab('voice')">VOICE</button><button onclick="showTab('device')">DEVICE LINK</button>
+  <button onclick="showTab('holographicLab')">HOLOGRAPHIC LAB</button><button onclick="showTab('navigation')">MAP / NAVIGATION</button>
+  <button onclick="showTab('settings')">SETTINGS</button><button onclick="showTab('chat')">BACK TO CHAT</button>
  </div>
 </div>
 
@@ -406,6 +482,72 @@ body.jarvis-map-fullscreen{overflow:hidden}body.jarvis-map-fullscreen>main{z-ind
 </section>
 
 
+
+<section id="agentJarvis" class="section specialist specialist-jarvis active">
+ <div class="specialist-top"><div><div class="agent-kicker">CENTRAL INTELLIGENCE / COMMAND</div><h2>J.A.R.V.I.S.</h2><p>Personal assistant • Natural conversation • Task coordination</p></div><div class="agent-emblem jarvis-emblem"><div class="reactor-ring"><span>J</span></div></div></div>
+ <div class="jarvis-command-deck">
+  <div class="jarvis-deck-title"><span>COMMAND CONSOLE</span><i>CORE ONLINE</i></div>
+  <input id="agentJarvisCommand" maxlength="4000" placeholder="Boss, what should I do?" autocomplete="off">
+  <div class="jarvis-command-actions"><button class="jarvis-send" onclick="sendAgentJarvisCommand()">SEND COMMAND ↗</button><button onclick="showTab('voice');startListening()">VOICE INPUT</button><button onclick="showTab('memory')">OPEN MEMORY</button></div>
+  <div class="jarvis-shortcuts"><button onclick="showTab('navigation')">NAVIGATION</button><button onclick="showTab('holographicLab')">HOLOGRAM LAB</button><button onclick="showTab('device')">PHONE CONTROL</button><button onclick="showTab('archive')">CHAT HISTORY</button></div>
+  <div class="jarvis-live-response"><small>LAST RESPONSE / MAIN CHAT</small><div id="agentJarvisResponse">JARVIS core ready. Give a command to begin.</div></div>
+ </div>
+ <div class="jarvis-bottom-grid"><article><small>INTELLIGENCE</small><b>Conversation + planning</b><p>Ask questions, plan tasks and coordinate specialist modules.</p></article><article><small>PERMISSIONS</small><b>Human approval</b><p>Sensitive phone and security actions require your confirmation.</p></article></div>
+</section>
+
+<section id="agentVision" class="section specialist specialist-vision">
+ <div class="vision-heading"><div><div class="agent-kicker">VISUAL PERCEPTION SYSTEM / 02</div><h2>VISION</h2><p>Camera intelligence • Object recognition • Text and scene understanding</p></div><div class="vision-eye"><div class="eye-core"></div></div></div>
+ <div class="vision-workbench"><div class="vision-preview"><div class="vision-frame"><div class="scan-line"></div><span>VISION SENSOR</span><b>CAMERA STANDBY</b></div><div class="vision-status" id="agentVisionStatus">CAMERA OFF • PRIVACY LOCK ENGAGED</div></div>
+  <div class="vision-controls"><h3>PERCEPTION CONTROLS</h3><p>Camera sirf tumhare button dabane par start hogi. Scan/upload ka result existing Vision engine se aayega.</p><button onclick="showTab('media');startVisionCamera()">ACTIVATE CAMERA</button><button onclick="showTab('media')">OPEN VISION SCANNER</button><button onclick="showTab('media')">IMAGE GENERATOR</button><div class="vision-privacy">● CAMERA ACCESS IS MANUAL<br>● NO BACKGROUND CAPTURE<br>● AI RESULTS NEED HUMAN REVIEW</div></div>
+ </div>
+ <div class="vision-capabilities"><article><b>01 / OBJECTS</b><span>Identify visible objects and scenes.</span></article><article><b>02 / OCR</b><span>Read visible product labels and text.</span></article><article><b>03 / CONTEXT</b><span>Describe surroundings without inventing details.</span></article></div>
+</section>
+
+<section id="agentUltron" class="section specialist specialist-ultron">
+ <div class="ultron-header"><div><div class="agent-kicker">DEFENSIVE SECURITY / THREAT MONITOR</div><h2>ULTRON <small>DEFENSE GRID</small></h2><p>Protective monitoring only • No offensive actions • No autonomous destructive changes</p></div><div class="ultron-sigil"><span>U</span></div></div>
+ <div class="ultron-status"><div class="ultron-status-light"></div><div><small>DEFENSE POSTURE</small><b>MONITORING MODE</b><span>Lockdown and recovery require owner approval.</span></div></div>
+ <div class="ultron-grid"><article><small>ACCESS CONTROL</small><b>Passkey protection</b><p>Review registered device authentication.</p><button onclick="showTab('settings')">OPEN SECURITY SETTINGS</button></article><article><small>DEVICE TRUST</small><b>Paired devices</b><p>Review linked devices and revoke access from the device controls.</p><button onclick="showTab('device')">REVIEW DEVICES</button></article><article><small>THREAT DIAGNOSTICS</small><b>Browser & system checks</b><p>Run checks and inspect reported errors.</p><button onclick="runUltronDiagnostics()">RUN DEFENSE SCAN</button></article><article><small>INCIDENT RESPONSE</small><b>Human-approved actions</b><p>ULTRON may recommend containment; it will not silently lock you out.</p><button onclick="showTab('settings')">OPEN RECOVERY CONTROLS</button></article></div>
+ <div id="ultronScanResult" class="ultron-log">DEFENSE GRID IDLE • NO SCAN RUN YET</div>
+</section>
+
+<section id="agentFriday" class="section specialist specialist-friday">
+ <div class="friday-header"><div class="friday-orbit"><div>F</div></div><div><div class="agent-kicker">SYSTEM OPERATIONS / SUPPORT INTELLIGENCE</div><h2>F.R.I.D.A.Y.</h2><p>Diagnostics • Health monitoring • Maintenance assistant</p></div></div>
+ <div class="friday-console"><div class="friday-console-head"><span>SYSTEM TELEMETRY</span><b>READY TO CHECK</b></div><div class="friday-readouts"><div><small>WORKER</small><b id="fridayWorker">NOT CHECKED</b></div><div><small>DATABASE</small><b id="fridayDatabase">NOT CHECKED</b></div><div><small>AI SERVICE</small><b id="fridayAI">NOT CHECKED</b></div><div><small>BROWSER</small><b id="fridayBrowser">READY</b></div></div><button class="friday-run" onclick="runFridayHealth()">RUN FULL SYSTEM HEALTH CHECK</button><button onclick="showTab('settings');checkSystem()">OPEN DETAILED DIAGNOSTICS</button><div id="fridayReport" class="friday-report">F.R.I.D.A.Y. standing by. Health results will appear here after a live check.</div></div>
+ <div class="friday-tools"><article><b>ERROR ANALYSIS</b><p>Ask the AI to explain reported system errors.</p><button onclick="showTab('settings');analyzeSystemErrors()">ANALYZE ERRORS</button></article><article><b>MEMORY & HISTORY</b><p>Review stored memory and conversation records.</p><button onclick="showTab('memory')">OPEN MEMORY VAULT</button></article><article><b>VOICE STATUS</b><p>Review speech language and wake controls.</p><button onclick="showTab('voice')">OPEN VOICE STUDIO</button></article></div>
+</section>
+
+<section id="agentJarvis" class="section specialist specialist-jarvis active">
+ <div class="specialist-top"><div><div class="agent-kicker">CENTRAL INTELLIGENCE / COMMAND</div><h2>J.A.R.V.I.S.</h2><p>Personal assistant • Natural conversation • Task coordination</p></div><div class="agent-emblem jarvis-emblem"><div class="reactor-ring"><span>J</span></div></div></div>
+ <div class="jarvis-command-deck">
+  <div class="jarvis-deck-title"><span>COMMAND CONSOLE</span><i>CORE ONLINE</i></div>
+  <input id="agentJarvisCommand" maxlength="4000" placeholder="Boss, what should I do?" autocomplete="off">
+  <div class="jarvis-command-actions"><button class="jarvis-send" onclick="sendAgentJarvisCommand()">SEND COMMAND ↗</button><button onclick="showTab('voice');startListening()">VOICE INPUT</button><button onclick="showTab('memory')">OPEN MEMORY</button></div>
+  <div class="jarvis-shortcuts"><button onclick="showTab('navigation')">NAVIGATION</button><button onclick="showTab('holographicLab')">HOLOGRAM LAB</button><button onclick="showTab('device')">PHONE CONTROL</button><button onclick="showTab('archive')">CHAT HISTORY</button></div>
+  <div class="jarvis-live-response"><small>LAST RESPONSE / MAIN CHAT</small><div id="agentJarvisResponse">JARVIS core ready. Give a command to begin.</div></div>
+ </div>
+ <div class="jarvis-bottom-grid"><article><small>INTELLIGENCE</small><b>Conversation + planning</b><p>Ask questions, plan tasks and coordinate specialist modules.</p></article><article><small>PERMISSIONS</small><b>Human approval</b><p>Sensitive phone and security actions require your confirmation.</p></article></div>
+</section>
+
+<section id="agentVision" class="section specialist specialist-vision">
+ <div class="vision-heading"><div><div class="agent-kicker">VISUAL PERCEPTION SYSTEM / 02</div><h2>VISION</h2><p>Camera intelligence • Object recognition • Text and scene understanding</p></div><div class="vision-eye"><div class="eye-core"></div></div></div>
+ <div class="vision-workbench"><div class="vision-preview"><div class="vision-frame"><div class="scan-line"></div><span>VISION SENSOR</span><b>CAMERA STANDBY</b></div><div class="vision-status" id="agentVisionStatus">CAMERA OFF • PRIVACY LOCK ENGAGED</div></div>
+  <div class="vision-controls"><h3>PERCEPTION CONTROLS</h3><p>Camera sirf tumhare button dabane par start hogi. Scan/upload ka result existing Vision engine se aayega.</p><button onclick="showTab('media');startVisionCamera()">ACTIVATE CAMERA</button><button onclick="showTab('media')">OPEN VISION SCANNER</button><button onclick="showTab('media')">IMAGE GENERATOR</button><div class="vision-privacy">● CAMERA ACCESS IS MANUAL<br>● NO BACKGROUND CAPTURE<br>● AI RESULTS NEED HUMAN REVIEW</div></div>
+ </div>
+ <div class="vision-capabilities"><article><b>01 / OBJECTS</b><span>Identify visible objects and scenes.</span></article><article><b>02 / OCR</b><span>Read visible product labels and text.</span></article><article><b>03 / CONTEXT</b><span>Describe surroundings without inventing details.</span></article></div>
+</section>
+
+<section id="agentUltron" class="section specialist specialist-ultron">
+ <div class="ultron-header"><div><div class="agent-kicker">DEFENSIVE SECURITY / THREAT MONITOR</div><h2>ULTRON <small>DEFENSE GRID</small></h2><p>Protective monitoring only • No offensive actions • No autonomous destructive changes</p></div><div class="ultron-sigil"><span>U</span></div></div>
+ <div class="ultron-status"><div class="ultron-status-light"></div><div><small>DEFENSE POSTURE</small><b>MONITORING MODE</b><span>Lockdown and recovery require owner approval.</span></div></div>
+ <div class="ultron-grid"><article><small>ACCESS CONTROL</small><b>Passkey protection</b><p>Review registered device authentication.</p><button onclick="showTab('settings')">OPEN SECURITY SETTINGS</button></article><article><small>DEVICE TRUST</small><b>Paired devices</b><p>Review linked devices and revoke access from the device controls.</p><button onclick="showTab('device')">REVIEW DEVICES</button></article><article><small>THREAT DIAGNOSTICS</small><b>Browser & system checks</b><p>Run checks and inspect reported errors.</p><button onclick="runUltronDiagnostics()">RUN DEFENSE SCAN</button></article><article><small>INCIDENT RESPONSE</small><b>Human-approved actions</b><p>ULTRON may recommend containment; it will not silently lock you out.</p><button onclick="showTab('settings')">OPEN RECOVERY CONTROLS</button></article></div>
+ <div id="ultronScanResult" class="ultron-log">DEFENSE GRID IDLE • NO SCAN RUN YET</div>
+</section>
+
+<section id="agentFriday" class="section specialist specialist-friday">
+ <div class="friday-header"><div class="friday-orbit"><div>F</div></div><div><div class="agent-kicker">SYSTEM OPERATIONS / SUPPORT INTELLIGENCE</div><h2>F.R.I.D.A.Y.</h2><p>Diagnostics • Health monitoring • Maintenance assistant</p></div></div>
+ <div class="friday-console"><div class="friday-console-head"><span>SYSTEM TELEMETRY</span><b>READY TO CHECK</b></div><div class="friday-readouts"><div><small>WORKER</small><b id="fridayWorker">NOT CHECKED</b></div><div><small>DATABASE</small><b id="fridayDatabase">NOT CHECKED</b></div><div><small>AI SERVICE</small><b id="fridayAI">NOT CHECKED</b></div><div><small>BROWSER</small><b id="fridayBrowser">READY</b></div></div><button class="friday-run" onclick="runFridayHealth()">RUN FULL SYSTEM HEALTH CHECK</button><button onclick="showTab('settings');checkSystem()">OPEN DETAILED DIAGNOSTICS</button><div id="fridayReport" class="friday-report">F.R.I.D.A.Y. standing by. Health results will appear here after a live check.</div></div>
+ <div class="friday-tools"><article><b>ERROR ANALYSIS</b><p>Ask the AI to explain reported system errors.</p><button onclick="showTab('settings');analyzeSystemErrors()">ANALYZE ERRORS</button></article><article><b>MEMORY & HISTORY</b><p>Review stored memory and conversation records.</p><button onclick="showTab('memory')">OPEN MEMORY VAULT</button></article><article><b>VOICE STATUS</b><p>Review speech language and wake controls.</p><button onclick="showTab('voice')">OPEN VOICE STUDIO</button></article></div>
+</section>
 
 <section id="holographicLab" class="section holo-section">
  <div class="panel holo-panel">
@@ -928,9 +1070,33 @@ async function logout() {
  $("loginStatus").textContent = "Logged out.";
 }
 
+function sendAgentJarvisCommand(){
+ const input=$("agentJarvisCommand"),value=input?.value.trim();if(!value)return;
+ $("command").value=value;input.value="";showTab("chat");sendMessage();
+}
+async function runUltronDiagnostics(){
+ const out=$("ultronScanResult");out.textContent="ULTRON DEFENSE GRID • RUNNING CHECKS...";
+ try{await checkSystem();out.textContent="DEFENSE SCAN COMPLETE • System check was requested. Review the detailed results in SETTINGS → SYSTEM DIAGNOSTICS. No automatic changes were made.";}
+ catch(e){out.textContent="SCAN FAILED • "+e.message;}
+}
+async function runFridayHealth(){
+ const report=$("fridayReport");report.textContent="F.R.I.D.A.Y. • Contacting JARVIS health endpoint...";
+ for(const id of ["fridayWorker","fridayDatabase","fridayAI","fridayBrowser"])$(id).textContent="CHECKING";
+ try{
+  const r=await fetch(API+"/health",{credentials:"include"});if(!r.ok)throw new Error("Health endpoint returned "+r.status);
+  const d=await r.json();
+  $("fridayWorker").textContent=d.status||"UNKNOWN";
+  $("fridayDatabase").textContent=d.database||"UNKNOWN";
+  $("fridayAI").textContent=d.ai||"UNKNOWN";
+  $("fridayBrowser").textContent="LOCAL";
+  report.textContent="LIVE HEALTH REPORT\nWorker: "+(d.status||"Unknown")+"\nDatabase: "+(d.database||"Unknown")+"\nMemory: "+(d.memory||"Unknown")+"\nHistory: "+(d.history||"Unknown")+"\nAI: "+(d.ai||"Unknown")+"\nMemory records: "+(d.memory_count??"n/a")+"\nHistory records: "+(d.history_count??"n/a")+"\nPasskeys: "+(d.passkey_count??"n/a")+"\nBrowser errors: "+(Array.isArray(d.recent_browser_errors)?d.recent_browser_errors.length:"not reported");
+ }catch(e){for(const id of ["fridayWorker","fridayDatabase","fridayAI"])$(id).textContent="ERROR";report.textContent="HEALTH CHECK FAILED\n"+e.message+"\nTry the detailed system diagnostics.";}
+}
 function openAdvancedDashboard() {
  $("advancedDashboard").classList.remove("hidden");
  $("chat").classList.remove("active");
+ document.querySelectorAll("#advancedDashboard .section").forEach(section=>section.classList.remove("active"));
+ $("agentJarvis")?.classList.add("active");
  window.scrollTo({top:0,behavior:"smooth"});
 }
 function closeAdvancedDashboard() {
@@ -944,16 +1110,16 @@ function showTab(id) {
  openAdvancedDashboard();
  if (id !== "media") stopVisionCamera();
  document.querySelectorAll(".section").forEach(section => section.classList.remove("active"));
- const target = $(id);
- if (!target) return;
+ const target=$(id);
+ if(!target)return;
  target.classList.add("active");
- if (id === "navigation") window.JarvisNavigation?.refreshMap();
- if (id === "holographicLab") window.JarvisHoloLab?.activate();
- if (id === "memory") loadMemories();
- if (id === "archive") loadArchive();
- if (id === "voice") loadVoices();
+ if(id==="navigation")window.JarvisNavigation?.refreshMap();
+ if(id==="holographicLab")window.JarvisHoloLab?.activate();
+ if(id==="memory")loadMemories();
+ if(id==="archive")loadArchive();
+ if(id==="voice")loadVoices();
+ if(id==="agentVision")$("agentVisionStatus").textContent="CAMERA OFF • PRIVACY LOCK ENGAGED";
 }
-
 const DASHBOARD_PROFILES = {
  "stark-core":"STARK CORE • Central AI command view",
  "command-bridge":"COMMAND BRIDGE • Fast actions and global search",
