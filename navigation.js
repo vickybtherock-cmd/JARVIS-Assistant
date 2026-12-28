@@ -26,6 +26,7 @@ function initMap(){
   }catch(e){console.warn("3D buildings layer unavailable",e);}
   S.map.addSource("jarvis-satellite",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,attribution:"Imagery © Esri, Maxar, Earthstar Geographics"});
   S.map.addLayer({id:"jarvis-satellite-layer",type:"raster",source:"jarvis-satellite",layout:{visibility:"none"}});
+  S.map.moveLayer("jarvis-satellite-layer","jarvis-route-shadow");
   S.user=new maplibregl.Marker({element:makeMarker()}).setLngLat([77.5946,12.9716]).addTo(S.map);
   S.map.on("error",e=>{if(e?.error)sayStatus("Map tile service issue. Check internet connection.");});
   sayStatus("3D vector map ready • zoom in to see available building models.");
